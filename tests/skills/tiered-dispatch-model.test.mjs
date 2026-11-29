@@ -94,6 +94,19 @@ test('every subagent prompt asks the subagent to state its model', () => {
   assert.deepEqual(missing, []);
 });
 
+test('every skill that resolves a tier tells the agent to echo the unconfigured advisory', () => {
+  const skillsWithSignatures = new Set(signatures().map((s) => s.file.split('/')[1]));
+  const silent = [];
+  for (const skill of skillsWithSignatures) {
+    const text = files
+      .filter((f) => relative(SKILLS, f).split('/')[0] === skill)
+      .map((f) => readFileSync(f, 'utf8'))
+      .join('\n');
+    if (!text.includes('stderr advisory')) silent.push(skill);
+  }
+  assert.deepEqual(silent, []);
+});
+
 test('validate and retro surface the dispatch-model audit', () => {
   assert.match(read('skills/validate/SKILL.md'), /adev model-tier audit --spec <spec-path> --json/);
   assert.match(read('skills/retro/references/steps/step-1-gather-data.md'), /adev model-tier audit --since <since> --until <until> --json/);

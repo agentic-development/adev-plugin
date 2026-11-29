@@ -14,7 +14,7 @@ model_tiers:
 - `--verify` semantic diff subagent → `fast` tier
 - Gaming violation judgment subagent (edge cases) → `fast` tier
 
-**Resolve each tier with the CLI** before its first dispatch, and pass the printed model id as the Agent `model` argument:
+**Resolve each tier with the CLI** before its first dispatch, and pass the printed value as the Agent `model` argument:
 
 ```bash
 adev model-tier resolve --tier capable   # RED phase test authoring

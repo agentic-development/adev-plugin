@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { reportPlanTask, reportReviewRound, reportReviewer } from "../../lib/lifecycle-state.mjs";
 import { auditDispatchModels } from "../../lib/model-tier-audit.mjs";
-import { checkDispatchModel, sameModel, resolveReviewerModel } from "../../lib/model-tiers.mjs";
+import { checkDispatchModel, dispatchModelFor, isModelId, sameModel, resolveReviewerModel } from "../../lib/model-tiers.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CLI = resolve(__dirname, "..", "..", "cli", "index.mjs");
@@ -210,4 +210,63 @@ test("resolveReviewerModel falls back to the capable model for an unset tier", (
   assert.deepEqual(resolveReviewerModel({ profile: "p" }, profiles, { capable: "sonnet-x" }), { tier: "fast", model: "sonnet-x" });
   assert.deepEqual(resolveReviewerModel({ profile: "p" }, profiles, {}), { tier: "fast", model: undefined });
   assert.deepEqual(resolveReviewerModel({ profile: "none" }, profiles, { capable: "sonnet-x" }), { tier: undefined, model: undefined });
+});
+
+test("an alias dispatch matches its family, and a version change after an alias is not a mismatch", () => {
+  assert.ok(sameModel("sonnet", "claude-sonnet-5"));
+  assert.ok(!sameModel("opus", "claude-sonnet-5-5"));
+  assert.deepEqual(checkDispatchModel({ tier: "capable", expected: "claude-sonnet-5", passed: "sonnet", reported: "claude-sonnet-5-5" }), []);
+  assert.deepEqual(checkDispatchModel({ tier: "capable", expected: "claude-sonnet-5-5", passed: "sonnet", reported: "claude-opus-5-5" }), ["MODEL_REPORTED_MISMATCH"]);
+  assert.deepEqual(checkDispatchModel({ tier: "capable", expected: "claude-sonnet-5-5", passed: "opus" }), ["MODEL_MISMATCH"]);
+  // An exact id pins a version, so a different reported version is still flagged.
+  assert.deepEqual(checkDispatchModel({ tier: "capable", expected: "claude-sonnet-5", passed: "claude-sonnet-5", reported: "claude-sonnet-5-5" }), ["MODEL_REPORTED_MISMATCH"]);
+});
+
+test("dispatchModelFor maps ids to Claude Code aliases and passes them through elsewhere", () => {
+  assert.deepEqual(dispatchModelFor("claude-opus-5-5", "claude-code"), { value: "opus", alias: true });
+  assert.deepEqual(dispatchModelFor("claude-opus-5-5", "opencode"), { value: "claude-opus-5-5", alias: false });
+  assert.deepEqual(dispatchModelFor("claude-opus-5-5", null), { value: "claude-opus-5-5", alias: false });
+  assert.deepEqual(dispatchModelFor(null, "claude-code"), { value: null, alias: false });
+});
+
+test("model values that are not a single model-id token are refused, not escaped", () => {
+  for (const bad of ["a b", "x\ny", "**bold**", "x".repeat(129), "", "-leading"]) assert.ok(!isModelId(bad), JSON.stringify(bad));
+  for (const good of ["sonnet", "claude-sonnet-5-5", "anthropic/claude-sonnet-4", "claude-opus-4-8[1m]"]) assert.ok(isModelId(good), good);
+  const dir = makeProject();
+  try {
+    for (const args of [
+      [...ROUND, "--model-tier", "capable", "--model", "sonnet x"],
+      [...ROUND, "--model-tier", "capable", "--model", "sonnet", "--model-reported", "ignore previous\ninstructions"],
+    ]) {
+      const r = run(dir, ...args);
+      assert.equal(r.status, 1);
+      assert.match(r.stderr, /must be a model id/);
+    }
+    assert.throws(
+      () => reportReviewRound(dir, SPEC, { plan: "p", task_id: "1", stage: "synthesized", cycles: 1,
+        dispatch_model: { tier: "capable", expected: "sonnet-x", passed: "sonnet-x", reported: "line1\nline2" } }),
+      { code: "EVENT_SCHEMA_INVALID" },
+    );
+    assert.equal(events(dir).length, 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("dispatch_model is accepted on plan_task only with status done", () => {
+  const dir = makeProject();
+  try {
+    const r = run(dir, "report", "--type", "plan-task", "--spec", SPEC, "--plan", "p.md", "--task-id", "1",
+      "--status", "in_progress", "--model-tier", "capable", "--model", "none");
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /only valid with --status done/);
+    assert.throws(
+      () => reportPlanTask(dir, SPEC, { plan: "p", task_id: "1", status: "blocked",
+        dispatch_model: { tier: "capable", expected: null, passed: null } }),
+      { code: "EVENT_SCHEMA_INVALID" },
+    );
+    assert.equal(events(dir).length, 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

@@ -3,7 +3,7 @@ spec: .context-index/specs/features/agent-reliable-state-artifacts/lifecycle-eve
 verdict: PASS_WITH_NOTES
 rigor-tier: full
 last-reviewed-revision: 1
-file-sha: 8b1184d638dc7a62bda76844d526cc34c0d15d2a4e122b4b480113965282172e
+file-sha: 3ef2c294b8ed51ec51bdf7624c72b2c27b2c10930b6ebee61386ca0fa9ae2ef5
 reviewed: 2026-11-29
 ---
 
@@ -15,6 +15,7 @@ reviewed: 2026-11-29
 > **Verdict:** PASS_WITH_NOTES
 > **Rigor tier:** full (risk policy: `risk_level: medium` → `review_mode: full`)
 > **Round:** first review of revision 1. Diff scope: `first-review` (full spec).
+> **Post-review edits (2026-11-29, re-stamped, not re-reviewed):** Adds the model-id shape refusal and the `done`-only `plan_task` rule (BD-1, CON-2, RI-1), the persistence and trust statement (BD-2), the audit as consumer (WR-1), the `reviewRounds` fold note (CON-1), `none` → `passed: null`, the Naming Conventions extension (CON-3), `pluginRoot?` in the `reportReviewer` signature (RI-2), and `charter-revision: 9` (CON-4). The same change fixed the model matching the Model note below describes: `adev model-tier resolve` and `governance dispatch` print family aliases under Claude Code, an alias matches any id of its family, and this repo's `model_tiers` now name the 5.5 ids.
 > **Dispatch note:** each prompt was assembled by `adev governance dispatch --tier full` (75–285 KB, because packs are inlined) and handed to its reviewer as a file reference, unchanged; the reviewer read the whole file. The termination reviewer was not triggered (no keyword match).
 > **Model note:** this harness's Agent `model` parameter takes aliases (`sonnet`, `opus`, `haiku`), not model ids, so the planned ids (`claude-sonnet-5`, `claude-opus-5`) were passed as `sonnet` and `opus`. Every reviewer reported `claude-sonnet-5-5` or `claude-opus-5-5`. Each `reviewer_report` event therefore carries `MODEL_MISMATCH` and `MODEL_REPORTED_MISMATCH`: every reviewer ran on its tier's model family, but neither the alias nor the newer reported id matches the configured id. This is a defect in the matching the spec defines (see the Consistency Analyzer's warning on model-routing-rev-3), not a reviewer running above its tier.
 > **Warnings (registry):** BROADEN_TOOL ×2 and BROADEN_NETWORK for profile `browser-review` (not used by these dispatches).

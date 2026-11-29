@@ -351,7 +351,7 @@ Materialization is **write-once**: a second run preserves the original stamp ver
 - `reviewers`: every selection decision, with its `reason`.
 - `diff_scope` and `prior_review`.
 - `heuristics`: `{module, count}`, or `null`.
-- `dispatches`: one entry per Agent call, with `description`, `prompt`, `model`, `allowed_tools`, `env_keys` and `append_runner_output`. Env values are never printed. A package-mode reviewer yields a `runner` entry and then an `adapter` entry, and the adapter expects the runner's output appended to its prompt.
+- `dispatches`: one entry per Agent call, with `description`, `prompt`, `model`, `model_id`, `allowed_tools`, `env_keys` and `append_runner_output`. `model` is the value to pass as the Agent `model` argument on the plan's `--harness`: the family alias (`sonnet`) under `claude-code`, the configured id under `opencode`. `model_id` is the configured id it came from. Env values are never printed. A package-mode reviewer yields a `runner` entry and then an `adapter` entry, and the adapter expects the runner's output appended to its prompt.
 - `warnings` and `errors`.
 
 It exits 1 on an argument error, an invalid spec path, a loader refusal or any plan error, and 0 otherwise.
@@ -384,7 +384,7 @@ adev report --type review-round --spec <p> --plan <p>.plan.md --task-id t1 \
   --model-tier capable --model claude-sonnet-5-5 --model-reported claude-sonnet-5-5
 ```
 
-**Dispatch model** (optional on `plan-task`, `review-round` and `reviewer`): `--model-tier <fast|capable|reasoning>`, `--model <id|none>` (the Agent `model` argument the dispatch passed, or `none`; required with `--model-tier`) and `--model-reported <id>` (the model the subagent's report stated) write the event's `dispatch_model` object `{tier, expected, passed, reported?}`, with `expected` resolved from `platform-context.yaml` at write time. When the dispatch ran off its tier, the verb prints `MODEL_NOT_PASSED`, `MODEL_MISMATCH` or `MODEL_REPORTED_MISMATCH` to stderr and still writes the event (exit 0). The flags are refused (exit 1) on any other `--type`, and `--model`/`--model-reported` are refused without `--model-tier`. `adev model-tier audit` reads the records back.
+**Dispatch model** (optional on `plan-task`, `review-round` and `reviewer`): `--model-tier <fast|capable|reasoning>`, `--model <id|none>` (the Agent `model` argument the dispatch passed, or `none`; required with `--model-tier`) and `--model-reported <id>` (the model the subagent's report stated) write the event's `dispatch_model` object `{tier, expected, passed, reported?}`, with `expected` resolved from `platform-context.yaml` at write time. When the dispatch ran off its tier, the verb prints `MODEL_NOT_PASSED`, `MODEL_MISMATCH` or `MODEL_REPORTED_MISMATCH` to stderr and still writes the event (exit 0). The flags are refused (exit 1) on any other `--type`, `--model`/`--model-reported` are refused without `--model-tier`, a model value that is not one model-id token (`[A-Za-z0-9._:/@[]-]`, at most 128 characters) is refused rather than escaped, and on `--type plan-task` the flags are accepted only with `--status done`. A family alias matches any id of its family, and after an alias dispatch the reported model is compared by family only. `adev model-tier audit` reads the records back.
 
 `--type step`'s `--revision <n>` (integer >= 1) tags the event with the spec revision it belongs to — omit it and `currentState().steps.review.byRevision` folds the event into bucket 1 regardless of which revision actually produced it (adev-plugin-656e). `--findings` is omitted for `--stage spec-compliance` — that review stage has no stable finding-id convention to count against. As with the other `report` types, omitting an event entirely means "not recorded", never "zero". `cost-checkpoint` remains documented above but is not yet an implemented `--type`; this is a pre-existing gap, tracked separately, and left untouched here.
 
@@ -1194,14 +1194,15 @@ adev implementation-mode resolve --mode test-required
 
 ### `model-tier`
 
-**Purpose:** Resolve a model tier to the model id from `.context-index/platform-context.yaml` `model_tiers`, so a skill can pass it as the Agent `model` argument. An Agent dispatch without `model` runs on the orchestrator's session model, whatever tier the skill assigns. An unknown tier resolves as `capable`; an unset tier falls back to the `capable` value. When no tier is configured, stdout is empty and the caller omits `model`: there are no hardcoded model ids, because the right default depends on the harness. Each fallback prints a warning code to stderr (`MODEL_TIER_UNKNOWN`, `MODEL_TIER_UNSET`, `MODEL_TIERS_UNCONFIGURED`). Exits 0 on every resolution, including the unconfigured case, and 1 on a usage error.
+**Purpose:** Resolve a model tier to the value a skill passes as the Agent `model` argument, from `.context-index/platform-context.yaml` `model_tiers`. An Agent dispatch without `model` runs on the orchestrator's session model, whatever tier the skill assigns. Claude Code's Agent tool accepts only family aliases (`haiku`, `sonnet`, `opus`, `fable`), so under Claude Code (`--harness claude-code`, or `CLAUDECODE=1` in the environment) the configured id is printed as its alias (`claude-sonnet-5-5` → `sonnet`); an id with no Claude family is printed as is with `MODEL_ALIAS_UNKNOWN`. Under any other harness, or when none is detected, the id is printed unchanged. An unknown tier resolves as `capable`; an unset tier falls back to the `capable` value. When no tier is configured, stdout is empty and the caller omits `model`: there are no hardcoded model ids, because the right default depends on the harness. Each fallback prints a warning code to stderr (`MODEL_TIER_UNKNOWN`, `MODEL_TIER_UNSET`, `MODEL_TIERS_UNCONFIGURED`). Exits 0 on every resolution, including the unconfigured case, and 1 on a usage error.
 
-**Signature:** `model-tier resolve --tier <fast|capable|reasoning> [--json]` · `model-tier audit [--spec <p>] [--since <iso>] [--until <iso>] [--json]`
+**Signature:** `model-tier resolve --tier <fast|capable|reasoning> [--harness <name>] [--json]` · `model-tier audit [--spec <p>] [--since <iso>] [--until <iso>] [--json]`
 
 **Example:**
 ```
 adev model-tier resolve --tier capable
-adev model-tier resolve --tier fast --json   # {requested, tier, model, source, warnings}
+adev model-tier resolve --tier fast --json   # {requested, tier, model, source, warnings, harness, dispatch}
+adev model-tier resolve --tier capable --harness opencode   # the configured id
 adev model-tier audit --spec <p> --json      # {specs, recorded, mismatches, unrecorded}
 adev model-tier audit --since 2026-11-01     # every lifecycle log, text summary
 ```

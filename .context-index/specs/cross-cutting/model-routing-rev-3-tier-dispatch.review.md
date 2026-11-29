@@ -3,7 +3,7 @@ spec: .context-index/specs/cross-cutting/model-routing-rev-3-tier-dispatch.spec.
 verdict: PASS_WITH_NOTES
 rigor-tier: full
 last-reviewed-revision: 1
-file-sha: d525fdcdcde23b2a391181435116a5248da01a43c6a54c19d8d55f97f61943cc
+file-sha: 41178be44876b83008c8664e0fd7c8aa26b7743c6b6c439b51a5979f905fd6ba
 reviewed: 2026-11-29
 ---
 
@@ -15,6 +15,7 @@ reviewed: 2026-11-29
 > **Verdict:** PASS_WITH_NOTES
 > **Rigor tier:** full (risk policy: `risk_level: medium` → `review_mode: full`)
 > **Round:** first review of revision 1. Diff scope: `first-review` (full spec).
+> **Post-review edits (2026-11-29, re-stamped, not re-reviewed):** Behavior 1 now states the harness mapping (family alias under Claude Code, id elsewhere; `governance dispatch` likewise). Behavior 3 covers an absent key (RI-2). Behavior 11 states where the record lands, that `reported` is untrusted, the model-id shape refusal and the `done`-only rule (BD-1, BD-2). Behavior 12 states alias-family matching and asks for exact harness ids (CON-2). Behavior 13 records that the report hand-off is prose-checked only (WR-5). The removed clause is attributed to the right rationale bullet (RI-1). The resolve call sites are listed, each echoing the stderr advisory (WR-1, WR-2). Frontmatter gains `mode`, `affects`, `tracker-ref` and `depends-on`, and drops the empty `charter:` (CON-1, CON-3). This repo's `platform-context.yaml` ids and comment were updated (CON-2, CON-4). The same change fixed the model matching the Model note below describes: `adev model-tier resolve` and `governance dispatch` print family aliases under Claude Code, an alias matches any id of its family, and this repo's `model_tiers` now name the 5.5 ids.
 > **Dispatch note:** each prompt was assembled by `adev governance dispatch --tier full` (75–285 KB, because packs are inlined) and handed to its reviewer as a file reference, unchanged; the reviewer read the whole file. The termination reviewer was not triggered (no keyword match).
 > **Model note:** this harness's Agent `model` parameter takes aliases (`sonnet`, `opus`, `haiku`), not model ids, so the planned ids (`claude-sonnet-5`, `claude-opus-5`) were passed as `sonnet` and `opus`. Every reviewer reported `claude-sonnet-5-5` or `claude-opus-5-5`. Each `reviewer_report` event therefore carries `MODEL_MISMATCH` and `MODEL_REPORTED_MISMATCH`: every reviewer ran on its tier's model family, but neither the alias nor the newer reported id matches the configured id. This is a defect in the matching the spec defines (see the Consistency Analyzer's warning on model-routing-rev-3), not a reviewer running above its tier.
 > **Warnings (registry):** BROADEN_TOOL ×2 and BROADEN_NETWORK for profile `browser-review` (not used by these dispatches).

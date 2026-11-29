@@ -25,11 +25,11 @@ Revision 6, not 5: `review-provenance-rev-5-lite-exemption.spec.md` already targ
 
 ## Behavioral Delta
 
-**Contract B, amended.** `reportReviewRound()`'s closed key allow-list becomes `plan`, `task_id`, `stage`, `cycles`, `findings`, `dispatch_model`. `dispatch_model` is optional, describes the stage's last reviewer dispatch, and has the shape and validation defined in `lifecycle-event-log-rev-7-dispatch-model.spec.md`. Step 2h emits it with `--model-tier capable --model <capable_model|none> [--model-reported <id>]`.
+**Contract B, amended.** `reportReviewRound()`'s closed key allow-list becomes `plan`, `task_id`, `stage`, `cycles`, `findings`, `dispatch_model`. `dispatch_model` is optional, describes the stage's last reviewer dispatch, and has the shape and validation defined in `lifecycle-event-log-rev-7-dispatch-model.spec.md`. Step 2h emits it with `--model-tier capable --model <capable_model|none> [--model-reported <id>]`. These flags are owned by `model-routing-rev-3-tier-dispatch.spec.md`; the base Arguments row for `adev report --type review-round` reads as extended by them. The `reviewRounds` fold carries the field unchanged. Its consumer is `adev model-tier audit`, which `/adev:validate` Step 0c and `/adev:retro` Step 1.8b call.
 
 **Failure Modes row, amended.** The "key outside the allow-list" row also covers a malformed `dispatch_model` (unknown key, tier outside the enum, empty string): `EVENT_SCHEMA_INVALID`, the event is not written.
 
-**Unchanged:** Contract A (trailers) and `buildReviewRoundTrailer`, the stage enum, the `cycles >= 1` and `findings` rules, and the `reviewRounds` fold. `dispatch_model` never appears in a `Review-round:` trailer.
+**Unchanged:** review outcomes (section D's "identical review outcomes" still holds: only an optional payload field is added), Contract A (trailers) and `buildReviewRoundTrailer`, the stage enum, the `cycles >= 1` and `findings` rules, and the `reviewRounds` fold. `dispatch_model` never appears in a `Review-round:` trailer.
 
 ## Acceptance Criteria
 

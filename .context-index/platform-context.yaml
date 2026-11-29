@@ -14,10 +14,14 @@ plugin_target: claude-code
 # Model Tier Configuration
 # ============================================================================
 
-# Set to provider model IDs. Skills fall back to built-in defaults if absent.
-# See .context-index/specs/cross-cutting/model-routing.md for tier semantics.
+# Set to the exact model IDs your harness runs (the IDs a subagent reports), so
+# `adev model-tier audit` can tell a version change from an off-tier dispatch.
+# Skills resolve tiers with `adev model-tier resolve`; under Claude Code it
+# prints the family alias (sonnet) the Agent tool accepts. An unset tier uses
+# `capable`; with nothing set, subagents run on the session model.
+# See .context-index/specs/cross-cutting/model-routing.spec.md for tier semantics.
 
 model_tiers:
-  fast:      claude-haiku-4-5-20251001  # pattern matching, diffs, gaming detection
-  capable:   claude-sonnet-5           # code generation, test authoring, behavioral reasoning
-  reasoning: claude-opus-5             # architecture review, cross-cutting analysis
+  fast:      claude-haiku-5-5   # pattern matching, diffs, gaming detection
+  capable:   claude-sonnet-5-5  # code generation, test authoring, behavioral reasoning
+  reasoning: claude-opus-5-5    # architecture review, cross-cutting analysis

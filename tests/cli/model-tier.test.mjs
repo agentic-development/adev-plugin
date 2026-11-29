@@ -21,8 +21,12 @@ function makeProject(platformContext) {
   return dir;
 }
 
+// CLAUDECODE is cleared so output does not depend on the harness running the
+// suite; the claude-code mapping is tested with an explicit --harness.
 function cli(dir, ...args) {
-  const r = spawnSync('node', [CLI_PATH, 'model-tier', ...args], { cwd: dir, encoding: 'utf8' });
+  const env = { ...process.env };
+  delete env.CLAUDECODE;
+  const r = spawnSync('node', [CLI_PATH, 'model-tier', ...args], { cwd: dir, encoding: 'utf8', env });
   return { status: r.status, stdout: r.stdout, stderr: r.stderr };
 }
 
@@ -52,7 +56,9 @@ test('resolve --json reports source and warnings', () => {
   const dir = makeProject(CONFIGURED);
   try {
     const out = JSON.parse(cli(dir, 'resolve', '--tier', 'fast', '--json').stdout);
-    assert.deepEqual(out, { requested: 'fast', tier: 'fast', model: 'haiku-x', source: 'configured', warnings: [] });
+    assert.deepEqual(out, {
+      requested: 'fast', tier: 'fast', model: 'haiku-x', source: 'configured', warnings: [], harness: null, dispatch: 'haiku-x',
+    });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -119,4 +125,44 @@ test('resolveTierModel never invents a model id when nothing is configured', () 
 test('resolveTierModel with only a non-capable tier set does not borrow it for other tiers', () => {
   const r = resolveTierModel('fast', { reasoning: 'opus-x' });
   assert.equal(r.model, null);
+});
+
+test('under claude-code, resolve prints the family alias the Agent tool accepts', () => {
+  const dir = makeProject('model_tiers:\n  fast: claude-haiku-5-5\n  capable: claude-sonnet-5-5\n  reasoning: claude-opus-5-5\n');
+  try {
+    for (const [tier, alias] of [['fast', 'haiku'], ['capable', 'sonnet'], ['reasoning', 'opus']]) {
+      const r = cli(dir, 'resolve', '--tier', tier, '--harness', 'claude-code');
+      assert.equal(r.stdout, `${alias}\n`);
+      assert.equal(r.stderr, '');
+    }
+    const json = JSON.parse(cli(dir, 'resolve', '--tier', 'capable', '--harness', 'claude-code', '--json').stdout);
+    assert.equal(json.model, 'claude-sonnet-5-5');
+    assert.equal(json.dispatch, 'sonnet');
+    assert.equal(cli(dir, 'resolve', '--tier', 'capable', '--harness', 'opencode').stdout, 'claude-sonnet-5-5\n');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('CLAUDECODE=1 selects the claude-code mapping when --harness is not given', () => {
+  const dir = makeProject('model_tiers:\n  capable: claude-sonnet-5-5\n');
+  try {
+    const r = spawnSync('node', [CLI_PATH, 'model-tier', 'resolve', '--tier', 'capable'], {
+      cwd: dir, encoding: 'utf8', env: { ...process.env, CLAUDECODE: '1' },
+    });
+    assert.equal(r.stdout, 'sonnet\n');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('under claude-code, an id with no Claude family is printed as is with MODEL_ALIAS_UNKNOWN', () => {
+  const dir = makeProject('model_tiers:\n  capable: gpt-x\n');
+  try {
+    const r = cli(dir, 'resolve', '--tier', 'capable', '--harness', 'claude-code');
+    assert.equal(r.stdout, 'gpt-x\n');
+    assert.match(r.stderr, /MODEL_ALIAS_UNKNOWN/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

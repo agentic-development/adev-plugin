@@ -6,7 +6,7 @@ Dispatch a charter-reviewer subagent to validate the written charter.
 
 
 
-**Subagent dispatch:** dispatch the subagent with `Agent({description, prompt, model, run_in_background: false})` and nothing else, passing the resolved model id as `model`. Without `model` the reviewer runs on the orchestrator's session model, not the tier.
+**Subagent dispatch:** dispatch the subagent with `Agent({description, prompt, model, run_in_background: false})` and nothing else, passing the resolved value as `model`. Without `model` the reviewer runs on the orchestrator's session model, not the tier.
 
 ```
 Agent({

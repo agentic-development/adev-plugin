@@ -3,7 +3,7 @@ spec: .context-index/specs/features/implementation/review-provenance-rev-6-dispa
 verdict: PASS
 rigor-tier: full
 last-reviewed-revision: 1
-file-sha: c3bba788a499d051a5e1128e4c514d5ce500ef5b7ba2853032a559a3df3f887f
+file-sha: cd8b36c3d9ee5f5cfe9676a1e8480ef0a7d00f3bee797f5472e554cbb2a96ca1
 reviewed: 2026-11-29
 ---
 
@@ -15,6 +15,7 @@ reviewed: 2026-11-29
 > **Verdict:** PASS
 > **Rigor tier:** full (risk policy: `risk_level: medium` → `review_mode: full`)
 > **Round:** first review of revision 1. Diff scope: `first-review` (full spec).
+> **Post-review edits (2026-11-29, re-stamped, not re-reviewed):** Names the flags' owning spec and the extended base Arguments row (CON-1), the audit consumer and the `reviewRounds` fold (WR-1), and that review outcomes are unchanged (CON-2). The same change fixed the model matching the Model note below describes: `adev model-tier resolve` and `governance dispatch` print family aliases under Claude Code, an alias matches any id of its family, and this repo's `model_tiers` now name the 5.5 ids.
 > **Dispatch note:** each prompt was assembled by `adev governance dispatch --tier full` (75–285 KB, because packs are inlined) and handed to its reviewer as a file reference, unchanged; the reviewer read the whole file. The termination reviewer was not triggered (no keyword match).
 > **Model note:** this harness's Agent `model` parameter takes aliases (`sonnet`, `opus`, `haiku`), not model ids, so the planned ids (`claude-sonnet-5`, `claude-opus-5`) were passed as `sonnet` and `opus`. Every reviewer reported `claude-sonnet-5-5` or `claude-opus-5-5`. Each `reviewer_report` event therefore carries `MODEL_MISMATCH` and `MODEL_REPORTED_MISMATCH`: every reviewer ran on its tier's model family, but neither the alias nor the newer reported id matches the configured id. This is a defect in the matching the spec defines (see the Consistency Analyzer's warning on model-routing-rev-3), not a reviewer running above its tier.
 > **Warnings (registry):** BROADEN_TOOL ×2 and BROADEN_NETWORK for profile `browser-review` (not used by these dispatches).

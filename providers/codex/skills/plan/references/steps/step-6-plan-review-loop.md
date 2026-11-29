@@ -4,7 +4,7 @@ After writing the complete plan, dispatch a plan-reviewer subagent.
 
 
 
-**Dispatch the reviewer** (`capable` tier). Resolve its model with `adev model-tier resolve --tier capable`, then dispatch with `Agent({description, prompt, model, run_in_background: false})` and nothing else, passing the printed model id as `model`. Omit `model` only when the verb printed nothing (no tier configured; echo its stderr advisory once). Without `model` the reviewer runs on the orchestrator's session model, not the tier:
+**Dispatch the reviewer** (`capable` tier). Resolve its model with `adev model-tier resolve --tier capable`, then dispatch with `Agent({description, prompt, model, run_in_background: false})` and nothing else, passing the printed value as `model`. Omit `model` only when the verb printed nothing (no tier configured; echo its stderr advisory once). Without `model` the reviewer runs on the orchestrator's session model, not the tier:
 ```
 Agent({
   description: "Review implementation plan",

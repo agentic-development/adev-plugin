@@ -83,7 +83,7 @@ Execute source-specific research by dispatching one researcher subagent per enab
 
 **Tool-surface verification.** Researcher subagents dispatched via the `Agent` tool (`subagent_type: general-purpose`) inherit the harness tool surface, not this skill's `allowed-tools` list. Each researcher prompt therefore instructs the subagent to probe its required tool with a no-op call at startup and return `status: SKIPPED, reason: "<tool> unavailable"` on failure. This probe is the single defined trigger point for graceful degradation. All researcher subagents use `subagent_type: general-purpose`; do not switch to specialized routing without an explicit spec revision.
 
-**Model tier resolution.** Resolve each tier this skill uses with `adev model-tier resolve --tier <tier>`, which reads `model_tiers` from `.context-index/platform-context.yaml`, and pass the printed model id as the Agent `model` argument of that tier's dispatches. When the verb prints nothing (no tier configured), echo its stderr advisory once and omit `model`. Tier assignments for this skill:
+**Model tier resolution.** Resolve each tier this skill uses with `adev model-tier resolve --tier <tier>`, which reads `model_tiers` from `.context-index/platform-context.yaml`, and pass the printed value as the Agent `model` argument of that tier's dispatches. When the verb prints nothing (no tier configured), echo its stderr advisory once and omit `model`. Tier assignments for this skill:
 - Internal researcher = `fast`
 - Web researcher = `capable`
 - GitHub researcher = `capable`
