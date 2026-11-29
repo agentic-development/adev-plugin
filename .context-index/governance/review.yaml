@@ -38,7 +38,7 @@ reviewers:
     name: Structural Architect
     dispatch: always
     profile: reviewer-reasoning
-    context_pack: base
+    context_pack: architecture
     severity_cap: blocker
     prompt: plugin:review-specs/structural-architect-prompt.md
     source: domain:software
@@ -48,7 +48,7 @@ reviewers:
     name: Security Reviewer
     dispatch: always
     profile: reviewer-capable
-    context_pack: base
+    context_pack: security
     severity_cap: blocker
     prompt: plugin:review-specs/security-reviewer-prompt.md
     source: domain:software
