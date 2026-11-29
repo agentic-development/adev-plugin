@@ -38,3 +38,7 @@ End with a one-line verdict: `PASS` (no blocker/critical or important findings o
 ## Output Constraint
 
 Keep your response focused and specific — prioritize actionable findings over exhaustive commentary.
+
+## Model
+
+End your report with one line: `Model: <the exact model ID you are running on>`, or `Model: unknown` if you cannot tell.

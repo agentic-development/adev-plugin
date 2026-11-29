@@ -184,6 +184,8 @@ When done, report:
 - **Concerns** (if DONE_WITH_CONCERNS: what you are unsure about)
 - **Missing context** (if NEEDS_CONTEXT: what you need and where you looked)
 - **Blocker** (if BLOCKED: what prevents progress and what you tried)
+
+End your report with one line: `Model: <the exact model ID you are running on>`, or `Model: unknown` if you cannot tell.
 ```
 
 Keep your report under 2,000 tokens. List files and results concisely. Do not restate the task description.
@@ -391,7 +393,7 @@ After the review the task's depth requires passes (a task that stayed `lite` has
 Then, once the gates above pass (or there are none), finish the task in this order:
 1. **Do NOT mutate plan file checkboxes.** The `- [ ]` markers in the plan file are authoring guides for human reviewers; they are not authoritative state and are never flipped by skills. Authoritative status lives in `currentState(spec).planTasks` (folded from `plan_task` events in the lifecycle log).
 2. **Commit-per-task is MANDATORY.** Per `incremental-artifact-writes.spec.md` Integration Point 2, every plan task MUST produce exactly one git commit before the orchestrator moves on. The commit IS the checkpoint — if a later task fails or a session crashes mid-pipeline, the prior task's work is preserved in git history. Multi-task implementations with a single combined commit are forbidden; they defeat the recovery guarantee.
-3. Emit a `plan_task` `done` event, AFTER the commit above (never before — the commit is the durable checkpoint): `reportPlanTask(projectRoot, specPath, { plan: planFilePath, task_id, status: "done", notes: <optional 1-line summary or null> })`. This is the **only** task-completion signal — the plan file itself is not modified.
+3. Emit a `plan_task` `done` event, AFTER the commit above (never before — the commit is the durable checkpoint): `adev report --type plan-task --spec <spec> --plan <plan> --task-id <id> --status done [--notes <1-line summary>] --model-tier capable --model <capable_model|none> [--model-reported <id>]`, with the model flags recording the implementer dispatch (Step 1 item 10). This is the **only** task-completion signal — the plan file itself is not modified.
 4. **Record review-round provenance on both channels** (`review-provenance.spec.md`
    Output Contract A and B). For each review stage that ran on this task — `spec-compliance` and
    `code-quality` under `full`, `synthesized` under `quick`, and none for a task that stayed `lite`, whose
@@ -405,7 +407,7 @@ Then, once the gates above pass (or there are none), finish the task in this ord
      rejects CR/LF, control/ANSI escapes, over-cap length, an out-of-enum stage, and any
      `cycles` that is not an integer >= 1; a rejection is never coerced into a written line.
    - **Event.** Emit one event per stage:
-     `adev report --type review-round --spec <spec> --plan <plan> --task-id <id> --stage <s> --cycles <n> [--findings <m>]`.
+     `adev report --type review-round --spec <spec> --plan <plan> --task-id <id> --stage <s> --cycles <n> [--findings <m>] --model-tier capable --model <capable_model|none> [--model-reported <id>]`, with the model flags recording the stage's last reviewer dispatch (Step 1 item 10).
      Supply `--findings` only for `code-quality` (and `synthesized`), never for
      `spec-compliance` — step 2f mandates no stable finding-id convention, so distinct
      findings are not countable there. If a stage's cycle count is genuinely unknown

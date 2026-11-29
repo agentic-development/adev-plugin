@@ -73,6 +73,10 @@ Subsections rendered by the verb, in order:
 
 <total blockers, per-spec average, most blocked areas, average duration>
 
+## Dispatch Model Adherence
+
+<recorded vs unrecorded dispatches; off-tier dispatches by code with subject, tier, expected and passed model; "unknown" when coverage is low>
+
 ## Scope Drift
 
 <plan adherence percentage, unplanned file count, drift patterns>

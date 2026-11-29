@@ -48,6 +48,14 @@ Convergence patterns inform whether reviewer prompts or blocker categories need 
 - **Specialist task quality:** Compare validation pass rates for specialist-routed tasks vs. generic tasks. Did specialist routing correlate with fewer validation failures?
 - **Missing specialist coverage:** Tasks that failed validation in domain-specific checks (Check 7) but had no specialist tag.
 
+### Dispatch Model Adherence
+
+From Step 1.8b:
+
+- **Off-tier dispatches:** count by code and by subject kind (implementer, review-round reviewer, spec reviewer). Each one ran on a model other than its tier's, usually the session model, so it costs more than the tier would.
+- **Recording coverage:** `recorded` against the sum of `unrecorded`. When most dispatches are unrecorded, say the window's model adherence is unknown; do not report it as clean.
+- **Recommendation trigger:** any `MODEL_NOT_PASSED`, or coverage below half, is a High Priority recommendation naming the skills whose dispatches were affected.
+
 ### Scope Drift
 
 - **Plan adherence:** For each executed plan, compare the files listed in the plan's "File Structure" section against the files actually changed in commits.

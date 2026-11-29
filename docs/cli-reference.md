@@ -59,7 +59,7 @@ This file is the CLI counterpart to [`skill-reference.md`](skill-reference.md) (
 | `heuristics` | Retrieve/sign/write/rekey project heuristics | `lib/cli/heuristics.mjs` |
 | `domain` | Resolve a module's domain and load domain config | `lib/cli/domain.mjs` |
 | `implementation-mode` | Resolve the effective `implementation_mode` config | `lib/cli/implementation-mode.mjs` |
-| `model-tier` | Resolve a model tier (`fast`/`capable`/`reasoning`) to the model id a subagent dispatch must pass | `lib/cli/model-tier.mjs` |
+| `model-tier` | Resolve a model tier (`fast`/`capable`/`reasoning`) to the model id a subagent dispatch must pass (`resolve`); list dispatches that ran off their tier (`audit`) | `lib/cli/model-tier.mjs` |
 | `cost` | Aggregate per-spec/per-step token + USD totals | `lib/cli/cost.mjs` |
 | `worktree` | Manage adev-managed git worktrees for parallel execution | `lib/cli/worktree.mjs` |
 | `parallel` | Decision helpers for `/adev:implement --parallel` orchestration | `lib/cli/parallel.mjs` |
@@ -380,8 +380,11 @@ adev report --type validator --spec <p> --step validate --validator check-2-spec
 adev report --type step --spec <p> --step review --status completed --verdict PASS --revision 3
 
 adev report --type review-round --spec <p> --plan <p>.plan.md --task-id t1 \
-  --stage code-quality --cycles 2 --findings 1
+  --stage code-quality --cycles 2 --findings 1 \
+  --model-tier capable --model claude-sonnet-5-5 --model-reported claude-sonnet-5-5
 ```
+
+**Dispatch model** (optional on `plan-task`, `review-round` and `reviewer`): `--model-tier <fast|capable|reasoning>`, `--model <id|none>` (the Agent `model` argument the dispatch passed, or `none`; required with `--model-tier`) and `--model-reported <id>` (the model the subagent's report stated) write the event's `dispatch_model` object `{tier, expected, passed, reported?}`, with `expected` resolved from `platform-context.yaml` at write time. When the dispatch ran off its tier, the verb prints `MODEL_NOT_PASSED`, `MODEL_MISMATCH` or `MODEL_REPORTED_MISMATCH` to stderr and still writes the event (exit 0). The flags are refused (exit 1) on any other `--type`, and `--model`/`--model-reported` are refused without `--model-tier`. `adev model-tier audit` reads the records back.
 
 `--type step`'s `--revision <n>` (integer >= 1) tags the event with the spec revision it belongs to — omit it and `currentState().steps.review.byRevision` folds the event into bucket 1 regardless of which revision actually produced it (adev-plugin-656e). `--findings` is omitted for `--stage spec-compliance` — that review stage has no stable finding-id convention to count against. As with the other `report` types, omitting an event entirely means "not recorded", never "zero". `cost-checkpoint` remains documented above but is not yet an implemented `--type`; this is a pre-existing gap, tracked separately, and left untouched here.
 
@@ -1193,15 +1196,19 @@ adev implementation-mode resolve --mode test-required
 
 **Purpose:** Resolve a model tier to the model id from `.context-index/platform-context.yaml` `model_tiers`, so a skill can pass it as the Agent `model` argument. An Agent dispatch without `model` runs on the orchestrator's session model, whatever tier the skill assigns. An unknown tier resolves as `capable`; an unset tier falls back to the `capable` value. When no tier is configured, stdout is empty and the caller omits `model`: there are no hardcoded model ids, because the right default depends on the harness. Each fallback prints a warning code to stderr (`MODEL_TIER_UNKNOWN`, `MODEL_TIER_UNSET`, `MODEL_TIERS_UNCONFIGURED`). Exits 0 on every resolution, including the unconfigured case, and 1 on a usage error.
 
-**Signature:** `model-tier resolve --tier <fast|capable|reasoning> [--json]`
+**Signature:** `model-tier resolve --tier <fast|capable|reasoning> [--json]` · `model-tier audit [--spec <p>] [--since <iso>] [--until <iso>] [--json]`
 
 **Example:**
 ```
 adev model-tier resolve --tier capable
 adev model-tier resolve --tier fast --json   # {requested, tier, model, source, warnings}
+adev model-tier audit --spec <p> --json      # {specs, recorded, mismatches, unrecorded}
+adev model-tier audit --since 2026-11-01     # every lifecycle log, text summary
 ```
 
-**Implementation:** `lib/cli/model-tier.mjs` (wraps `resolveTierModel` in `lib/model-tiers.mjs`). **Called by:** `/adev:implement`, `/adev:plan`, `/adev:write-test`, `/adev:brainstorm`, `/adev:eval`, `/adev:validate`, `/adev:research`. `/adev:review-specs` resolves reviewer models through `adev governance dispatch` instead.
+`audit` reads the `dispatch_model` records `adev report` writes on `plan_task` (`done`), `review_round` and `reviewer_report` events. `mismatches` lists each recorded dispatch that passed no model, passed another model, or whose subagent reported another model, with its codes, subject, tier, expected and passed model. `unrecorded` counts dispatch events with no `dispatch_model`, by event type. A `lite` task's `done` event is not a dispatch and is not counted. Without `--spec` it reads every lifecycle log; `--since`/`--until` bound each event's `ts`. Findings never change the exit code (0); an invalid date is exit 1.
+
+**Implementation:** `lib/cli/model-tier.mjs` (wraps `resolveTierModel` in `lib/model-tiers.mjs` and `auditDispatchModels` in `lib/model-tier-audit.mjs`). **Called by:** `/adev:implement`, `/adev:plan`, `/adev:write-test`, `/adev:brainstorm`, `/adev:eval`, `/adev:validate` (`resolve`, and `audit` in Step 0c), `/adev:research`, `/adev:retro` (`audit`, Step 1.8b). `/adev:review-specs` resolves reviewer models through `adev governance dispatch` instead.
 
 ### `domain-picker`
 

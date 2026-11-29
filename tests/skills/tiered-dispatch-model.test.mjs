@@ -70,6 +70,36 @@ test('every skill that documents a dispatch signature resolves the model with ad
   assert.deepEqual(unresolved, []);
 });
 
+function read(rel) {
+  return readFileSync(join(ROOT, rel), 'utf8');
+}
+
+test('implement and review-specs record the dispatch model on the events that record each dispatch', () => {
+  const loop = read('skills/implement/references/steps/step-2-per-task-loop.md');
+  assert.match(loop, /adev report --type plan-task [^\n]*--status done [^\n]*--model-tier capable --model </);
+  assert.match(loop, /adev report --type review-round [^\n]*--model-tier capable --model </);
+  assert.match(read('skills/review-specs/references/steps/step-6-events-and-report.md'), /--model-tier <model_tier> --model <model\|none>/);
+});
+
+test('every subagent prompt asks the subagent to state its model', () => {
+  const prompts = [
+    'skills/implement/synthesized-reviewer-prompt.md',
+    'skills/implement/references/steps/step-2-per-task-loop.md',
+    ...readdirSync(join(SKILLS, 'review-specs'))
+      .filter((f) => f.endsWith('-prompt.md'))
+      .map((f) => `skills/review-specs/${f}`),
+  ];
+  assert.ok(prompts.length >= 9);
+  const missing = prompts.filter((p) => !read(p).includes('`Model: <the exact model ID you are running on>`'));
+  assert.deepEqual(missing, []);
+});
+
+test('validate and retro surface the dispatch-model audit', () => {
+  assert.match(read('skills/validate/SKILL.md'), /adev model-tier audit --spec <spec-path> --json/);
+  assert.match(read('skills/retro/references/steps/step-1-gather-data.md'), /adev model-tier audit --since <since> --until <until> --json/);
+  assert.match(read('skills/retro/references/steps/step-5-write-report.md'), /## Dispatch Model Adherence/);
+});
+
 test('no skill tells the agent to fall back to hand-picked hardcoded model defaults', () => {
   const offenders = files
     .filter((f) => /hardcoded defaults? (from|in) `?\.context-index\/specs\/cross-cutting\/model-routing/.test(readFileSync(f, 'utf8')))
