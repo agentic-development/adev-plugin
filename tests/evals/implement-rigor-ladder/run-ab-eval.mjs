@@ -89,6 +89,8 @@ import { loadConfiguredSensitivePaths } from '../../../lib/cli/test-policy.mjs';
 import { matchGlob } from '../../../lib/test-strategies/manifest.mjs';
 import { effectiveSensitivePaths } from '../../../lib/test-strategies/sensitive-paths.mjs';
 import { readTaskFiles } from '../../../lib/test-strategies/task-files.mjs';
+import { loadReleaseFixture, MARKER } from './release-replay-fixture.mjs';
+import { prepareFixture } from './release-replay-prepare.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '..', '..', '..');
@@ -120,7 +122,16 @@ export const EV1_FIXTURE = fixtureDescriptor({
   branch: 'eval/rigor-ladder',
 });
 
-const FIXTURE_NAMES = ['ev1', 'nonconvergent'];
+export const RELEASE_REPLAY_FIXTURE = fixtureDescriptor({
+  id: 'release-replay-hono',
+  dir: join(HERE, 'fixture-release-replay-hono'),
+  stem: 'release',
+  module: 'release',
+  branch: 'eval/release-replay',
+});
+
+const FIXTURE_NAMES = ['ev1', 'nonconvergent', 'release-replay-hono'];
+const PREPARABLE_FIXTURES = ['release-replay-hono'];
 const PROBES = join(EV1_FIXTURE.dir, 'probes');
 const EDGE_PROBES = join(EV1_FIXTURE.dir, 'edge-probes');
 const SANDBOX_EDGE_PROBES = '.ev1-edge-probes';
@@ -221,6 +232,7 @@ const FENCE_LINE = /^\s*(`{3,}|~{3,})/;
 const FILES_FIELD = /^\s*(?:[-*]\s+)?\*\*(Files|Tests):\*\*/;
 const SUB_BULLET = /^\s*[-*]\s+/;
 const BACKTICK_SRC_PATH = /`(src\/[^`\s]+\.[A-Za-z0-9]+)`/g;
+const BACKTICK_MANIFEST_PATH = /`((?:package|jsr)\.json)`/g;
 
 export class HarnessError extends Error {
   constructor(code, message) {
@@ -310,8 +322,11 @@ export async function classifyTasks(fixture) {
     const entry = lookupRoutingEntry(fixture.planPath, region.id);
     const eligible = liteEligible(entry).eligible;
     const sensitive = declared.filter((p) => sensitiveGlobs.some((g) => matchGlob(g, p)));
+    const prose = proseLines(region.lines).join('\n');
     const undeclared = [
-      ...new Set(Array.from(proseLines(region.lines).join('\n').matchAll(BACKTICK_SRC_PATH), (m) => m[1])),
+      ...new Set(
+        [BACKTICK_SRC_PATH, BACKTICK_MANIFEST_PATH].flatMap((re) => Array.from(prose.matchAll(re), (m) => m[1])),
+      ),
     ].filter((p) => !declared.includes(p));
 
     let role;
@@ -342,6 +357,36 @@ export async function classifyTasks(fixture) {
     });
   }
   return tasks;
+}
+
+export async function releaseReplayDryRun({ ref = 'HEAD', runs = 3, arm = null, model = null } = {}) {
+  const fx = RELEASE_REPLAY_FIXTURE;
+  const arms = arm ? [findArm(arm)] : ARMS;
+  const fixture = loadReleaseFixture(fx.dir);
+  const tasks = await classifyTasks(fx);
+  return {
+    fixture: fx.id,
+    repository: fixture.repository,
+    seed_sha: fixture.seed_sha,
+    window_end_sha: fixture.window_end_sha,
+    ref,
+    runs,
+    model: model ?? 'session default',
+    tasks: tasks.map((t) => ({
+      id: t.id,
+      title: t.title,
+      role: t.role,
+      selected_agent: t.selected_agent,
+      declared: t.declared,
+      ...(t.sensitive ? { sensitive: t.sensitive } : {}),
+      ...(t.undeclared ? { undeclared: t.undeclared } : {}),
+      liteArm: t.liteArm,
+      quickArm: t.withoutLite.expectedFinal,
+    })),
+    arms: arms.map((a) => ({ ...a, prompt: armPrompt(a) })),
+    cache: { resolved: false },
+    writes: [],
+  };
 }
 
 export async function describeFixture() {
@@ -455,6 +500,8 @@ function parseArgs(argv) {
     runs: 3,
     fixture: 'ev1',
     mode: null,
+    prepare: null,
+    cache: null,
     caseId: null,
     resultsDir: DEFAULT_RESULTS_DIR,
     compare: false,
@@ -463,6 +510,8 @@ function parseArgs(argv) {
     json: false,
     model: null,
   };
+  let fixtureExplicit = false;
+  let runsExplicit = false;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--dry-run') opts.dryRun = true;
@@ -478,9 +527,17 @@ function parseArgs(argv) {
       opts.ref = argv[++i];
       opts.refExplicit = true;
     }
-    else if (a === '--runs') opts.runs = Number(argv[++i]);
-    else if (a === '--fixture') opts.fixture = argv[++i];
+    else if (a === '--runs') {
+      opts.runs = Number(argv[++i]);
+      runsExplicit = true;
+    }
+    else if (a === '--fixture') {
+      opts.fixture = argv[++i];
+      fixtureExplicit = true;
+    }
     else if (a === '--mode') opts.mode = argv[++i];
+    else if (a === '--prepare-fixture') opts.prepare = argv[++i];
+    else if (a === '--cache') opts.cache = argv[++i];
     else if (a === '--case') opts.caseId = argv[++i];
     else if (a === '--results-dir') opts.resultsDir = resolve(argv[++i] ?? '');
     else throw new HarnessError('USAGE', `unknown argument '${a}'`);
@@ -491,8 +548,45 @@ function parseArgs(argv) {
   if (typeof opts.ref !== 'string' || opts.ref === '' || opts.ref.startsWith('-')) {
     throw new HarnessError('USAGE', '--ref must be a git ref that does not begin with "-"');
   }
+  if (opts.prepare !== null) {
+    if (!FIXTURE_NAMES.includes(opts.prepare)) {
+      throw new HarnessError('USAGE', `--fixture must be one of ${FIXTURE_NAMES.join('|')}`);
+    }
+    if (!PREPARABLE_FIXTURES.includes(opts.prepare)) {
+      throw new HarnessError('USAGE', `--prepare-fixture ${opts.prepare}: ${opts.prepare} has no prepare step`);
+    }
+    const conflicting = [
+      ['--mode', opts.mode !== null],
+      ['--dry-run', opts.dryRun],
+      ['--compare', opts.compare],
+      ['--evaluate', opts.evaluate],
+      ['--check-isolation', opts.checkIsolation],
+      ['--probe', opts.probe],
+      ['--rebaseline', opts.rebaseline],
+      ['--arm', opts.arm !== null],
+      ['--runs', runsExplicit],
+    ].find(([, present]) => present);
+    if (conflicting) throw new HarnessError('USAGE', `--prepare-fixture cannot be combined with ${conflicting[0]}`);
+    if (fixtureExplicit && opts.fixture !== opts.prepare) {
+      throw new HarnessError('USAGE', `--prepare-fixture ${opts.prepare} conflicts with --fixture ${opts.fixture}`);
+    }
+    opts.fixture = opts.prepare;
+  }
   if (!FIXTURE_NAMES.includes(opts.fixture)) {
     throw new HarnessError('USAGE', `--fixture must be one of ${FIXTURE_NAMES.join('|')}`);
+  }
+  if (opts.mode !== null && opts.fixture !== 'nonconvergent') {
+    throw new HarnessError('USAGE', '--mode applies only to --fixture nonconvergent');
+  }
+  if (opts.cache !== null) {
+    if (typeof opts.cache !== 'string' || opts.cache === '' || opts.cache.startsWith('-')) {
+      throw new HarnessError('USAGE', '--cache needs a directory');
+    }
+    const live = opts.prepare === null && opts.fixture === 'release-replay-hono' &&
+      !(opts.dryRun || opts.compare || opts.evaluate || opts.checkIsolation);
+    if (opts.prepare === null && !live) {
+      throw new HarnessError('USAGE', '--cache applies only to --prepare-fixture or a live --fixture release-replay-hono run');
+    }
   }
   if (opts.model !== null && (typeof opts.model !== 'string' || opts.model === '' || opts.model.startsWith('-'))) {
     throw new HarnessError('USAGE', '--model needs a model name or alias');
@@ -1897,6 +1991,14 @@ async function runIsolationProbe(opts) {
 
 async function main(argv) {
   const opts = parseArgs(argv);
+  if (opts.prepare !== null) {
+    const { dir, noop } = prepareFixture({
+      fixtureDir: RELEASE_REPLAY_FIXTURE.dir,
+      cache: { flag: opts.cache, env: process.env },
+    });
+    console.log(JSON.stringify({ fixture: opts.prepare, cache: dir, state: noop ? 'ready' : 'prepared', marker: MARKER }, null, 2));
+    return 0;
+  }
   if (opts.checkIsolation) {
     if (opts.probe) return runIsolationProbe(opts);
     const arms = opts.arm ? [findArm(opts.arm)] : ARMS;
@@ -1914,10 +2016,14 @@ async function main(argv) {
     return nc.runNonconvergent(opts);
   }
   if (opts.dryRun) {
-    console.log(JSON.stringify(await planDryRun(opts), null, 2));
+    const plan = opts.fixture === 'release-replay-hono' ? await releaseReplayDryRun(opts) : await planDryRun(opts);
+    console.log(JSON.stringify(plan, null, 2));
     return 0;
   }
   if (opts.evaluate) return runEvaluate(opts);
+  if (opts.fixture === 'release-replay-hono') {
+    throw new HarnessError('ARM_NOT_AVAILABLE', 'a live release-replay-hono run is not available yet');
+  }
   return runLive(opts);
 }
 

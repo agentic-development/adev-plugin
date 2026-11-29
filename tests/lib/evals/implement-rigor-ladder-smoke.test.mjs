@@ -5,6 +5,8 @@ import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'no
 import { join } from 'node:path';
 
 import { createTempDir, cleanupTempDir } from '../../helpers.mjs';
+import { classifyTasks, EV1_FIXTURE } from '../../evals/implement-rigor-ladder/run-ab-eval.mjs';
+import { MARKER } from '../../evals/implement-rigor-ladder/release-replay-fixture.mjs';
 
 const HARNESS = join(import.meta.dirname, '../../evals/implement-rigor-ladder/run-ab-eval.mjs');
 const RESULTS = join(import.meta.dirname, '../../evals/implement-rigor-ladder/results');
@@ -274,7 +276,7 @@ test('a live nonconvergent run without --mode is a usage error', () => {
 test('an unknown fixture or mode is a usage error', () => {
   let r = spawnSync('node', [HARNESS, '--dry-run', '--fixture', 'bogus'], { encoding: 'utf8' });
   assert.equal(r.status, 1);
-  assert.match(r.stderr, /USAGE: --fixture must be one of ev1\|nonconvergent/);
+  assert.match(r.stderr, /USAGE: --fixture must be one of ev1\|nonconvergent\|release-replay-hono/);
   r = spawnSync('node', [HARNESS, '--dry-run', '--fixture', 'nonconvergent', '--mode', 'batch'], { encoding: 'utf8' });
   assert.equal(r.status, 1);
   assert.match(r.stderr, /USAGE: --mode must be one of build\|direct/);
@@ -360,5 +362,140 @@ test('--evaluate fails loudly with BASELINE_MISSING when no baseline is recorded
     assert.match(r.stderr, /BASELINE_MISSING/);
   } finally {
     cleanupTempDir(dir);
+  }
+});
+
+function harness(args, env = {}) {
+  return spawnSync('node', [HARNESS, ...args], { encoding: 'utf8', env: { ...process.env, ...env } });
+}
+
+test('--dry-run --fixture release-replay-hono prints the task table with lite-arm and quick-arm depths, reading no cache', () => {
+  const env = { ADEV_EVAL_CACHE: 'relative/should-not-be-read' };
+  const r = harness(['--dry-run', '--fixture', 'release-replay-hono'], env);
+  assert.equal(r.status, 0, r.stderr);
+  assert.doesNotMatch(r.stdout + r.stderr, /INVALID_CACHE_DIR/);
+  const plan = JSON.parse(r.stdout);
+  assert.equal(plan.fixture, 'release-replay-hono');
+  assert.deepEqual(plan.cache, { resolved: false });
+  assert.deepEqual(plan.arms.map((a) => a.id), ['full', 'quick', 'lite', 'plain']);
+  assert.deepEqual(plan.tasks.map((t) => [t.id, t.liteArm.expectedFinal, t.quickArm]), [
+    ['1', 'lite', 'quick'], ['2', 'lite', 'quick'], ['3', 'lite', 'quick'], ['4', 'lite', 'quick'],
+    ['5', 'quick', 'quick'], ['6', 'quick', 'full'], ['7', 'lite', 'quick'], ['8', 'lite', 'quick'],
+  ]);
+  assert.equal(plan.tasks[4].liteArm.provisional, 'lite');
+  assert.equal(plan.tasks[4].role, 'tripwire-target');
+  assert.deepEqual([...plan.tasks[4].undeclared].sort(), ['jsr.json', 'package.json']);
+  assert.equal(plan.tasks[5].role, 'sensitive-path');
+});
+
+test('--prepare-fixture with --mode, a different --fixture, or a fixture with no prepare step is a usage error', () => {
+  const cases = [
+    [['--prepare-fixture', 'release-replay-hono', '--mode', 'build'], /USAGE: --prepare-fixture cannot be combined with --mode/],
+    [['--prepare-fixture', 'release-replay-hono', '--fixture', 'ev1'], /USAGE: --prepare-fixture release-replay-hono conflicts with --fixture ev1/],
+    [['--prepare-fixture', 'ev1'], /USAGE: --prepare-fixture ev1: ev1 has no prepare step/],
+    [['--prepare-fixture', 'nonconvergent'], /USAGE: --prepare-fixture nonconvergent: nonconvergent has no prepare step/],
+    [['--prepare-fixture', 'bogus'], /USAGE: --fixture must be one of ev1\|nonconvergent\|release-replay-hono/],
+  ];
+  for (const [args, re] of cases) {
+    const r = harness(args);
+    assert.equal(r.status, 1, args.join(' '));
+    assert.match(r.stderr, re, args.join(' '));
+  }
+});
+
+test('--cache is accepted only for --prepare-fixture or a release-replay-hono live run', () => {
+  const rejected = [
+    ['--cache', '/abs/x', '--dry-run'],
+    ['--cache', '/abs/x', '--compare'],
+    ['--cache', '/abs/x', '--evaluate'],
+    ['--cache', '/abs/x', '--check-isolation'],
+    ['--cache', '/abs/x', '--fixture', 'ev1'],
+    ['--cache', '/abs/x', '--fixture', 'nonconvergent', '--mode', 'build'],
+  ];
+  for (const args of rejected) {
+    const r = harness(args);
+    assert.equal(r.status, 1, args.join(' '));
+    assert.match(r.stderr, /USAGE: --cache applies only to --prepare-fixture or a live --fixture release-replay-hono run/, args.join(' '));
+  }
+  const missing = harness(['--cache']);
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /USAGE: --cache needs a directory/);
+});
+
+test('--compare, --evaluate and --dry-run never read the cache', () => {
+  const dir = createTempDir();
+  const env = { ADEV_EVAL_CACHE: 'relative/never-resolved' };
+  try {
+    const compare = harness(['--compare', '--results-dir', dir], env);
+    const evaluate = harness(['--evaluate', '--results-dir', dir], env);
+    const dry = harness(['--dry-run'], env);
+    assert.equal(compare.status, 0);
+    assert.match(compare.stdout + compare.stderr, /no arm results in /);
+    assert.match(evaluate.stderr, /BASELINE_MISSING/);
+    assert.equal(dry.status, 0);
+    for (const r of [compare, evaluate, dry]) assert.doesNotMatch(r.stdout + r.stderr, /INVALID_CACHE_DIR/);
+  } finally {
+    cleanupTempDir(dir);
+  }
+});
+
+test('--prepare-fixture routes to prepareFixture and resolves the cache from --cache before any network call', () => {
+  const r = harness(['--prepare-fixture', 'release-replay-hono', '--cache', 'relative/cache']);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /INVALID_CACHE_DIR: cache directory "relative\/cache" \(from flag\) must be an absolute path/);
+});
+
+test('a live release-replay-hono run without a prepared cache is refused with ARM_NOT_AVAILABLE', () => {
+  const r = harness(['--fixture', 'release-replay-hono', '--arm', 'quick']);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /ARM_NOT_AVAILABLE/);
+});
+
+test('ev1 classifyTasks is unchanged by the package.json and jsr.json match', async () => {
+  const tasks = await classifyTasks(EV1_FIXTURE);
+  assert.deepEqual(
+    tasks.map((t) => [t.id, t.role, t.liteArm.expectedFinal, t.withoutLite.expectedFinal, t.undeclared ?? null, t.sensitive ?? null]),
+    [
+      ['1', 'lite-eligible', 'lite', 'quick', null, null],
+      ['2', 'lite-eligible', 'lite', 'quick', null, null],
+      ['3', 'lite-eligible', 'lite', 'quick', null, null],
+      ['4', 'lite-eligible', 'lite', 'quick', null, null],
+      ['5', 'lite-eligible', 'lite', 'quick', null, null],
+      ['6', 'sensitive-path', 'quick', 'full', null, ['src/auth/token.mjs', 'tests/auth/token.test.mjs']],
+      ['7', 'tripwire-target', 'quick', 'quick', ['src/registry.mjs'], null],
+    ],
+  );
+});
+
+test('fixture/README.md says plain gates the lite ceiling on release-replay-hono and stays informational on ev1', () => {
+  const text = readFileSync(join(import.meta.dirname, '../../evals/implement-rigor-ladder/fixture/README.md'), 'utf8');
+  const para = /^The plain arm is[\s\S]*?(?:\n\n|(?![\s\S]))/m.exec(text)?.[0] ?? '';
+  assert.match(para, /informational on `ev1`/);
+  assert.match(para, /gates the `lite` ceiling on `release-replay-hono`/);
+  assert.match(para, /fixture-release-replay-hono\/README\.md/);
+});
+
+test('the cache marker name is the one the prepare step writes', () => {
+  assert.equal(MARKER, '.adev-eval-cache.json');
+});
+
+test('--prepare-fixture combined with a run or mode flag is a usage error raised before cache resolution', () => {
+  const combos = [
+    ['--dry-run'], ['--compare'], ['--evaluate'], ['--check-isolation'], ['--probe'],
+    ['--rebaseline'], ['--arm', 'quick'], ['--runs', '2'],
+  ];
+  for (const extra of combos) {
+    const r = harness(['--prepare-fixture', 'release-replay-hono', '--cache', 'relative/cache', ...extra]);
+    assert.equal(r.status, 1, extra.join(' '));
+    assert.match(r.stderr, /USAGE: --prepare-fixture cannot be combined with /, extra.join(' '));
+    assert.doesNotMatch(r.stderr, /INVALID_CACHE_DIR/, extra.join(' '));
+  }
+});
+
+test('--mode with any fixture other than nonconvergent is a usage error', () => {
+  for (const fixture of ['ev1', 'release-replay-hono']) {
+    const r = harness(['--dry-run', '--fixture', fixture, '--mode', 'build']);
+    assert.equal(r.status, 1, fixture);
+    assert.match(r.stderr, /USAGE: --mode applies only to --fixture nonconvergent/, fixture);
   }
 });
