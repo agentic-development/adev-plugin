@@ -25,6 +25,14 @@ import { HarnessError, MARKER } from '../../evals/implement-rigor-ladder/release
 import { prepareFixture } from '../../evals/implement-rigor-ladder/release-replay-prepare.mjs';
 
 const HARNESS = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'evals', 'implement-rigor-ladder', 'run-ab-eval.mjs');
+
+// The committed fixture pins a Node major, and every release-replay entry point
+// refuses another one (FIXTURE_NODE_MISMATCH) before it reaches the cache or
+// spawns anything. On another major, the tests below assert that refusal.
+const FIXTURE_NODE_MAJOR = JSON.parse(readFileSync(
+  join(import.meta.dirname, '../../evals/implement-rigor-ladder/fixture-release-replay-hono/fixture.json'), 'utf8',
+)).node_major;
+const ON_FIXTURE_NODE = Number(process.versions.node.split('.')[0]) === FIXTURE_NODE_MAJOR;
 const OFFLINE_VALUE = OFFLINE_DISALLOWED_TOOLS.join(',');
 const SETTINGS = { enabledPlugins: {} };
 const PREPARED_AT = '2026-01-02T03:04:05.000Z';
@@ -319,7 +327,7 @@ test('a run against an unprepared cache fails FIXTURE_NOT_PREPARED before any cl
     { encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } },
   );
   assert.equal(r.status, 1);
-  assert.match(r.stderr, /FIXTURE_NOT_PREPARED/);
+  assert.match(r.stderr, ON_FIXTURE_NODE ? /FIXTURE_NOT_PREPARED/ : /FIXTURE_NODE_MISMATCH/);
   assert.doesNotMatch(r.stderr, /BASELINE_MISSING/);
   assert.equal(existsSync(spawned), false);
   assert.equal(existsSync(results), false);
@@ -354,6 +362,11 @@ function liveHarness(t, { arm = 'lite', runs = 2, scorer = () => SCORED, explici
       const firstPath = callOpts.env.PATH.split(':')[0];
       seen.calls.push({ callOpts, firstPath, firstPathExisted: existsSync(firstPath) });
       if (claudeThrows) throw new Error('claude spawn failed');
+      // The sandbox repo has no identity of its own; CI runners have no global one.
+      for (const kv of ['user.email test@test.com', 'user.name Test', 'commit.gpgsign false']) {
+        const [key, value] = kv.split(' ');
+        spawnSync('git', ['config', key, value], { cwd: sandbox.root });
+      }
       commitFile(sandbox.root, 'impl.txt', 'implemented');
       writeFileSync(transcript, `${JSON.stringify(assistantRow([{ type: 'text', text: 'TRANSCRIPT-MARKER' }]))}\n`);
       const lifecycle = join(sandbox.root, '.context-index', 'lifecycle-state', 'release.jsonl');

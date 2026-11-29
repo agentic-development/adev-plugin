@@ -9,6 +9,14 @@ import { classifyTasks, EV1_FIXTURE } from '../../evals/implement-rigor-ladder/r
 import { MARKER } from '../../evals/implement-rigor-ladder/release-replay-fixture.mjs';
 
 const HARNESS = join(import.meta.dirname, '../../evals/implement-rigor-ladder/run-ab-eval.mjs');
+
+// The committed fixture pins a Node major, and every release-replay entry point
+// refuses another one (FIXTURE_NODE_MISMATCH) before it reaches the cache or
+// spawns anything. On another major, the tests below assert that refusal.
+const FIXTURE_NODE_MAJOR = JSON.parse(readFileSync(
+  join(import.meta.dirname, '../../evals/implement-rigor-ladder/fixture-release-replay-hono/fixture.json'), 'utf8',
+)).node_major;
+const ON_FIXTURE_NODE = Number(process.versions.node.split('.')[0]) === FIXTURE_NODE_MAJOR;
 const RESULTS = join(import.meta.dirname, '../../evals/implement-rigor-ladder/results');
 const NONCONVERGENT_DIR = join(import.meta.dirname, '../../evals/implement-rigor-ladder/fixture-nonconvergent');
 
@@ -442,7 +450,12 @@ test('--compare, --evaluate and --dry-run never read the cache', () => {
 test('--prepare-fixture routes to prepareFixture and resolves the cache from --cache before any network call', () => {
   const r = harness(['--prepare-fixture', 'release-replay-hono', '--cache', 'relative/cache']);
   assert.equal(r.status, 1);
-  assert.match(r.stderr, /INVALID_CACHE_DIR: cache directory "relative\/cache" \(from flag\) must be an absolute path/);
+  assert.match(
+    r.stderr,
+    ON_FIXTURE_NODE
+      ? /INVALID_CACHE_DIR: cache directory "relative\/cache" \(from flag\) must be an absolute path/
+      : /FIXTURE_NODE_MISMATCH/,
+  );
 });
 
 test('a live release-replay-hono run against an unprepared cache is refused with FIXTURE_NOT_PREPARED', () => {
@@ -450,7 +463,7 @@ test('a live release-replay-hono run against an unprepared cache is refused with
   try {
     const r = harness(['--fixture', 'release-replay-hono', '--arm', 'quick', '--cache', cache]);
     assert.equal(r.status, 1);
-    assert.match(r.stderr, /FIXTURE_NOT_PREPARED/);
+    assert.match(r.stderr, ON_FIXTURE_NODE ? /FIXTURE_NOT_PREPARED/ : /FIXTURE_NODE_MISMATCH/);
   } finally {
     cleanupTempDir(cache);
   }
