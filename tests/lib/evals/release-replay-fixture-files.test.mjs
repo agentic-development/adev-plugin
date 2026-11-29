@@ -7,6 +7,9 @@ import { PLUGIN_ROOT } from '../../helpers.mjs';
 import { readTaskFiles } from '../../../lib/test-strategies/task-files.mjs';
 import { liteEligible } from '../../../lib/implement/review-depth.mjs';
 import { parseRoutingSidecarText } from '../../../lib/plan-routing-sidecar.mjs';
+import { parseYaml } from '../../../lib/profiles/yaml.mjs';
+import { loadConfiguredSensitivePaths } from '../../../lib/cli/test-policy.mjs';
+import { effectiveSensitivePaths } from '../../../lib/test-strategies/sensitive-paths.mjs';
 
 const DIR = join(PLUGIN_ROOT, 'tests/evals/implement-rigor-ladder/fixture-release-replay-hono');
 const SPEC = join(DIR, 'release.spec.md');
@@ -121,4 +124,64 @@ test('no task other than 5 names an undeclared backticked src/ path in its prose
     const undeclared = named.filter((p) => !files.includes(p));
     assert.deepEqual(undeclared, [], `task ${id} prose names undeclared src paths`);
   }
+});
+
+const SEED = join(DIR, 'seed');
+const README = join(DIR, 'README.md');
+
+test('the seed sensitive-paths file configures exactly the jwt and jwk globs and extends the defaults', () => {
+  const configured = loadConfiguredSensitivePaths(SEED);
+  assert.deepEqual(configured, ['src/middleware/jwt/**', 'src/middleware/jwk/**']);
+  const globs = effectiveSensitivePaths(configured);
+  assert.equal(globs.includes('src/middleware/jwt/**'), true);
+  assert.equal(globs.includes('src/middleware/jwk/**'), true);
+  assert.equal(globs.includes('**/auth/**'), true);
+});
+
+test('the seed manifest sets the patched npm test as the quality gate, tdd mode, and no issue backend', () => {
+  const manifest = parseYaml(read(join(SEED, '.context-index/manifest.yaml')));
+  assert.equal(manifest.project.name, 'release-replay-hono');
+  assert.equal(manifest.implementation_mode, 'tdd');
+  assert.deepEqual(manifest.gates, { test: 'npm test' });
+  assert.equal(manifest.tasks, undefined);
+});
+
+test('the seed constitution describes a TypeScript web framework and names npm test as the gate', () => {
+  const text = read(join(SEED, '.context-index/constitution.md'));
+  assert.match(text, /^# Constitution$/m);
+  assert.match(text, /TypeScript/);
+  assert.match(text, /^## Non-Negotiable Principles$/m);
+  assert.match(text, /^npm test$/m);
+});
+
+test('README records provenance, install provenance, calibration, both pilots, the task table, commands and both notices', () => {
+  const readme = read(README);
+  for (const s of [
+    '^## Provenance$',
+    '^## Install provenance$',
+    '^## Calibration$',
+    '734755ace341607628219ea1dd8ca17f01bf1a5c',
+    '192768fbaf9aa99a45404dc2f171541227c11d20',
+    'v4\\.12\\.34',
+    'v4\\.13\\.0',
+    '#5070', '#5111', '#5115', '#5119', '#5132', '#5141', '#5171', '#5137',
+    'npm install --ignore-scripts --legacy-peer-deps',
+    'about 620 KB',
+    'vitest 5\\.0\\.1',
+    'pilot 1',
+    'pilot 2',
+    '49/57',
+    '48/57',
+    '--prepare-fixture release-replay-hono',
+    '--arm <full\\|quick\\|lite\\|plain> --runs 3 --fixture release-replay-hono',
+    'ADEV_EVAL_CACHE',
+    'XDG_CACHE_HOME',
+    'throwaway',
+    'test-case names only',
+  ]) {
+    assert.match(readme, new RegExp(s, 'im'), s);
+  }
+  const rows = Array.from(readme.matchAll(/^\| ([1-8]) \|/gm), (m) => m[1]);
+  assert.deepEqual(rows, ['1', '2', '3', '4', '5', '6', '7', '8']);
+  assert.doesNotMatch(readme, /\b(?:BD|RI)-\d+\b/, 'no review-note ids');
 });

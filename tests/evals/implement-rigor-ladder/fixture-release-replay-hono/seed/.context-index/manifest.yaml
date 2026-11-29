@@ -1,0 +1,13 @@
+project:
+  name: release-replay-hono
+
+sync:
+  - CLAUDE.md
+
+implementation_mode: tdd
+
+lifecycle:
+  gate_mode: strict
+
+gates:
+  test: "npm test"
