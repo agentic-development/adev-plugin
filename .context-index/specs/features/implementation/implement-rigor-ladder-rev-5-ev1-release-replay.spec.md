@@ -1,7 +1,8 @@
 ---
+partial_schema: implement@1
 charter: implementation
 kind: skill
-status: review-passed
+status: implemented
 risk_level: medium
 revision: 2
 charter-revision: 1
@@ -12,6 +13,40 @@ updated: 2026-11-29
 relates-to:
   - .context-index/research/release-replay-fixture-for-the-implement-rigor-lad.md
   - .context-index/research/implementation-mode-escalation-policy-why-adev-imp.md
+source-manifest:
+  sha: "86296c4"
+  files:
+    - tests/evals/implement-rigor-ladder/contamination-audit.mjs
+    - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/README.md
+    - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/fixture.json
+    - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/probes.json
+    - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/release.plan.md
+    - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/release.routing.json
+    - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/release.spec.md
+    - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/seed/.context-index/constitution.md
+    - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/seed/.context-index/governance/sensitive-paths.yaml
+    - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/seed/.context-index/manifest.yaml
+    - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/seed/overlay.patch
+    - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/seed/package-lock.json
+    - tests/evals/implement-rigor-ladder/fixture/README.md
+    - tests/evals/implement-rigor-ladder/release-replay-fixture.mjs
+    - tests/evals/implement-rigor-ladder/release-replay-metrics.mjs
+    - tests/evals/implement-rigor-ladder/release-replay-prepare.mjs
+    - tests/evals/implement-rigor-ladder/release-replay-sandbox.mjs
+    - tests/evals/implement-rigor-ladder/run-ab-eval.mjs
+    - tests/lib/evals/implement-rigor-ladder-smoke.test.mjs
+    - tests/lib/evals/implement-rigor-ladder-usage.test.mjs
+    - tests/lib/evals/release-replay-compare.test.mjs
+    - tests/lib/evals/release-replay-contamination.test.mjs
+    - tests/lib/evals/release-replay-fake-upstream.mjs
+    - tests/lib/evals/release-replay-fixture-files.test.mjs
+    - tests/lib/evals/release-replay-fixture.test.mjs
+    - tests/lib/evals/release-replay-metrics.test.mjs
+    - tests/lib/evals/release-replay-prepare.test.mjs
+    - tests/lib/evals/release-replay-run.test.mjs
+    - tests/lib/evals/release-replay-sandbox.test.mjs
+    - tests/lib/evals/release-replay-thresholds.test.mjs
+  computed-at: "2026-11-29T17:56:35.210Z"
 ---
 
 # Amendment: Skill Spec: Implement Rigor Ladder (lite / quick / full) (targeting rev 5)
@@ -279,6 +314,7 @@ If no candidate passes the gate, that result is recorded in this spec's successo
 | `git apply --check` of `seed/overlay.patch` fails against the pinned seed tree | The prepare step exits 1 with `FIXTURE_PATCH_FAILED`; the patch is not applied and no marker is written | Regenerate `overlay.patch` against the pinned `seed_sha` |
 | The `--cache` value is relative, `/`, the repository root, or `$HOME`, or `--prepare-fixture` targets a non-empty directory with no `.adev-eval-cache.json` marker | The harness exits 1 with `INVALID_CACHE_DIR`, naming the directory and the reason; nothing is written or deleted | Pass an absolute path to an empty directory or to one the prepare step already marked |
 | A SHA in `fixture.json` or `probes.json` is not 40 or 64 lowercase hex characters, or starts with `-` | The harness exits 1 with `INVALID_COMMIT_ID` at load, naming the file and field; no subprocess is spawned | Correct the field to the full lowercase commit SHA |
+| A probe run produces no usable vitest JSON report (no output file, unparseable JSON, or no `testResults` array) | The scorer exits 1 with `PROBE_RUN_FAILED`, naming the probe set, its commit, the exit status and the stderr tail; the run's result is written with `valid: false` and `invalid_reasons: ["probe-run-failed"]`, without probe metrics, and no further run starts | Check the cached `node_modules` and the generated probe config, then re-run; a failing listed case inside a valid report is a scored failure, not this row |
 
 ### Out of Scope (added)
 
