@@ -70,3 +70,7 @@ End with a one-line consolidated verdict: `PASS` (no findings or only suggestion
 ## Output Constraint
 
 Keep your response under 1,200 tokens.
+
+## Model
+
+End your report with one line: `Model: <the exact model ID you are running on>`, or `Model: unknown` if you cannot tell.

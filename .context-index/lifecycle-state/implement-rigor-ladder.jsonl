@@ -189,3 +189,4 @@
 {"event":"validator_report","step":"validate","validator":"validate.check-2-spec-compliance","severity":"error","verdict":"PASS_WITH_NOTES","duration_ms":467415,"notes":"Quick-tier synthesized check. All BEH/EV PASS (EV-2/EV-3 deferred to issue 446). WARNs: BEH-7 spec drift (mirror exemption, ignored-file legs), missing codes, manifest omissions.","ts":"2026-11-28T12:48:51.884Z"}
 {"event":"validator_report","step":"validate","validator":"validate.check-4-constitution","severity":"error","verdict":"PASS","notes":"Quick-tier synthesized check. No CJS, no inline Node, no provenance comments, SKILL.md sizes under cap, version parity, no new deps.","ts":"2026-11-28T12:48:52.289Z"}
 {"event":"step_completed","step":"validate","verdict":"PASS_WITH_NOTES","ts":"2026-11-28T12:49:17.474Z"}
+{"event":"code_drift_detected","drift_source":"cli/index.mjs","drift_at":"2026-11-29T14:42:10.109Z","ts":"2026-11-29T14:42:10.109Z"}

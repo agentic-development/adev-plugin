@@ -27,6 +27,7 @@ source-manifest:
     - tests/skills/init-implementation-mode-prompt.test.mjs
     - tests/templates/manifest-template.test.mjs
   computed-at: "2026-09-11T02:49:59.007Z"
+drift_detected: true
 ---
 
 # Live Spec: Implementation Mode — Resolution Core

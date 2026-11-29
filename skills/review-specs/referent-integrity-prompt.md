@@ -139,3 +139,7 @@ downgrade the severity. Your `blocker` verdict and citation are what carry the w
 `finding-type`, a `section_anchor`, and a **resolvable** citation (real file + line, or real usage
 banner text) are sufficient for this finding to be actionable by a human or by downstream tooling.
 A well-formed but fabricated `blocker_id` would be strictly worse than no `blocker_id` at all.
+
+## Model
+
+End your report with one line: `Model: <the exact model ID you are running on>`, or `Model: unknown` if you cannot tell.

@@ -26,7 +26,8 @@ deployment:
 # ============================================================================
 
 # Set these to your provider's model IDs.
-# If absent, all skills fall back to built-in defaults (see .context-index/specs/cross-cutting/model-routing.spec.md).
+# Skills resolve each tier with `adev model-tier resolve --tier <tier>`. An unset tier
+# falls back to `capable`; with nothing set, subagents run on the session model.
 
 model_tiers:
   fast:       # low-stakes: pattern matching, diffs, semantic comparison, gaming detection

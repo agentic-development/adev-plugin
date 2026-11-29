@@ -83,7 +83,7 @@ Execute source-specific research by dispatching one researcher subagent per enab
 
 **Tool-surface verification.** Researcher subagents dispatched via the `Agent` tool (`subagent_type: general-purpose`) inherit the harness tool surface, not this skill's `allowed-tools` list. Each researcher prompt therefore instructs the subagent to probe its required tool with a no-op call at startup and return `status: SKIPPED, reason: "<tool> unavailable"` on failure. This probe is the single defined trigger point for graceful degradation. All researcher subagents use `subagent_type: general-purpose`; do not switch to specialized routing without an explicit spec revision.
 
-**Model tier resolution.** Read `model_tiers` from `.context-index/platform-context.yaml`. If absent or a tier is unset, fall back to hardcoded defaults from `.context-index/specs/cross-cutting/model-routing.md` and log a one-time advisory. Tier assignments for this skill:
+**Model tier resolution.** Resolve each tier this skill uses with `adev model-tier resolve --tier <tier>`, which reads `model_tiers` from `.context-index/platform-context.yaml`, and pass the printed value as the Agent `model` argument of that tier's dispatches. When the verb prints nothing (no tier configured), echo its stderr advisory once and omit `model`. Tier assignments for this skill:
 - Internal researcher = `fast`
 - Web researcher = `capable`
 - GitHub researcher = `capable`
@@ -95,12 +95,13 @@ Execute source-specific research by dispatching one researcher subagent per enab
 
 **Never end your turn to wait for a dispatched subagent.** A synchronous dispatch (`run_in_background: false`) returns its final result directly in the tool call — there is nothing to wait for. If a dispatch ever returns a task ID instead of a result, that is a bug in the dispatch (the rule above was violated, or the harness backgrounded it anyway): fix the dispatch and re-run it synchronously. Do not end the turn hoping a completion notification will resume you — in a nested subagent context it will not. If this skill is itself running as a dispatched subagent (e.g., a build pipeline step), your own caller is waiting on a result contract — for build pipeline steps this is the `STEP_RESULT` format defined in `skills/build/SKILL.md`. Ending your turn without that result to report is a protocol violation, not a valid pause point.
 
-**Dispatch.** For each enabled source, in parallel, with `Agent({description, prompt, subagent_type, run_in_background: false})` and nothing else, issuing the calls in a single message so they still run concurrently:
+**Dispatch.** For each enabled source, in parallel, with `Agent({description, prompt, subagent_type, model, run_in_background: false})` and nothing else, `model` being the researcher's resolved tier model, issuing the calls in a single message so they still run concurrently:
 
 ```
 Agent (general-purpose, tier-matched model):
   description: "<source> researcher for /adev:research"
   subagent_type: general-purpose
+  model: <resolved model for this researcher's tier>
   run_in_background: false
   prompt: |
     <content of <ADEV_ROOT>/skills/research/references/<source>-researcher-prompt.md>
@@ -136,7 +137,7 @@ Operate on the returned summaries only. The orchestrator never re-fetches tool o
 
 **Standard mode:** synthesize inline. Group findings by source, extract code examples with attribution, formulate recommendations grounded in the constitution.
 
-**Compare mode (`--compare`):** dispatch the synthesis subagent (`reasoning` tier, prompt from `<ADEV_ROOT>/skills/research/references/synthesis-prompt.md`, prepended with the literal word `ultrathink`) with all researcher summaries as input. Use the returned comparison matrix as the basis for the Findings section.
+**Compare mode (`--compare`):** dispatch the synthesis subagent (`reasoning` tier, `model` from `adev model-tier resolve --tier reasoning`, prompt from `<ADEV_ROOT>/skills/research/references/synthesis-prompt.md`, prepended with the literal word `ultrathink`) with all researcher summaries as input. Use the returned comparison matrix as the basis for the Findings section.
 
 ### Step 5.5: Sanitization Pass
 

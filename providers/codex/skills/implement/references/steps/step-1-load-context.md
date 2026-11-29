@@ -69,9 +69,15 @@ Also read the plan header's `> **Implementation mode:**` line. Plans written bef
    default routing is permitted. The skill stops and surfaces the error.
 9. **Completion policy:** Read `completion.merge_policy` from manifest.yaml (default: "pr").
    Read `completion.protected_branches` (default: ["main", "master"]).
-10. **Model tier resolution:** Read `model_tiers` from `.context-index/platform-context.yaml`.
-    All subagent dispatches in this skill use the `capable` tier (implementer, spec reviewer, code quality reviewer, visual verifier).
-    If `model_tiers` is absent or a tier is unset, use the hardcoded defaults from `.context-index/specs/cross-cutting/model-routing.md` and log a one-time advisory.
+10. **Model tier resolution:** All subagent dispatches in this skill use the `capable` tier (implementer, synthesized reviewer, spec reviewer, code quality reviewer, final reviewer). Resolve it once:
+
+    ```bash
+    adev model-tier resolve --tier capable
+    ```
+
+    Store the printed value as `capable_model` and pass it as the Agent `model` argument on every one of those dispatches. Under Claude Code it is a family alias such as `sonnet` (the only form Claude Code's Agent tool accepts); under other harnesses it is the configured model id. An Agent call without `model` runs on the orchestrator's session model, not the tier, and nothing warns. If the verb prints nothing (no tier configured in `platform-context.yaml`), echo its stderr advisory (`MODEL_TIERS_UNCONFIGURED`) once and omit `model`.
+
+    **Record the model each dispatch ran on.** Every dispatch prompt in this skill ends with the line *"End your report with one line: `Model: <the exact model ID you are running on>`, or `Model: unknown` if you cannot tell."* The implementer's report format (2c) already carries it; append it to every reviewer prompt. Then add `--model-tier capable --model <capable_model, or none if you omitted model> [--model-reported <id>]` to the event that records the dispatch: the 2h `plan_task` `done` event for the implementer, and each 2h `review_round` event for that stage's last reviewer dispatch. `--model-reported` carries the id from the subagent's `Model:` line; leave it out when the line is missing or says `unknown`. When the dispatch ran off its tier, `adev report` prints `MODEL_NOT_PASSED`, `MODEL_MISMATCH` or `MODEL_REPORTED_MISMATCH` to stderr. Echo it to the operator by code and continue: it is a warning, not a task failure.
 11. **Heuristics:** Load module-scoped heuristics for injection into context packets via the CLI:
 
     ```bash

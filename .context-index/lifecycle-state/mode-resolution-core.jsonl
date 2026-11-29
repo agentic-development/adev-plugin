@@ -88,3 +88,4 @@
 {"event":"validator_report","step":"validate","validator":"validate.check-2-spec-compliance","severity":"error","verdict":"PASS_WITH_NOTES","notes":"All 13 AC + 6 behaviors + 2 error cases verified via file reads and live CLI smoke tests. Scope-expansion sub-finding (warning): docs/cli-reference.md + 2 provider-mirror SKILL.md files touched outside source-manifest.files.","ts":"2026-09-11T11:15:55.266Z"}
 {"event":"validator_report","step":"validate","validator":"validate.check-4-constitution","severity":"error","verdict":"PASS","notes":"Architecture boundaries, all 5 non-negotiable principles, coding standards, and commit-trailer compliance verified with file:line/grep evidence. No violations.","ts":"2026-09-11T11:17:39.395Z"}
 {"event":"step_completed","step":"validate","verdict":"PASS_WITH_NOTES","ts":"2026-09-11T11:19:02.522Z"}
+{"event":"code_drift_detected","drift_source":"cli/index.mjs","drift_at":"2026-11-29T14:42:10.103Z","ts":"2026-11-29T14:42:10.104Z"}

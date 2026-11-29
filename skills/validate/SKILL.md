@@ -93,6 +93,16 @@ adev implement lite-report --spec <spec-path> --json
 
 The advisory is emitted whenever `count` is non-zero or the call failed, including when Check 1 fails fast and when Check 2 is disabled. Validation is never skipped for `lite` tasks, and validate's own tier is unchanged by them.
 
+### Step 0c: Dispatch-model audit (every run)
+
+Right after Step 0b, run:
+
+```bash
+adev model-tier audit --spec <spec-path> --json
+```
+
+It prints `{specs, recorded, mismatches, unrecorded}` for every implementer and reviewer dispatch recorded on this spec's lifecycle log. When `mismatches` is non-empty, the report header carries `dispatches off their model tier: <n>` and lists each one's codes (`MODEL_NOT_PASSED`, `MODEL_MISMATCH`, `MODEL_REPORTED_MISMATCH`), subject, tier, expected model and passed model. When any `unrecorded` count is non-zero, it also carries `dispatches with no recorded model: <plan_task> implementer, <review_round> review-round, <reviewer_report> spec-review`. A run that records nothing proves nothing about its models. Both lines are advisories: they never change a check's verdict or the aggregate verdict. A non-zero exit is reported as `dispatch-model audit failed: <stderr>` and validation continues.
+
 ## Workspace-Aware Validation Mode
 
 Applies only at a multi-repo workspace root.
