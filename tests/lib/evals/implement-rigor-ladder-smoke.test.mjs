@@ -445,10 +445,15 @@ test('--prepare-fixture routes to prepareFixture and resolves the cache from --c
   assert.match(r.stderr, /INVALID_CACHE_DIR: cache directory "relative\/cache" \(from flag\) must be an absolute path/);
 });
 
-test('a live release-replay-hono run without a prepared cache is refused with ARM_NOT_AVAILABLE', () => {
-  const r = harness(['--fixture', 'release-replay-hono', '--arm', 'quick']);
-  assert.equal(r.status, 1);
-  assert.match(r.stderr, /ARM_NOT_AVAILABLE/);
+test('a live release-replay-hono run against an unprepared cache is refused with FIXTURE_NOT_PREPARED', () => {
+  const cache = createTempDir();
+  try {
+    const r = harness(['--fixture', 'release-replay-hono', '--arm', 'quick', '--cache', cache]);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /FIXTURE_NOT_PREPARED/);
+  } finally {
+    cleanupTempDir(cache);
+  }
 });
 
 test('ev1 classifyTasks is unchanged by the package.json and jsr.json match', async () => {

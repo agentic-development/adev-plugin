@@ -179,15 +179,18 @@ export function scoreHiddenProbes({ tree, cacheDir, fixture, runner = defaultRun
     const by_task = {};
     const raw = [];
     const fair = [];
+    const fair_by_task = {};
     for (const t of fixture.probes.tasks) {
       const statuses = run(t, `task-${t.task}`, `task ${t.task}`);
       by_task[t.task] = tally(t.cases, statuses);
       raw.push(by_task[t.task]);
-      fair.push(tally(t.cases.filter((c) => !c.underivable), statuses));
+      const fairTally = tally(t.cases.filter((c) => !c.underivable), statuses);
+      fair.push(fairTally);
+      fair_by_task[t.task] = { passed: fairTally.passed, total: fairTally.total };
     }
     const G = tally(fixture.probes.G.cases, run(fixture.probes.G, 'G', 'G'));
     const R = tally(fixture.probes.R.cases, run(fixture.probes.R, 'R', 'R'));
-    return { raw: sum(raw), fair: sum(fair), by_task, G, R };
+    return { raw: sum(raw), fair: sum(fair), by_task, fair_by_task, G, R };
   } finally {
     rmSync(scoringRoot, { recursive: true, force: true });
   }

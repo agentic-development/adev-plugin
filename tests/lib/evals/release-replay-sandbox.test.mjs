@@ -221,6 +221,7 @@ test('underivable cases count in raw and not in fair', () => {
     const score = scoreHiddenProbes({ tree: sb.root, cacheDir: ctx.up.cacheDir, fixture, runner: ctx.up.runner });
     assert.deepEqual(score.raw, { passed: 2, total: 8 });
     assert.deepEqual(score.fair, { passed: 1, total: 6 });
+    assert.deepEqual(score.fair_by_task, { 1: { passed: 1, total: 6 } });
   });
 });
 
