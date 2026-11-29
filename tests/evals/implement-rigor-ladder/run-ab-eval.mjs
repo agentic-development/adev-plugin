@@ -91,7 +91,7 @@ import { effectiveSensitivePaths } from '../../../lib/test-strategies/sensitive-
 import { readTaskFiles } from '../../../lib/test-strategies/task-files.mjs';
 import { OFFLINE_DISALLOWED_TOOLS, OFFLINE_PROMPT, auditTranscript } from './contamination-audit.mjs';
 import { checkNodeMajor, checkPrepared, loadReleaseFixture, MARKER, resolveCacheDir } from './release-replay-fixture.mjs';
-import { escalationFromEvents, upstreamDefects } from './release-replay-metrics.mjs';
+import { compareReleaseReplay, escalationFromEvents, renderReleaseReplayTable, upstreamDefects } from './release-replay-metrics.mjs';
 import { prepareFixture } from './release-replay-prepare.mjs';
 import { buildReleaseSandbox, removeSandbox, scoreHiddenProbes } from './release-replay-sandbox.mjs';
 
@@ -1890,7 +1890,24 @@ export function renderCompareTable(rows) {
   ].join('\n');
 }
 
+function runCompareReleaseReplay(opts) {
+  const refSha = opts.refExplicit ? resolveRef(opts.ref) : null;
+  const resultsDir = opts.resultsDirExplicit ? opts.resultsDir : join(opts.resultsDir, RELEASE_REPLAY_FIXTURE.id);
+  const resultsByArm = {};
+  for (const { id } of ARMS) {
+    resultsByArm[id] = armResults(resultsDir, id).filter((r) => refSha === null || r.ref === refSha);
+  }
+  const rows = compareReleaseReplay(resultsByArm);
+  if (opts.json) {
+    console.log(JSON.stringify({ ref: refSha, rows }, null, 2));
+  } else {
+    console.log(rows.length === 0 ? `no arm results in ${resultsDir}` : renderReleaseReplayTable(rows));
+  }
+  return 0;
+}
+
 async function runCompare(opts) {
+  if (opts.fixture === RELEASE_REPLAY_FIXTURE.id) return runCompareReleaseReplay(opts);
   const refSha = opts.refExplicit ? resolveRef(opts.ref) : null;
   const resultsByArm = {};
   for (const { id } of ARMS) {
