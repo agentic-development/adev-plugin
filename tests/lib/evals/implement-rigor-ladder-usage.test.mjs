@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -233,8 +233,6 @@ test('evaluateThresholds passes when every EV-1 release threshold holds', () => 
     baseline_runs: 3,
     quick_runs: 3,
     lite_runs: 3,
-    quick_wall_clock_vs_full: 0.79,
-    lite_wall_clock_vs_full: 0.45,
     lite_escaped_defects: 2,
     quality_gates_every_run: true,
     tripwire_fires_every_lite_run: true,
@@ -255,8 +253,6 @@ test('evaluateThresholds names each threshold that fails', () => {
     out.checks.filter((c) => !c.pass).map((c) => c.id),
     [
       'lite_runs',
-      'quick_wall_clock_vs_full',
-      'lite_wall_clock_vs_full',
       'lite_escaped_defects',
       'quality_gates_every_run',
       'tripwire_fires_every_lite_run',
@@ -265,7 +261,43 @@ test('evaluateThresholds names each threshold that fails', () => {
   );
   const noRuns = evaluateThresholds({ baseline, arms: { quick: [], lite: [] }, fixture: FIXTURE_ROLES });
   assert.equal(noRuns.pass, false);
-  assert.equal(noRuns.checks.find((c) => c.id === 'lite_wall_clock_vs_full').reason, 'no-runs');
+  assert.equal(noRuns.checks.find((c) => c.id === 'lite_escaped_defects').reason, 'no-runs');
+});
+
+test('ev1 --evaluate keeps the depth, tripwire, lite-cap and D1-D4 checks, has no wall-clock ratio, and still needs the main baseline', () => {
+  const harness = join(PLUGIN_ROOT, 'tests/evals/implement-rigor-ladder/run-ab-eval.mjs');
+  const evaluate = (dir) => spawnSync('node', [harness, '--evaluate', '--fixture', 'ev1', '--results-dir', dir], { encoding: 'utf8' });
+  const dir = createTempDir();
+  try {
+    const missing = evaluate(dir);
+    assert.equal(missing.status, 1);
+    assert.match(missing.stderr, /BASELINE_MISSING/);
+
+    const ref = 'a'.repeat(40);
+    writeFileSync(
+      join(dir, 'baseline-main-2026-11-26.json'),
+      JSON.stringify({ ref: 'main', sha: 'c'.repeat(40), runs: 3, valid_runs: 3, invalid_runs: 0, median_wall_clock_ms: 1000, median_escaped_defects: 0, quality_gates_pass_all: true }),
+    );
+    for (const arm of ['quick', 'lite']) {
+      writeFileSync(join(dir, `${arm}-aaaaaaaaaaaa-1.json`), JSON.stringify({ ...runResult({ arm, wall: 100 }), ref, finished_at: '2026-11-26T10:00:00.000Z' }));
+    }
+    const r = evaluate(dir);
+    assert.equal(r.status, 1, 'one run per arm fails the run-count rows');
+    const report = JSON.parse(r.stdout);
+    assert.deepEqual(report.checks.map((c) => c.id), [
+      'baseline_runs',
+      'quick_runs',
+      'lite_runs',
+      'lite_escaped_defects',
+      'quality_gates_every_run',
+      'tripwire_fires_every_lite_run',
+      'no_lite_grant_on_ineligible',
+    ]);
+    assert.deepEqual(report.thresholds, { lite_escaped_defects_max_over_full: 1 });
+    assert.equal(report.checks.some((c) => 'measure' in c), false);
+  } finally {
+    cleanupTempDir(dir);
+  }
 });
 
 test('reviewDepthsFromEvents keeps the latest event per task and pass, keyed by task number', () => {

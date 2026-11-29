@@ -162,7 +162,7 @@ test('the baseline is pinned: dry-run names the --rebaseline override and accept
 test('quick and lite arms are live-enabled and thresholds are declared', () => {
   const plan = dryRun();
   assert.equal(plan.arms.every((a) => a.live), true);
-  assert.deepEqual(plan.thresholds, { lite_wall_clock_vs_full: 0.5, quick_wall_clock_vs_full: 0.8, lite_escaped_defects_max_over_full: 1 });
+  assert.deepEqual(plan.thresholds, { lite_escaped_defects_max_over_full: 1 });
 });
 
 test('nonconvergent fixture dry-run lists both modes and the Stage 1 case (WR-8)', () => {

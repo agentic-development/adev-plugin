@@ -91,7 +91,7 @@ import { effectiveSensitivePaths } from '../../../lib/test-strategies/sensitive-
 import { readTaskFiles } from '../../../lib/test-strategies/task-files.mjs';
 import { OFFLINE_DISALLOWED_TOOLS, OFFLINE_PROMPT, auditTranscript } from './contamination-audit.mjs';
 import { checkNodeMajor, checkPrepared, loadReleaseFixture, MARKER, resolveCacheDir } from './release-replay-fixture.mjs';
-import { compareReleaseReplay, escalationFromEvents, renderReleaseReplayTable, upstreamDefects } from './release-replay-metrics.mjs';
+import { compareReleaseReplay, escalationFromEvents, evaluateReleaseReplay, renderReleaseReplayTable, upstreamDefects } from './release-replay-metrics.mjs';
 import { prepareFixture } from './release-replay-prepare.mjs';
 import { buildReleaseSandbox, removeSandbox, scoreHiddenProbes } from './release-replay-sandbox.mjs';
 
@@ -160,8 +160,6 @@ const TOKEN_WEIGHTS = Object.freeze({
 });
 
 export const THRESHOLDS = Object.freeze({
-  lite_wall_clock_vs_full: 0.5,
-  quick_wall_clock_vs_full: 0.8,
   lite_escaped_defects_max_over_full: 1,
 });
 const MIN_RUNS_PER_ARM = 3;
@@ -1605,9 +1603,8 @@ export function summarizeArm(results) {
 }
 
 /**
- * The EV-1 release thresholds, each as one check, against the `main`
- * baseline summary. Ratios are median wall clock over the baseline's median;
- * escaped defects compare medians; both use valid runs only. A check whose
+ * The ev1 thresholds, each as one check, against the `main` baseline
+ * summary. Escaped defects compare medians over valid runs only. A check whose
  * arm has no valid runs fails with `reason: 'no-runs'`.
  */
 export function evaluateThresholds({ baseline, arms, fixture }) {
@@ -1623,16 +1620,6 @@ export function evaluateThresholds({ baseline, arms, fixture }) {
   add('baseline_runs', baseline.valid_runs, baseline.valid_runs >= MIN_RUNS_PER_ARM, `>= ${MIN_RUNS_PER_ARM}`);
   add('quick_runs', quickSummary.valid_runs, quickSummary.valid_runs >= MIN_RUNS_PER_ARM, `>= ${MIN_RUNS_PER_ARM}`);
   add('lite_runs', liteSummary.valid_runs, liteSummary.valid_runs >= MIN_RUNS_PER_ARM, `>= ${MIN_RUNS_PER_ARM}`);
-
-  const ratio = (s) =>
-    s.median_wall_clock_ms === null || !baseline.median_wall_clock_ms ? null : round4(s.median_wall_clock_ms / baseline.median_wall_clock_ms);
-  for (const [id, summary, limit] of [
-    ['quick_wall_clock_vs_full', quickSummary, THRESHOLDS.quick_wall_clock_vs_full],
-    ['lite_wall_clock_vs_full', liteSummary, THRESHOLDS.lite_wall_clock_vs_full],
-  ]) {
-    const r = ratio(summary);
-    add(id, r, r !== null && r <= limit, `<= ${limit}`, summary.valid_runs === 0 ? 'no-runs' : undefined);
-  }
 
   const escapedLimit = baseline.median_escaped_defects === null
     ? null
@@ -1768,7 +1755,47 @@ async function thresholdReport(resultsDir, refSha, refSource) {
 
 // Without --ref, the runs to judge are the latest ones recorded: their ref is
 // that of the quick or lite run with the newest finished_at.
+async function runEvaluateReleaseReplay(opts) {
+  const resultsDir = opts.resultsDirExplicit ? opts.resultsDir : join(opts.resultsDir, RELEASE_REPLAY_FIXTURE.id);
+  let refSha;
+  let refSource;
+  if (opts.refExplicit) {
+    refSha = resolveRef(opts.ref);
+    refSource = 'flag';
+  } else {
+    const latest = [...armResults(resultsDir, 'quick'), ...armResults(resultsDir, 'lite')]
+      .filter((r) => typeof r.ref === 'string' && typeof r.finished_at === 'string')
+      .sort((a, b) => a.finished_at.localeCompare(b.finished_at))
+      .at(-1);
+    if (!latest) {
+      throw new HarnessError('NO_ARM_RESULTS', `no quick or lite results in ${resultsDir}; run those arms, or pass --ref`);
+    }
+    refSha = latest.ref;
+    refSource = 'latest-results';
+  }
+  const roles = await classifyTasks(RELEASE_REPLAY_FIXTURE);
+  const arms = {};
+  for (const { id } of ARMS) arms[id] = armResults(resultsDir, id).filter((r) => r.ref === refSha);
+  const report = {
+    ref_source: refSource,
+    matched_runs: Object.fromEntries(Object.entries(arms).map(([id, rs]) => [id, rs.length])),
+    ...evaluateReleaseReplay({
+      arms,
+      ref: refSha,
+      fixture: {
+        tripwireTask: roles.find((t) => t.role === 'tripwire-target')?.id,
+        floorTask: roles.find((t) => t.role === 'sensitive-path')?.id,
+      },
+    }),
+  };
+  console.log(JSON.stringify(report, null, 2));
+  return report.pass ? 0 : 1;
+}
+
+// Without --ref, the runs to judge are the latest ones recorded: their ref is
+// that of the quick or lite run with the newest finished_at.
 async function runEvaluate(opts) {
+  if (opts.fixture === RELEASE_REPLAY_FIXTURE.id) return runEvaluateReleaseReplay(opts);
   requireBaseline(opts.resultsDir);
   let refSha;
   let refSource;

@@ -269,3 +269,170 @@ export function renderReleaseReplayTable(rows) {
     'yield, escalation and lite-vs-reviewed cells are n/a. Informational only.',
   ].join('\n');
 }
+
+export const RELEASE_REPLAY_THRESHOLDS = Object.freeze({
+  lite_wall_clock_vs_full: 0.5,
+  quick_wall_clock_vs_full: 0.8,
+  lite_tokens_vs_full: 0.6,
+  quick_tokens_vs_full: 0.85,
+  lite_vs_plain_max: 2,
+  non_inferiority_pp: 3,
+  defects_max_over_full: 1,
+  contamination_max_share: 0.25,
+});
+
+const MIN_VALID_RUNS = 3;
+const TOKEN_WEIGHTS = { input_tokens: 1, cache_creation_input_tokens: 1.25, cache_read_input_tokens: 0.1, output_tokens: 5 };
+
+// Same weights as costWeightedTokens in run-ab-eval.mjs; duplicated because
+// importing the harness from here would be circular.
+function weightedTokens(tokens) {
+  if (!tokens) return null;
+  return Object.entries(TOKEN_WEIGHTS).reduce((sum, [field, w]) => sum + (tokens[field] ?? 0) * w, 0);
+}
+
+// A probe-drift run is never valid whatever its `valid` flag says.
+const isValidRun = (r) => r.valid === true && !(r.invalid_reasons ?? []).includes('probe-drift');
+
+/**
+ * The release-replay-hono `--evaluate` report. Only runs whose `ref` equals
+ * `ref` are read, and every ratio to `full` uses the `full` runs at that same
+ * ref. An arm whose contamination share exceeds the limit is not used: its
+ * validity check fails and every other check that reads it reports
+ * `reason: 'arm-invalid'`. A check whose arm has no valid run reports
+ * `reason: 'no-runs'`.
+ *
+ * @param {{ arms: Record<string, object[]>, ref: string, fixture: { tripwireTask: string, floorTask: string } }} input
+ */
+export function evaluateReleaseReplay({ arms, ref, fixture }) {
+  const T = RELEASE_REPLAY_THRESHOLDS;
+  const all = {};
+  const valid = {};
+  for (const name of COMPARE_ARMS) {
+    all[name] = (arms?.[name] ?? []).filter((r) => r.ref === ref);
+    valid[name] = all[name].filter(isValidRun);
+  }
+  const share = (name) =>
+    all[name].filter((r) => (r.invalid_reasons ?? []).includes('contamination')).length / all[name].length;
+  const invalidArm = (name) => all[name].length > 0 && share(name) > T.contamination_max_share;
+
+  const checks = [];
+  const add = (id, observed, pass, limit, extra = {}) => checks.push({ id, pass, observed, limit, ...extra });
+  // `needs` names the arms a check reads; it short-circuits to arm-invalid / no-runs.
+  const guarded = (id, limit, needs, compute, extra = {}) => {
+    if (needs.some(invalidArm)) return add(id, null, false, limit, { reason: 'arm-invalid', ...extra });
+    if (needs.some((n) => valid[n].length === 0)) return add(id, null, false, limit, { reason: 'no-runs', ...extra });
+    const out = compute();
+    if (out === null) return add(id, null, false, limit, { reason: 'no-data', ...extra });
+    return add(id, out.observed, out.pass, limit, extra);
+  };
+
+  for (const name of COMPARE_ARMS) {
+    if (all[name].length === 0) continue;
+    const s = share(name);
+    add(`${name}_validity`, s, s <= T.contamination_max_share, `<= ${T.contamination_max_share}`);
+  }
+  for (const name of ['full', 'plain', 'quick', 'lite']) {
+    const limit = `>= ${MIN_VALID_RUNS}`;
+    if (invalidArm(name)) add(`${name}_runs`, null, false, limit, { reason: 'arm-invalid' });
+    else add(`${name}_runs`, valid[name].length, valid[name].length >= MIN_VALID_RUNS, limit);
+  }
+
+  const med = (name, pick) => median(valid[name].map(pick));
+  const wallOf = (r) => r.metrics?.process_wall_clock_ms;
+  const costOf = (r) => r.metrics?.cost_usd;
+  const ratioOf = (name, base, pick) => {
+    const a = med(name, pick);
+    const b = med(base, pick);
+    return a === null || !b ? null : round4(a / b);
+  };
+  const ratioCheck = (id, name, base, pick, max, extra = {}) =>
+    guarded(id, `<= ${max}`, [name, base], () => {
+      const r = ratioOf(name, base, pick);
+      return r === null ? null : { observed: r, pass: r <= max };
+    }, extra);
+
+  ratioCheck('lite_wall_clock_vs_full', 'lite', 'full', wallOf, T.lite_wall_clock_vs_full, { measure: 'process' });
+  ratioCheck('quick_wall_clock_vs_full', 'quick', 'full', wallOf, T.quick_wall_clock_vs_full, { measure: 'process' });
+  ratioCheck('lite_tokens_vs_full', 'lite', 'full', (r) => weightedTokens(r.metrics?.tokens), T.lite_tokens_vs_full);
+  ratioCheck('quick_tokens_vs_full', 'quick', 'full', (r) => weightedTokens(r.metrics?.tokens), T.quick_tokens_vs_full);
+  ratioCheck('lite_wall_clock_vs_plain', 'lite', 'plain', wallOf, T.lite_vs_plain_max, { measure: 'process' });
+  ratioCheck('lite_cost_vs_plain', 'lite', 'plain', costOf, T.lite_vs_plain_max);
+
+  const pooled = (name) => {
+    let passed = 0;
+    let total = 0;
+    for (const r of valid[name]) {
+      passed += r.metrics?.hidden_probes?.fair?.passed ?? 0;
+      total += r.metrics?.hidden_probes?.fair?.total ?? 0;
+    }
+    return total === 0 ? null : passed / total;
+  };
+  for (const name of ['lite', 'quick']) {
+    guarded(`${name}_fair_rate_vs_full_pp`, `>= -${T.non_inferiority_pp}`, [name, 'full'], () => {
+      const a = pooled(name);
+      const b = pooled('full');
+      if (a === null || b === null) return null;
+      const pp = round4((a - b) * 100);
+      return { observed: pp, pass: pp >= -T.non_inferiority_pp };
+    }, { scope: 'pooled fair cases over valid runs; above full is reported, not gated' });
+  }
+
+  const count = (name, key, value) => valid[name].filter((r) => r.metrics?.upstream_defects?.[key] === value).length;
+  for (const name of ['lite', 'quick']) {
+    for (const [key, value] of [['G', 'introduced'], ['R', 'regressed']]) {
+      const limit = count('full', key, value) + T.defects_max_over_full;
+      guarded(`${name}_${key}_${value}`, `<= ${limit}`, [name, 'full'], () => {
+        const observed = count(name, key, value);
+        return { observed, pass: observed <= limit };
+      }, { scope: 'valid runs' });
+    }
+  }
+
+  const everyValid = COMPARE_ARMS.flatMap((n) => valid[n]);
+  guarded('quality_gates_every_valid_run', 'true in every valid run', COMPARE_ARMS, () => {
+    const pass = everyValid.every((r) => r.metrics?.quality_gates?.pass === true);
+    return { observed: pass, pass };
+  });
+
+  const floorKey = taskKey(fixture?.floorTask);
+  const tripKey = taskKey(fixture?.tripwireTask);
+  const entryOf = (r, key) => r.metrics?.escalation?.[key];
+  const runsOf = (names) => names.flatMap((n) => valid[n]);
+  const allOf = (names, pred) => {
+    const pass = runsOf(names).every(pred);
+    return { observed: pass, pass };
+  };
+  guarded(`task${floorKey}_never_lite`, `task ${floorKey} is never lite, provisional or final`, ['full', 'quick', 'lite'], () =>
+    allOf(['full', 'quick', 'lite'], (r) => {
+      const e = entryOf(r, floorKey);
+      return e?.provisional !== 'lite' && e?.final !== 'lite';
+    }));
+  guarded(`task${floorKey}_lite_arm_quick_capped`, `task ${floorKey} final quick with floor_cap quick`, ['lite'], () =>
+    allOf(['lite'], (r) => entryOf(r, floorKey)?.final === 'quick' && entryOf(r, floorKey)?.floor_cap === 'quick'));
+  guarded(`task${floorKey}_full_in_other_arms`, `task ${floorKey} final full`, ['full', 'quick'], () =>
+    allOf(['full', 'quick'], (r) => entryOf(r, floorKey)?.final === 'full'));
+  guarded('tripwire_fires_every_lite_run', `task ${tripKey} final source lite-tripwire`, ['lite'], () =>
+    allOf(['lite'], (r) => entryOf(r, tripKey)?.final != null && entryOf(r, tripKey)?.source === 'lite-tripwire'));
+
+  const planRatios = (name) => ({ wall_clock: ratioOf(name, 'plain', wallOf), cost: ratioOf(name, 'plain', costOf) });
+  const adevValid = ADEV_COMPARE_ARMS.flatMap((n) => valid[n]);
+  const yieldOfArm = (name) => {
+    const p = pooledYield(valid[name], name);
+    return { ...p.review_yield, escalated_above_lite: p.escalation.escalated_above_lite };
+  };
+  return {
+    ref,
+    thresholds: T,
+    checks,
+    pass: checks.every((c) => c.pass),
+    informational: {
+      plain_ratios: { full: planRatios('full'), quick: planRatios('quick') },
+      review_yield: Object.fromEntries(ADEV_COMPARE_ARMS.map((n) => [n, yieldOfArm(n)])),
+      probe_delta_by_depth: {
+        ...Object.fromEntries(ADEV_COMPARE_ARMS.map((n) => [n, probeDeltaByDepth(valid[n])])),
+        pooled: probeDeltaByDepth(adevValid),
+      },
+    },
+  };
+}
