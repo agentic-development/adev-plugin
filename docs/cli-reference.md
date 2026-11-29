@@ -59,6 +59,7 @@ This file is the CLI counterpart to [`skill-reference.md`](skill-reference.md) (
 | `heuristics` | Retrieve/sign/write/rekey project heuristics | `lib/cli/heuristics.mjs` |
 | `domain` | Resolve a module's domain and load domain config | `lib/cli/domain.mjs` |
 | `implementation-mode` | Resolve the effective `implementation_mode` config | `lib/cli/implementation-mode.mjs` |
+| `model-tier` | Resolve a model tier (`fast`/`capable`/`reasoning`) to the model id a subagent dispatch must pass | `lib/cli/model-tier.mjs` |
 | `cost` | Aggregate per-spec/per-step token + USD totals | `lib/cli/cost.mjs` |
 | `worktree` | Manage adev-managed git worktrees for parallel execution | `lib/cli/worktree.mjs` |
 | `parallel` | Decision helpers for `/adev:implement --parallel` orchestration | `lib/cli/parallel.mjs` |
@@ -1187,6 +1188,20 @@ adev implementation-mode resolve --mode test-required
 ```
 
 **Implementation:** `lib/cli/implementation-mode.mjs`. **Called by:** `/adev:init` (documents the read path — the write path is the `init prompt implementation-mode` sub-verb, invoked by `skills/init/SKILL.md` Step 8b).
+
+### `model-tier`
+
+**Purpose:** Resolve a model tier to the model id from `.context-index/platform-context.yaml` `model_tiers`, so a skill can pass it as the Agent `model` argument. An Agent dispatch without `model` runs on the orchestrator's session model, whatever tier the skill assigns. An unknown tier resolves as `capable`; an unset tier falls back to the `capable` value. When no tier is configured, stdout is empty and the caller omits `model`: there are no hardcoded model ids, because the right default depends on the harness. Each fallback prints a warning code to stderr (`MODEL_TIER_UNKNOWN`, `MODEL_TIER_UNSET`, `MODEL_TIERS_UNCONFIGURED`). Exits 0 on every resolution, including the unconfigured case, and 1 on a usage error.
+
+**Signature:** `model-tier resolve --tier <fast|capable|reasoning> [--json]`
+
+**Example:**
+```
+adev model-tier resolve --tier capable
+adev model-tier resolve --tier fast --json   # {requested, tier, model, source, warnings}
+```
+
+**Implementation:** `lib/cli/model-tier.mjs` (wraps `resolveTierModel` in `lib/model-tiers.mjs`). **Called by:** `/adev:implement`, `/adev:plan`, `/adev:write-test`, `/adev:brainstorm`, `/adev:eval`, `/adev:validate`, `/adev:research`. `/adev:review-specs` resolves reviewer models through `adev governance dispatch` instead.
 
 ### `domain-picker`
 

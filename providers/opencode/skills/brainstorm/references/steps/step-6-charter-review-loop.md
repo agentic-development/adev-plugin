@@ -2,15 +2,16 @@
 
 Dispatch a charter-reviewer subagent to validate the written charter.
 
-**Tier:** `capable` — read from `model_tiers` in `.context-index/platform-context.yaml`. Fall back to the hardcoded default in `.context-index/specs/cross-cutting/model-routing.md` if unset, and log a one-time advisory.
+**Tier:** `capable`. Resolve its model with `adev model-tier resolve --tier capable`. When the verb prints nothing (no tier configured), echo its stderr advisory once and omit `model`.
 
 
 
-**Subagent dispatch:** dispatch the subagent with `Agent({description, prompt, run_in_background: false})` and nothing else.
+**Subagent dispatch:** dispatch the subagent with `Agent({description, prompt, model, run_in_background: false})` and nothing else, passing the resolved model id as `model`. Without `model` the reviewer runs on the orchestrator's session model, not the tier.
 
 ```
 Agent({
   description: "Review feature charter for completeness and consistency",
+  model: "<output of adev model-tier resolve --tier capable>",
   prompt: `
     You are a Feature Charter reviewer for the Agentic Development Framework.
 

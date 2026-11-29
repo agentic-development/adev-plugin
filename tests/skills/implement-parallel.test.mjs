@@ -48,7 +48,7 @@ describe("implement --parallel documentation contract", () => {
   it("preserves the anti-isolation:\"worktree\" guardrail", () => {
     assert.match(skill, /Do not pass `isolation: "worktree"`/);
     // and the parallel section reiterates never-isolation, synchronous, single-message dispatch
-    assert.match(skill, /`Agent\(\{description, prompt, run_in_background: false\}\)`/);
+    assert.match(skill, /`Agent\(\{description, prompt, model, run_in_background: false\}\)`/);
     assert.match(skill, /concurrently in a single message/);
   });
 

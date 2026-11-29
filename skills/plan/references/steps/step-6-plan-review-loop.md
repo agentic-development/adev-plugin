@@ -4,10 +4,11 @@ After writing the complete plan, dispatch a plan-reviewer subagent.
 
 
 
-**Dispatch the reviewer** (`capable` tier — read from `model_tiers` in `.context-index/platform-context.yaml`; fall back to hardcoded defaults from `.context-index/specs/cross-cutting/model-routing.md` if unset). Dispatch the subagent with `Agent({description, prompt, run_in_background: false})` and nothing else:
+**Dispatch the reviewer** (`capable` tier). Resolve its model with `adev model-tier resolve --tier capable`, then dispatch with `Agent({description, prompt, model, run_in_background: false})` and nothing else, passing the printed model id as `model`. Omit `model` only when the verb printed nothing (no tier configured; echo its stderr advisory once). Without `model` the reviewer runs on the orchestrator's session model, not the tier:
 ```
 Agent({
   description: "Review implementation plan",
+  model: "<output of adev model-tier resolve --tier capable>",
   prompt: `
     <content of <ADEV_ROOT>/skills/plan/references/plan-reviewer-prompt.md>
 

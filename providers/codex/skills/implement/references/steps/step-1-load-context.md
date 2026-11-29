@@ -69,9 +69,13 @@ Also read the plan header's `> **Implementation mode:**` line. Plans written bef
    default routing is permitted. The skill stops and surfaces the error.
 9. **Completion policy:** Read `completion.merge_policy` from manifest.yaml (default: "pr").
    Read `completion.protected_branches` (default: ["main", "master"]).
-10. **Model tier resolution:** Read `model_tiers` from `.context-index/platform-context.yaml`.
-    All subagent dispatches in this skill use the `capable` tier (implementer, spec reviewer, code quality reviewer, visual verifier).
-    If `model_tiers` is absent or a tier is unset, use the hardcoded defaults from `.context-index/specs/cross-cutting/model-routing.md` and log a one-time advisory.
+10. **Model tier resolution:** All subagent dispatches in this skill use the `capable` tier (implementer, synthesized reviewer, spec reviewer, code quality reviewer, final reviewer). Resolve it once:
+
+    ```bash
+    adev model-tier resolve --tier capable
+    ```
+
+    Store the printed model id as `capable_model` and pass it as the Agent `model` argument on every one of those dispatches. An Agent call without `model` runs on the orchestrator's session model, not the tier, and nothing warns. If the verb prints nothing (no tier configured in `platform-context.yaml`), echo its stderr advisory once and omit `model`.
 11. **Heuristics:** Load module-scoped heuristics for injection into context packets via the CLI:
 
     ```bash

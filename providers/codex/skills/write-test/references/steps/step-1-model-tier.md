@@ -14,12 +14,14 @@ model_tiers:
 - `--verify` semantic diff subagent → `fast` tier
 - Gaming violation judgment subagent (edge cases) → `fast` tier
 
-**Fallback behavior** (when `model_tiers` is absent or a tier value is empty):
+**Resolve each tier with the CLI** before its first dispatch, and pass the printed model id as the Agent `model` argument:
 
-The canonical hardcoded defaults for each tier are defined in `.context-index/specs/cross-cutting/model-routing.md`. Do not hardcode model names in this file. When a tier is unset:
-- Resolution order: tier-specific value → `capable` value → hardcoded default from the model-routing spec.
+```bash
+adev model-tier resolve --tier capable   # RED phase test authoring
+adev model-tier resolve --tier fast      # --verify semantic diff, gaming judgment
+```
 
-Log a one-time advisory when fallback is active: "model_tiers not configured in platform-context.yaml — using hardcoded defaults. See .context-index/specs/cross-cutting/model-routing.md for default values."
+The verb applies the fallback order (tier value, then the `capable` value) and prints a warning code to stderr for each fallback. When it prints nothing, no tier is configured: echo its stderr advisory once and omit `model`. An Agent call without `model` runs on the caller's session model, not the tier, and nothing warns.
 
 **This skill never contains hardcoded model names.** Use only tier names (`fast`, `capable`, `reasoning`) in all subagent dispatch instructions.
 

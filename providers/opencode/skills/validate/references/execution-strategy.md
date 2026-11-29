@@ -28,7 +28,7 @@ When the resolved tier is `full` (default), run the whole check set as described
 
 **Project quality-gate checks:** invoke `runQualityGate(check, { env, redactor, cwd })` from `lib/governance/quality-gate.mjs`. The runner uses `execFile` with `shell: false`; the subprocess environment consists of the profile-resolved env plus a minimal startup whitelist (`PATH`, `HOME`, `LANG`, `LC_ALL`, `LC_CTYPE`, `TMPDIR`, `USER`, `LOGNAME`). `LD_PRELOAD`, `NODE_OPTIONS`, `PYTHONPATH`, `SSL_CERT_FILE`, and any other invoking-shell var is NOT inherited. stdout/stderr flow through the profile's redactor before report/display/dispatch-record use. Combined output is capped at 64 KiB with a tail-truncation marker.
 
-**Subagent-review checks** (Checks 2, 4, 11): dispatch the subagent with `Agent({description, prompt, run_in_background: false})` and nothing else, with the prompt body loaded from each check's `resolvedPromptPath` (resolved at registry-load time from the `plugin:validate/checks/<id>.md` URI). Each check's section begins with an `enabled` guard — if the registry marked it disabled, the check is skipped without running.
+**Subagent-review checks** (Checks 2, 4, 11): these run at the `capable` tier. Resolve it once with `adev model-tier resolve --tier capable` (when it prints nothing, echo its stderr advisory once and omit `model`). Dispatch each with `Agent({description, prompt, model, run_in_background: false})` and nothing else, passing the resolved model id as `model`, with the prompt body loaded from each check's `resolvedPromptPath` (resolved at registry-load time from the `plugin:validate/checks/<id>.md` URI). Each check's section begins with an `enabled` guard — if the registry marked it disabled, the check is skipped without running.
 
 
 
