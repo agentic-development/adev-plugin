@@ -110,7 +110,8 @@ test('SKILL.md documents .context-index/-free fallback to ./packets/', () => {
 });
 
 test('SKILL.md documents model tier fallback advisory message', () => {
-  assert.ok(readSkill().includes('model_tiers not configured'));
+  assert.ok(readSkill().includes('adev model-tier resolve'));
+  assert.ok(readSkill().includes('stderr advisory'));
 });
 
 test('SKILL.md documents internal module mocking as a violation requiring redirect to external boundary', () => {

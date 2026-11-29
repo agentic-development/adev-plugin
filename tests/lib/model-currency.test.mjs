@@ -32,6 +32,10 @@ import { PLUGIN_ROOT } from "../helpers.mjs";
  * a new model generation ships; every check below derives from it.
  */
 const CURRENT_MODEL_IDS = new Set([
+  "claude-opus-5-5",
+  "claude-sonnet-5-5",
+  "claude-haiku-5-5",
+  "claude-fable-5-2",
   "claude-opus-5",
   "claude-sonnet-5",
   "claude-fable-5",

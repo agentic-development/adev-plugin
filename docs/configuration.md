@@ -836,6 +836,8 @@ Platform context describes the tech stack so that skills can make informed decis
 
 **When to override:** Update when changing frameworks, runtimes, or model preferences. Model tiers affect which models are used for different skill operations.
 
+Skills resolve a tier with `adev model-tier resolve --tier <tier>` and pass the result as each subagent dispatch's `model`. An unset tier falls back to `capable`. When no tier is set at all, the verb prints nothing and subagents run on the session model, usually the most expensive one, so set all three on any project where cost matters.
+
 **Example:**
 ```yaml
 framework: next

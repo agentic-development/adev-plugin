@@ -184,6 +184,8 @@ When done, report:
 - **Concerns** (if DONE_WITH_CONCERNS: what you are unsure about)
 - **Missing context** (if NEEDS_CONTEXT: what you need and where you looked)
 - **Blocker** (if BLOCKED: what prevents progress and what you tried)
+
+End your report with one line: `Model: <the exact model ID you are running on>`, or `Model: unknown` if you cannot tell.
 ```
 
 Keep your report under 2,000 tokens. List files and results concisely. Do not restate the task description.
@@ -211,7 +213,7 @@ The verb wraps `lib/execution-state.mjs::writeExecutionState`. The state file is
 
 - **Capture the task's base** immediately before dispatch: `adev implement snapshot-base`. It prints a git tree id recording the worktree as it stands, including untracked and already-modified files, without touching the index. Pass it as `--base-sha` to this task's final-pass depth resolution (2f-pre). Files that predate the task (session logs, other specs' untracked lifecycle logs, uncommitted edits from earlier work) are then not counted as the task's changes by the scope-mismatch floor. Do not substitute `git rev-parse HEAD`: against a commit, every untracked file in the worktree counts as a task addition. Never persisted.
 
-Dispatch the subagent with `Agent({description, prompt, run_in_background: false})` and nothing else.
+Dispatch the subagent with `Agent({description, prompt, model, run_in_background: false})` and nothing else, where `model` is the `capable_model` from Step 1 item 10 (`adev model-tier resolve --tier capable`). Omit `model` only when that verb printed nothing. Every reviewer dispatch below (synthesized, 2f, 2g) and the Step 3 final reviewer use this same call shape and the same `model`.
 
 
 
@@ -311,11 +313,11 @@ Immediately before 2f's dispatch — once the implementer has reported, against 
 An escalated `lite` task enters at the depth branch below, coming from `lite-mode.md`. Do not run a second final pass for it: its tripwire call was its final pass, and `lite-mode.md` §3 has already echoed its `LITE_TRIPWIRE_ESCALATED` warning to the transcript.
 
 - **`full`** — run 2f then 2g below exactly as written.
-- **`quick`** — skip both stages; dispatch one synthesized reviewer carrying `synthesized-reviewer-prompt.md` and the union of both stages' context, under the same `cq-<n>` / `evaluateStopCondition` discipline, capped at the returned `review_cycles`. Record `stage: "synthesized"` provenance (`Review-round: synthesized=<n>`) instead of the two stage records.
+- **`quick`** — skip both stages; dispatch one synthesized reviewer (`model: capable_model`, the 2d call shape) carrying `synthesized-reviewer-prompt.md` and the union of both stages' context, under the same `cq-<n>` / `evaluateStopCondition` discipline, capped at the returned `review_cycles`. Record `stage: "synthesized"` provenance (`Review-round: synthesized=<n>`) instead of the two stage records.
 
 #### 2f. Stage 1 Review: Spec Compliance
 
-Dispatch a fresh spec reviewer subagent with:
+Dispatch a fresh spec reviewer subagent (`model: capable_model`, the 2d call shape) with:
 
 - Full task requirements from the plan
 - The implementer's status report (what they claim they built)
@@ -335,7 +337,7 @@ After the last cycle, Stage 1 has not passed: apply the Step 2g terminal handlin
 
 #### 2g. Stage 2 Review: Code Quality
 
-Dispatch a fresh code quality reviewer subagent with:
+Dispatch a fresh code quality reviewer subagent (`model: capable_model`, the 2d call shape) with:
 
 - The implementer's report
 - The task requirements
@@ -391,7 +393,7 @@ After the review the task's depth requires passes (a task that stayed `lite` has
 Then, once the gates above pass (or there are none), finish the task in this order:
 1. **Do NOT mutate plan file checkboxes.** The `- [ ]` markers in the plan file are authoring guides for human reviewers; they are not authoritative state and are never flipped by skills. Authoritative status lives in `currentState(spec).planTasks` (folded from `plan_task` events in the lifecycle log).
 2. **Commit-per-task is MANDATORY.** Per `incremental-artifact-writes.spec.md` Integration Point 2, every plan task MUST produce exactly one git commit before the orchestrator moves on. The commit IS the checkpoint — if a later task fails or a session crashes mid-pipeline, the prior task's work is preserved in git history. Multi-task implementations with a single combined commit are forbidden; they defeat the recovery guarantee.
-3. Emit a `plan_task` `done` event, AFTER the commit above (never before — the commit is the durable checkpoint): `reportPlanTask(projectRoot, specPath, { plan: planFilePath, task_id, status: "done", notes: <optional 1-line summary or null> })`. This is the **only** task-completion signal — the plan file itself is not modified.
+3. Emit a `plan_task` `done` event, AFTER the commit above (never before — the commit is the durable checkpoint): `adev report --type plan-task --spec <spec> --plan <plan> --task-id <id> --status done [--notes <1-line summary>] --model-tier capable --model <capable_model|none> [--model-reported <id>]`, with the model flags recording the implementer dispatch (Step 1 item 10). This is the **only** task-completion signal — the plan file itself is not modified.
 4. **Record review-round provenance on both channels** (`review-provenance.spec.md`
    Output Contract A and B). For each review stage that ran on this task — `spec-compliance` and
    `code-quality` under `full`, `synthesized` under `quick`, and none for a task that stayed `lite`, whose
@@ -405,7 +407,7 @@ Then, once the gates above pass (or there are none), finish the task in this ord
      rejects CR/LF, control/ANSI escapes, over-cap length, an out-of-enum stage, and any
      `cycles` that is not an integer >= 1; a rejection is never coerced into a written line.
    - **Event.** Emit one event per stage:
-     `adev report --type review-round --spec <spec> --plan <plan> --task-id <id> --stage <s> --cycles <n> [--findings <m>]`.
+     `adev report --type review-round --spec <spec> --plan <plan> --task-id <id> --stage <s> --cycles <n> [--findings <m>] --model-tier capable --model <capable_model|none> [--model-reported <id>]`, with the model flags recording the stage's last reviewer dispatch (Step 1 item 10).
      Supply `--findings` only for `code-quality` (and `synthesized`), never for
      `spec-compliance` — step 2f mandates no stable finding-id convention, so distinct
      findings are not countable there. If a stage's cycle count is genuinely unknown

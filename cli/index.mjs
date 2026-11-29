@@ -2185,6 +2185,7 @@ const VERB_REGISTRY = new Map([
   ["parallel",        () => import("../lib/cli/parallel.mjs")],
   ["test-policy",     () => import("../lib/cli/test-policy.mjs")],
   ["implementation-mode", () => import("../lib/cli/implementation-mode.mjs")],
+  ["model-tier",      () => import("../lib/cli/model-tier.mjs")],
   ["test-helpers",    () => import("../lib/cli/test-helpers.mjs")],
   ["coordination",    () => import("../lib/cli/coordination.mjs")],
   ["test-debt",       () => import("../lib/cli/test-debt.mjs")],

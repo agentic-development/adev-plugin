@@ -16,7 +16,7 @@ result=$(bash scripts/write-handoff.sh verify "<packetPath>")
 
 ### 6b. Semantic Diff
 
-Dispatch a `fast`-tier subagent with `Agent({description, prompt, run_in_background: false})` and nothing else:
+Dispatch a `fast`-tier subagent with `Agent({description, prompt, model, run_in_background: false})` and nothing else, where `model` is the output of `adev model-tier resolve --tier fast` (Step 1; omit `model` only when it printed nothing):
 - The original test file contents (from the Handoff Block's `## Original Test File Contents` section)
 - The current test file contents (read from disk)
 - The 5 tamper classifications and their detection rules (pass Step 6c verbatim)

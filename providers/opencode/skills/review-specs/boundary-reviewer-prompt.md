@@ -183,3 +183,7 @@ with no `blocker_id` (`skills/review-specs/SKILL.md`, aggregator validation rule
 downgrade the severity. Your `blocker` verdict, `finding-type`, and `section_anchor` are what carry
 the weight. A well-formed but fabricated `blocker_id` would be strictly worse than no `blocker_id`
 at all.
+
+## Model
+
+End your report with one line: `Model: <the exact model ID you are running on>`, or `Model: unknown` if you cannot tell.
