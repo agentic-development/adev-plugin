@@ -1,7 +1,7 @@
 ---
 charter: 
 kind: behavioral
-status: review-pending
+status: review-passed
 risk_level: medium
 revision: 1
 charter-revision: 1
