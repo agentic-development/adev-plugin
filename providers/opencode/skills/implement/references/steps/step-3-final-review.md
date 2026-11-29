@@ -1,6 +1,6 @@
 ### Step 3: Final Review
 
-After all tasks are complete, dispatch a final code quality reviewer subagent that reviews the entire implementation across all tasks:
+After all tasks are complete, dispatch a final code quality reviewer subagent (`Agent({description, prompt, model, run_in_background: false})` with `model` set to the `capable_model` from Step 1 item 10) that reviews the entire implementation across all tasks:
 
 - Cross-task consistency (shared types, naming conventions, import patterns)
 - Integration between tasks (do components connect correctly?)

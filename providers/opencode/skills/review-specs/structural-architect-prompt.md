@@ -72,3 +72,7 @@ Verify: (1) every finding references a specific section of the spec, (2) no find
 ## Output Constraint
 
 Keep your response under 1,500 tokens. Focus on findings, not restating the input.
+
+## Model
+
+End your report with one line: `Model: <the exact model ID you are running on>`, or `Model: unknown` if you cannot tell.

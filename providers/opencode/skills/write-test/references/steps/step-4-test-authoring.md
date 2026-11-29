@@ -1,6 +1,6 @@
 ## Step 4: Test Authoring (RED Phase)
 
-Dispatch a `capable`-tier subagent with `Agent({description, prompt, run_in_background: false})` and nothing else:
+Dispatch a `capable`-tier subagent with `Agent({description, prompt, model, run_in_background: false})` and nothing else, where `model` is the output of `adev model-tier resolve --tier capable` (Step 1; omit `model` only when it printed nothing):
 
 - The resolved spec, file interface, or free-form description
 - The detected framework, test command, and file naming pattern

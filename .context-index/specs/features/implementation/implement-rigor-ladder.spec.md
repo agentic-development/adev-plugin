@@ -93,6 +93,7 @@ source-manifest:
     - tests/skills/route-lite-eligible.test.mjs
     - tests/specs/implement-rigor-ladder-amendments.test.mjs
   computed-at: "2026-11-28T12:37:58.891Z"
+drift_detected: true
 ---
 
 # Skill Spec: Implement Rigor Ladder (lite / quick / full)

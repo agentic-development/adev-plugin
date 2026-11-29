@@ -72,3 +72,7 @@ Verify: (1) every finding includes a specific mitigation, not generic advice, (2
 ## Output Constraint
 
 Keep your response under 1,500 tokens. Focus on findings, not restating the input.
+
+## Model
+
+End your report with one line: `Model: <the exact model ID you are running on>`, or `Model: unknown` if you cannot tell.

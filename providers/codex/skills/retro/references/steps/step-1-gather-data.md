@@ -94,6 +94,14 @@ For deeper analysis without rendering, request `--format json` instead and
 post-process the structured result `{ totalSessions, formatBreakdown,
 toolUseDistribution, perSpecCounts, costTokens, issueXrefs, contextGaps }`.
 
+### 1.8b Dispatch Models
+
+```bash
+adev model-tier audit --since <since> --until <until> --json
+```
+
+Keep the whole result `{specs, recorded, mismatches, unrecorded}`. It covers every lifecycle log, limited to events inside the window. `mismatches` lists implementer and reviewer dispatches whose recorded model was not passed (`MODEL_NOT_PASSED`), differed from the tier's model (`MODEL_MISMATCH`), or was reported by the subagent as a different model (`MODEL_REPORTED_MISMATCH`). `unrecorded` counts dispatch events that carry no model at all. A non-zero exit is recorded as a missing source, not an error.
+
 ### 1.9 Uncommitted Artifacts
 
 Scan the working tree to surface durable artifacts that have been written but never committed. This is distinct from the rest of Step 1, which inspects only committed history — uncommitted artifacts are invisible without an explicit scan.
