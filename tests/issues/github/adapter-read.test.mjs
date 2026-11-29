@@ -278,6 +278,17 @@ test("get: legacy flat, beads and tiered IDs resolve to the item and keep legacy
   assert.equal(await a.get("bd-zzzzzz"), null);
 });
 
+test("get: native beads IDs with a custom prefix and dotted children resolve through legacy_id", async () => {
+  const { a } = adapter(board.migratedCustomPrefix);
+  for (const [legacy, id] of [["fde-pj4r", "gh-51"], ["fde-pj4r.20", "gh-52"], ["fde-assessment-v2-plj9.1", "gh-53"]]) {
+    const issue = await a.get(legacy);
+    assert.equal(issue.id, id, legacy);
+    assert.equal(issue.legacy_id, legacy, legacy);
+  }
+  assert.equal(await a.get("fde-pj4r.2"), null);
+  assert.equal((await a.list({})).length, 3);
+});
+
 test("get: an ambiguous legacy ID names every matching item", async () => {
   const { a } = adapter(board.migrated);
   await assert.rejects(a.get("epic-2"), rejectsNaming("GITHUB_AMBIGUOUS_LEGACY_ID", "gh-42", "gh-43"));

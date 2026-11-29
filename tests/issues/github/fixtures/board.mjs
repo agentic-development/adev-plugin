@@ -328,6 +328,13 @@ export const board = Object.freeze({
     task(46),
   ]),
 
+  // Native beads IDs from a board initialised with a custom prefix (`br init --prefix fde`).
+  migratedCustomPrefix: buildBoard([
+    task(51, { fields: { legacy_id: "fde-pj4r" } }),
+    task(52, { fields: { legacy_id: "fde-pj4r.20" } }),
+    task(53, { fields: { legacy_id: "fde-assessment-v2-plj9.1" } }),
+  ]),
+
   // An epic carrying an old ID, with two direct children and one grandchild.
   migratedEpic: buildBoard([
     epic(1, { fields: { legacy_id: "epic-9" } }),
