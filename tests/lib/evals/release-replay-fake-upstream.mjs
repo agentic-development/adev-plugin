@@ -41,6 +41,8 @@ function commitAll(repo, message) {
 //   nodeMajor            node_major recorded in fixture.json (default: the running major)
 //   repository           repository recorded in fixture.json
 //   binaryProbe          the task probe file holds a byte that is not valid UTF-8
+//   reportOverride       function (cwd) => testResults[] that replaces the scripted report of every config run;
+//                        also settable later through setReportOverride(fn), e.g. after prepare has calibrated
 //
 // runner.calls holds one entry per call: { tool, argv, cwd }, with argv exactly as
 // prepareFixture passed it (before the fake rewrites the clone source).
@@ -58,6 +60,7 @@ export function fakeUpstream(options = {}) {
     repository = FAKE_REPOSITORY,
     binaryProbe = false,
   } = options;
+  let reportOverride = options.reportOverride ?? null;
 
   const root = createTempDir();
   const repoDir = join(root, 'upstream');
@@ -111,6 +114,10 @@ export function fakeUpstream(options = {}) {
       cases: [{ name: R_CASE }],
     },
   };
+  writeFixture(fixtureDir, 'release.spec.md', '# Release spec\n');
+  writeFixture(fixtureDir, 'release.plan.md', '# Release plan\n');
+  writeFixture(fixtureDir, 'release.routing.json', '{"tasks":[]}\n');
+  writeFixture(fixtureDir, 'seed/.context-index/manifest.yaml', 'project:\n  name: fake\n');
   writeFixture(fixtureDir, 'probes.json', `${JSON.stringify(probes, null, 2)}\n`);
 
   const calls = [];
@@ -159,6 +166,7 @@ export function fakeUpstream(options = {}) {
           addCase('src/r.test.ts', 'r holds', rFailsOnSeed ? 'failed' : 'passed');
         }
       }
+      if (!isSeedSuite && reportOverride) results.splice(0, results.length, ...reportOverride(opts.cwd));
       if (outArg) {
         const out = outArg.slice('--outputFile='.length);
         mkdirSync(dirname(out), { recursive: true });
@@ -173,6 +181,9 @@ export function fakeUpstream(options = {}) {
     fixtureDir,
     cacheDir,
     runner,
+    setReportOverride(fn) {
+      reportOverride = fn;
+    },
     seedSha,
     taskSha,
     rSha,
