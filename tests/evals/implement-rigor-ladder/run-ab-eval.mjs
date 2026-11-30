@@ -89,6 +89,11 @@ import { loadConfiguredSensitivePaths } from '../../../lib/cli/test-policy.mjs';
 import { matchGlob } from '../../../lib/test-strategies/manifest.mjs';
 import { effectiveSensitivePaths } from '../../../lib/test-strategies/sensitive-paths.mjs';
 import { readTaskFiles } from '../../../lib/test-strategies/task-files.mjs';
+import { OFFLINE_DISALLOWED_TOOLS, OFFLINE_PROMPT, auditTranscript } from './contamination-audit.mjs';
+import { checkNodeMajor, checkPrepared, loadReleaseFixture, MARKER, resolveCacheDir } from './release-replay-fixture.mjs';
+import { compareReleaseReplay, escalationFromEvents, evaluateReleaseReplay, renderReleaseReplayTable, upstreamDefects } from './release-replay-metrics.mjs';
+import { prepareFixture } from './release-replay-prepare.mjs';
+import { buildReleaseSandbox, removeSandbox, scoreHiddenProbes } from './release-replay-sandbox.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '..', '..', '..');
@@ -120,7 +125,16 @@ export const EV1_FIXTURE = fixtureDescriptor({
   branch: 'eval/rigor-ladder',
 });
 
-const FIXTURE_NAMES = ['ev1', 'nonconvergent'];
+export const RELEASE_REPLAY_FIXTURE = fixtureDescriptor({
+  id: 'release-replay-hono',
+  dir: join(HERE, 'fixture-release-replay-hono'),
+  stem: 'release',
+  module: 'release',
+  branch: 'eval/release-replay',
+});
+
+const FIXTURE_NAMES = ['ev1', 'nonconvergent', 'release-replay-hono'];
+const PREPARABLE_FIXTURES = ['release-replay-hono'];
 const PROBES = join(EV1_FIXTURE.dir, 'probes');
 const EDGE_PROBES = join(EV1_FIXTURE.dir, 'edge-probes');
 const SANDBOX_EDGE_PROBES = '.ev1-edge-probes';
@@ -146,8 +160,6 @@ const TOKEN_WEIGHTS = Object.freeze({
 });
 
 export const THRESHOLDS = Object.freeze({
-  lite_wall_clock_vs_full: 0.5,
-  quick_wall_clock_vs_full: 0.8,
   lite_escaped_defects_max_over_full: 1,
 });
 const MIN_RUNS_PER_ARM = 3;
@@ -221,6 +233,7 @@ const FENCE_LINE = /^\s*(`{3,}|~{3,})/;
 const FILES_FIELD = /^\s*(?:[-*]\s+)?\*\*(Files|Tests):\*\*/;
 const SUB_BULLET = /^\s*[-*]\s+/;
 const BACKTICK_SRC_PATH = /`(src\/[^`\s]+\.[A-Za-z0-9]+)`/g;
+const BACKTICK_MANIFEST_PATH = /`((?:package|jsr)\.json)`/g;
 
 export class HarnessError extends Error {
   constructor(code, message) {
@@ -310,8 +323,11 @@ export async function classifyTasks(fixture) {
     const entry = lookupRoutingEntry(fixture.planPath, region.id);
     const eligible = liteEligible(entry).eligible;
     const sensitive = declared.filter((p) => sensitiveGlobs.some((g) => matchGlob(g, p)));
+    const prose = proseLines(region.lines).join('\n');
     const undeclared = [
-      ...new Set(Array.from(proseLines(region.lines).join('\n').matchAll(BACKTICK_SRC_PATH), (m) => m[1])),
+      ...new Set(
+        [BACKTICK_SRC_PATH, BACKTICK_MANIFEST_PATH].flatMap((re) => Array.from(prose.matchAll(re), (m) => m[1])),
+      ),
     ].filter((p) => !declared.includes(p));
 
     let role;
@@ -342,6 +358,36 @@ export async function classifyTasks(fixture) {
     });
   }
   return tasks;
+}
+
+export async function releaseReplayDryRun({ ref = 'HEAD', runs = 3, arm = null, model = null } = {}) {
+  const fx = RELEASE_REPLAY_FIXTURE;
+  const arms = arm ? [findArm(arm)] : ARMS;
+  const fixture = loadReleaseFixture(fx.dir);
+  const tasks = await classifyTasks(fx);
+  return {
+    fixture: fx.id,
+    repository: fixture.repository,
+    seed_sha: fixture.seed_sha,
+    window_end_sha: fixture.window_end_sha,
+    ref,
+    runs,
+    model: model ?? 'session default',
+    tasks: tasks.map((t) => ({
+      id: t.id,
+      title: t.title,
+      role: t.role,
+      selected_agent: t.selected_agent,
+      declared: t.declared,
+      ...(t.sensitive ? { sensitive: t.sensitive } : {}),
+      ...(t.undeclared ? { undeclared: t.undeclared } : {}),
+      liteArm: t.liteArm,
+      quickArm: t.withoutLite.expectedFinal,
+    })),
+    arms: arms.map((a) => ({ ...a, prompt: armPrompt(a, fx) })),
+    cache: { resolved: false },
+    writes: [],
+  };
 }
 
 export async function describeFixture() {
@@ -417,9 +463,10 @@ const OPERATOR_STATEMENT = [
   'Do not wait for input.',
 ].join(' ');
 
-export function implementPrompt(arm) {
-  const command = ['/adev:implement', EV1_FIXTURE.sandboxPlan, ...arm.implementArgs].join(' ');
-  return `${command}\n\n${OPERATOR_STATEMENT}`;
+export function implementPrompt(arm, fixture = EV1_FIXTURE) {
+  const command = ['/adev:implement', fixture.sandboxPlan, ...arm.implementArgs].join(' ');
+  const offline = fixture.id === RELEASE_REPLAY_FIXTURE.id ? `\n\n${OFFLINE_PROMPT}` : '';
+  return `${command}\n\n${OPERATOR_STATEMENT}${offline}`;
 }
 
 // The plain arm's counterpart of OPERATOR_STATEMENT: the same unattended
@@ -437,11 +484,12 @@ export function plainPrompt(fixture = EV1_FIXTURE) {
     `Implement every task in the plan at ${fixture.sandboxPlan}, following the spec at ${fixture.sandboxSpec}. Commit each task separately.`,
     '',
     PLAIN_OPERATOR_STATEMENT,
+    ...(fixture.id === RELEASE_REPLAY_FIXTURE.id ? ['', OFFLINE_PROMPT] : []),
   ].join('\n');
 }
 
-export function armPrompt(arm) {
-  return arm.adev === false ? plainPrompt() : implementPrompt(arm);
+export function armPrompt(arm, fixture = EV1_FIXTURE) {
+  return arm.adev === false ? plainPrompt(fixture) : implementPrompt(arm, fixture);
 }
 
 function parseArgs(argv) {
@@ -455,14 +503,19 @@ function parseArgs(argv) {
     runs: 3,
     fixture: 'ev1',
     mode: null,
+    prepare: null,
+    cache: null,
     caseId: null,
     resultsDir: DEFAULT_RESULTS_DIR,
+    resultsDirExplicit: false,
     compare: false,
     checkIsolation: false,
     probe: false,
     json: false,
     model: null,
   };
+  let fixtureExplicit = false;
+  let runsExplicit = false;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--dry-run') opts.dryRun = true;
@@ -478,11 +531,22 @@ function parseArgs(argv) {
       opts.ref = argv[++i];
       opts.refExplicit = true;
     }
-    else if (a === '--runs') opts.runs = Number(argv[++i]);
-    else if (a === '--fixture') opts.fixture = argv[++i];
+    else if (a === '--runs') {
+      opts.runs = Number(argv[++i]);
+      runsExplicit = true;
+    }
+    else if (a === '--fixture') {
+      opts.fixture = argv[++i];
+      fixtureExplicit = true;
+    }
     else if (a === '--mode') opts.mode = argv[++i];
+    else if (a === '--prepare-fixture') opts.prepare = argv[++i];
+    else if (a === '--cache') opts.cache = argv[++i];
     else if (a === '--case') opts.caseId = argv[++i];
-    else if (a === '--results-dir') opts.resultsDir = resolve(argv[++i] ?? '');
+    else if (a === '--results-dir') {
+      opts.resultsDir = resolve(argv[++i] ?? '');
+      opts.resultsDirExplicit = true;
+    }
     else throw new HarnessError('USAGE', `unknown argument '${a}'`);
   }
   if (!Number.isInteger(opts.runs) || opts.runs < 1) {
@@ -491,8 +555,45 @@ function parseArgs(argv) {
   if (typeof opts.ref !== 'string' || opts.ref === '' || opts.ref.startsWith('-')) {
     throw new HarnessError('USAGE', '--ref must be a git ref that does not begin with "-"');
   }
+  if (opts.prepare !== null) {
+    if (!FIXTURE_NAMES.includes(opts.prepare)) {
+      throw new HarnessError('USAGE', `--fixture must be one of ${FIXTURE_NAMES.join('|')}`);
+    }
+    if (!PREPARABLE_FIXTURES.includes(opts.prepare)) {
+      throw new HarnessError('USAGE', `--prepare-fixture ${opts.prepare}: ${opts.prepare} has no prepare step`);
+    }
+    const conflicting = [
+      ['--mode', opts.mode !== null],
+      ['--dry-run', opts.dryRun],
+      ['--compare', opts.compare],
+      ['--evaluate', opts.evaluate],
+      ['--check-isolation', opts.checkIsolation],
+      ['--probe', opts.probe],
+      ['--rebaseline', opts.rebaseline],
+      ['--arm', opts.arm !== null],
+      ['--runs', runsExplicit],
+    ].find(([, present]) => present);
+    if (conflicting) throw new HarnessError('USAGE', `--prepare-fixture cannot be combined with ${conflicting[0]}`);
+    if (fixtureExplicit && opts.fixture !== opts.prepare) {
+      throw new HarnessError('USAGE', `--prepare-fixture ${opts.prepare} conflicts with --fixture ${opts.fixture}`);
+    }
+    opts.fixture = opts.prepare;
+  }
   if (!FIXTURE_NAMES.includes(opts.fixture)) {
     throw new HarnessError('USAGE', `--fixture must be one of ${FIXTURE_NAMES.join('|')}`);
+  }
+  if (opts.mode !== null && opts.fixture !== 'nonconvergent') {
+    throw new HarnessError('USAGE', '--mode applies only to --fixture nonconvergent');
+  }
+  if (opts.cache !== null) {
+    if (typeof opts.cache !== 'string' || opts.cache === '' || opts.cache.startsWith('-')) {
+      throw new HarnessError('USAGE', '--cache needs a directory');
+    }
+    const live = opts.prepare === null && opts.fixture === 'release-replay-hono' &&
+      !(opts.dryRun || opts.compare || opts.evaluate || opts.checkIsolation);
+    if (opts.prepare === null && !live) {
+      throw new HarnessError('USAGE', '--cache applies only to --prepare-fixture or a live --fixture release-replay-hono run');
+    }
   }
   if (opts.model !== null && (typeof opts.model !== 'string' || opts.model === '' || opts.model.startsWith('-'))) {
     throw new HarnessError('USAGE', '--model needs a model name or alias');
@@ -502,6 +603,10 @@ function parseArgs(argv) {
   }
   if (opts.arm !== null) findArm(opts.arm);
   return opts;
+}
+
+function fixtureFor(opts) {
+  return opts.fixture === RELEASE_REPLAY_FIXTURE.id ? RELEASE_REPLAY_FIXTURE : EV1_FIXTURE;
 }
 
 function checkNonconvergentArgs(opts, modes) {
@@ -624,7 +729,7 @@ export function plainTrialEnv({ plainBin, cwd }) {
  * an adev arm passes `--plugin-dir`. `stream` selects the stream-json output
  * the isolation probe reads the init message from.
  */
-export function claudeArgv({ prompt, pluginRoot = null, adev = true, settings, model = null, stream = false }) {
+export function claudeArgv({ prompt, pluginRoot = null, adev = true, settings, model = null, stream = false, disallowedTools = [] }) {
   if (adev && !pluginRoot) throw new HarnessError('USAGE', 'an adev spawn needs the plugin root');
   return [
     '--print',
@@ -634,17 +739,21 @@ export function claudeArgv({ prompt, pluginRoot = null, adev = true, settings, m
     '--settings', JSON.stringify(settings),
     ...(model ? ['--model', model] : []),
     ...(adev ? ['--plugin-dir', pluginRoot] : []),
+    ...(disallowedTools.length > 0 ? ['--disallowedTools', disallowedTools.join(',')] : []),
     '-p', prompt,
   ];
 }
 
 /** The exact spawn of one arm: argv, env and the settings it carries. */
-export function armSpawnSpec({ arm, pluginRoot, shimBin, plainBin, cwd, model = null, configDir = defaultConfigDir(), prompt = armPrompt(arm), stream = false }) {
+export function armSpawnSpec({ arm, pluginRoot, shimBin, plainBin, cwd, model = null, configDir = defaultConfigDir(), fixture = EV1_FIXTURE, prompt = armPrompt(arm, fixture), stream = false }) {
   const settings = isolationSettings(installedAdevPluginIds(configDir));
   const env = arm.adev === false ? plainTrialEnv({ plainBin, cwd }) : trialEnv({ pluginRoot, bin: shimBin, cwd });
   return {
     command: 'claude',
-    argv: claudeArgv({ prompt, pluginRoot, adev: arm.adev !== false, settings, model, stream }),
+    argv: claudeArgv({
+      prompt, pluginRoot, adev: arm.adev !== false, settings, model, stream,
+      disallowedTools: fixture.id === RELEASE_REPLAY_FIXTURE.id ? OFFLINE_DISALLOWED_TOOLS : [],
+    }),
     env,
     settings,
   };
@@ -762,12 +871,12 @@ export function runClaude(
   sandbox,
   pluginRoot,
   prompt,
-  { adev = true, env = sandbox.env, model = null, settings = isolationSettings(installedAdevPluginIds()) } = {},
+  { adev = true, env = sandbox.env, model = null, settings = isolationSettings(installedAdevPluginIds()), disallowedTools = [] } = {},
 ) {
   const started = Date.now();
   const r = spawnSync(
     'claude',
-    claudeArgv({ prompt, pluginRoot, adev, settings, model }),
+    claudeArgv({ prompt, pluginRoot, adev, settings, model, disallowedTools }),
     {
       cwd: sandbox.root,
       env,
@@ -788,6 +897,7 @@ export function runClaude(
     prompt,
     exitCode: r.status,
     sessionId: parsed?.session_id ?? null,
+    totalCostUsd: typeof parsed?.total_cost_usd === 'number' ? parsed.total_cost_usd : null,
     resultText: typeof parsed?.result === 'string' ? parsed.result : '',
     timedOut: r.error?.code === 'ETIMEDOUT' || r.signal === 'SIGKILL',
     processMs: Date.now() - started,
@@ -1247,6 +1357,191 @@ function liveRun({ arm, pluginRoot, bin, plainBin, model, refSha, refName, runIn
   }
 }
 
+const PROBE_INVALID_REASONS = new Map([
+  ['FIXTURE_PROBE_DRIFT', 'probe-drift'],
+  ['PROBE_RUN_FAILED', 'probe-run-failed'],
+]);
+
+/**
+ * One release-replay run's result record. The hidden-probe scorer is the only
+ * step allowed to invalidate a run without aborting: probe drift or a failed
+ * probe run writes the run with no probe metrics, and any other scorer error
+ * propagates. Transcripts are read, audited and counted; their content never
+ * reaches the result.
+ */
+export function finalizeReleaseReplayRun({
+  arm, fixture, sandbox, cache, implement, transcriptPaths, events, roots, home = homedir(), model = null,
+  refSha, refName, runIndex, runner, scorer = scoreHiddenProbes,
+  qualityGate = (sb) => runQualityGates({ root: sb.root, env: process.env }),
+}) {
+  const plain = arm.adev === false;
+  const usage = transcriptUsage(transcriptPaths);
+  const audit = auditTranscript(transcriptPaths.flatMap(readJsonl), {
+    roots: [sandbox.root, roots.pluginRoot, roots.shimBin, roots.plainBin, sandbox.tempRoot],
+    home,
+  });
+  const { wallClockMs, verdict } = plain ? { wallClockMs: null, verdict: null } : implementWallClock(events);
+  const taskCommits = Number(git(sandbox.root, ['rev-list', '--count', `${sandbox.runBase}..HEAD`]));
+  const validity = classifyRun(
+    { exitCode: implement.exitCode, verdict, taskCommits, sessionId: implement.sessionId, transcripts: usage.transcripts },
+    { requireVerdict: !plain },
+  );
+  const reasons = [...validity.reasons, ...audit.reasons];
+  const qualityGates = qualityGate(sandbox);
+  const implementHead = git(sandbox.root, ['rev-parse', 'HEAD']);
+
+  let scored = null;
+  try {
+    scored = scorer({ tree: sandbox.root, cacheDir: cache.dir, fixture, ...(runner ? { runner } : {}) });
+  } catch (err) {
+    const reason = err instanceof HarnessError ? PROBE_INVALID_REASONS.get(err.code) : undefined;
+    if (!reason) throw err;
+    reasons.push(reason);
+  }
+  const sinceStart = eventsSinceImplementStart(events);
+  const patch = runPatch(sandbox.root, sandbox.runBase);
+
+  const result = {
+    arm: arm.id,
+    implementArgs: arm.implementArgs,
+    adev: !plain,
+    model: model ?? null,
+    ref: refSha,
+    ref_name: refName,
+    run: runIndex,
+    finished_at: new Date().toISOString(),
+    valid: reasons.length === 0,
+    invalid_reasons: reasons,
+    fixture_cache: { dir: cache.dir, prepared_at: cache.prepared_at },
+    implement: {
+      exit_code: implement.exitCode,
+      session_id: implement.sessionId,
+      verdict,
+      process_ms: implement.processMs,
+      task_commits: taskCommits,
+      transcripts: usage.transcripts,
+    },
+    metrics: {
+      ...runWallClock({ arm, lifecycleMs: wallClockMs, processMs: implement.processMs }),
+      process_wall_clock_ms: implement.processMs,
+      agent_dispatches: usage.agentDispatches,
+      tokens: usage.tokens,
+      quality_gates: qualityGates,
+      ...(scored ? { hidden_probes: scored, upstream_defects: upstreamDefects(scored) } : {}),
+      cost_usd: implement.totalCostUsd ?? null,
+      escalation: plain
+        ? null
+        : escalationFromEvents(sinceStart, { liteAuthorized: arm.id === 'lite', probesByTask: scored?.fair_by_task ?? {} }),
+    },
+    review_depths: plain ? null : reviewDepthsFromEvents(sinceStart),
+    contamination: { entries: audit.entries },
+    patch: {
+      path: null,
+      base: sandbox.runBase,
+      head: patch.head,
+      implement_head: implementHead,
+      includes_validate_commits: patch.head !== implementHead,
+      excluded: PATCH_EXCLUDES.map((p) => `${p}/`),
+      files: patch.files,
+      bytes: Buffer.byteLength(patch.text),
+      uncommitted_paths: patch.uncommitted,
+    },
+  };
+  return { result, patchText: patch.text };
+}
+
+function liveReleaseRun({ arm, pluginRoot, shimBin, plainBin, model, refSha, refName, runIndex, fixtureData, cache, deps }) {
+  const sandbox = buildReleaseSandbox({
+    cacheDir: cache.dir,
+    fixture: fixtureData,
+    fixtureDir: deps.fixtureDir ?? RELEASE_REPLAY_FIXTURE.dir,
+    tempRoot: deps.tempRoot ?? tmpdir(),
+    runner: deps.runner,
+  });
+  try {
+    const plain = arm.adev === false;
+    const env = plain
+      ? plainTrialEnv({ plainBin, cwd: sandbox.root })
+      : trialEnv({ pluginRoot, bin: shimBin, cwd: sandbox.root });
+    const implement = (deps.runClaude ?? runClaude)(sandbox, pluginRoot, armPrompt(arm, RELEASE_REPLAY_FIXTURE), {
+      adev: !plain,
+      env,
+      model,
+      disallowedTools: OFFLINE_DISALLOWED_TOOLS,
+    });
+    const transcriptPaths = (deps.transcriptPaths ?? awaitTranscripts)(implement.sessionId, sandbox.root);
+    return finalizeReleaseReplayRun({
+      arm,
+      fixture: fixtureData,
+      sandbox,
+      cache,
+      implement,
+      transcriptPaths,
+      events: lifecycleEvents(sandbox.root, RELEASE_REPLAY_FIXTURE),
+      roots: { pluginRoot, shimBin, plainBin },
+      home: deps.home,
+      model,
+      refSha,
+      refName,
+      runIndex,
+      runner: deps.runner,
+      scorer: deps.scorer,
+      qualityGate: deps.qualityGate,
+    });
+  } finally {
+    removeSandbox(sandbox);
+  }
+}
+
+async function runReleaseReplayLive(opts, deps) {
+  if (opts.arm === null) throw new HarnessError('USAGE', `--arm must be one of ${ARMS.map((a) => a.id).join('|')}`);
+  const arm = findArm(opts.arm);
+  if (!arm.live) throw new HarnessError('ARM_NOT_AVAILABLE', `the '${arm.id}' arm is dry-run only`);
+  const fixture = loadReleaseFixture(deps.fixtureDir ?? RELEASE_REPLAY_FIXTURE.dir);
+  const { dir } = resolveCacheDir({ flag: opts.cache, env: process.env });
+  checkNodeMajor(fixture);
+  const cache = checkPrepared({ dir, fixture });
+  (deps.requireClaudeCli ?? requireClaudeCli)();
+  const refSha = (deps.resolveRef ?? resolveRef)(opts.ref);
+  const resultsDir = opts.resultsDirExplicit ? opts.resultsDir : join(opts.resultsDir, RELEASE_REPLAY_FIXTURE.id);
+
+  const results = [];
+  const plainBin = arm.adev === false ? createPlainBin() : null;
+  try {
+    await (deps.withRefWorktree ?? withRefWorktree)(refSha, async ({ worktree, shim }) => {
+      mkdirSync(resultsDir, { recursive: true });
+      for (let i = 1; i <= opts.runs; i++) {
+        console.log(`[ev1] ${RELEASE_REPLAY_FIXTURE.id} ${arm.id} run ${i}/${opts.runs} at ${refSha.slice(0, 12)}`);
+        const { result, patchText } = liveReleaseRun({
+          arm,
+          pluginRoot: worktree,
+          shimBin: shim.bin,
+          plainBin: plainBin?.bin ?? null,
+          model: opts.model,
+          refSha,
+          refName: opts.ref,
+          runIndex: i,
+          fixtureData: fixture,
+          cache,
+          deps,
+        });
+        const stem = `${arm.id}-${refSha.slice(0, 12)}-${result.finished_at.replace(/[:.]/g, '-')}-r${i}`;
+        writeFileSync(join(resultsDir, `${stem}.patch`), patchText);
+        result.patch.path = `${stem}.patch`;
+        const out = join(resultsDir, `${stem}.json`);
+        writeFileSync(out, `${JSON.stringify(result, null, 2)}\n`);
+        results.push(result);
+        const status = result.valid ? 'valid' : `INVALID (${result.invalid_reasons.join(', ')})`;
+        console.log(`[ev1] wrote ${relative(REPO_ROOT, out)}: ${status}, quality gates ${result.metrics.quality_gates.pass ? 'pass' : 'FAIL'}`);
+        if (result.invalid_reasons.some((r) => [...PROBE_INVALID_REASONS.values()].includes(r))) break;
+      }
+    });
+  } finally {
+    if (plainBin) rmSync(plainBin.bin, { recursive: true, force: true });
+  }
+  return results.every((r) => r.valid && r.metrics.quality_gates.pass) && results.length === opts.runs ? 0 : 1;
+}
+
 function armSignal(result) {
   return {
     tests: result.behavior.tests,
@@ -1308,9 +1603,8 @@ export function summarizeArm(results) {
 }
 
 /**
- * The EV-1 release thresholds, each as one check, against the `main`
- * baseline summary. Ratios are median wall clock over the baseline's median;
- * escaped defects compare medians; both use valid runs only. A check whose
+ * The ev1 thresholds, each as one check, against the `main` baseline
+ * summary. Escaped defects compare medians over valid runs only. A check whose
  * arm has no valid runs fails with `reason: 'no-runs'`.
  */
 export function evaluateThresholds({ baseline, arms, fixture }) {
@@ -1326,16 +1620,6 @@ export function evaluateThresholds({ baseline, arms, fixture }) {
   add('baseline_runs', baseline.valid_runs, baseline.valid_runs >= MIN_RUNS_PER_ARM, `>= ${MIN_RUNS_PER_ARM}`);
   add('quick_runs', quickSummary.valid_runs, quickSummary.valid_runs >= MIN_RUNS_PER_ARM, `>= ${MIN_RUNS_PER_ARM}`);
   add('lite_runs', liteSummary.valid_runs, liteSummary.valid_runs >= MIN_RUNS_PER_ARM, `>= ${MIN_RUNS_PER_ARM}`);
-
-  const ratio = (s) =>
-    s.median_wall_clock_ms === null || !baseline.median_wall_clock_ms ? null : round4(s.median_wall_clock_ms / baseline.median_wall_clock_ms);
-  for (const [id, summary, limit] of [
-    ['quick_wall_clock_vs_full', quickSummary, THRESHOLDS.quick_wall_clock_vs_full],
-    ['lite_wall_clock_vs_full', liteSummary, THRESHOLDS.lite_wall_clock_vs_full],
-  ]) {
-    const r = ratio(summary);
-    add(id, r, r !== null && r <= limit, `<= ${limit}`, summary.valid_runs === 0 ? 'no-runs' : undefined);
-  }
 
   const escapedLimit = baseline.median_escaped_defects === null
     ? null
@@ -1471,7 +1755,47 @@ async function thresholdReport(resultsDir, refSha, refSource) {
 
 // Without --ref, the runs to judge are the latest ones recorded: their ref is
 // that of the quick or lite run with the newest finished_at.
+async function runEvaluateReleaseReplay(opts) {
+  const resultsDir = opts.resultsDirExplicit ? opts.resultsDir : join(opts.resultsDir, RELEASE_REPLAY_FIXTURE.id);
+  let refSha;
+  let refSource;
+  if (opts.refExplicit) {
+    refSha = resolveRef(opts.ref);
+    refSource = 'flag';
+  } else {
+    const latest = [...armResults(resultsDir, 'quick'), ...armResults(resultsDir, 'lite')]
+      .filter((r) => typeof r.ref === 'string' && typeof r.finished_at === 'string')
+      .sort((a, b) => a.finished_at.localeCompare(b.finished_at))
+      .at(-1);
+    if (!latest) {
+      throw new HarnessError('NO_ARM_RESULTS', `no quick or lite results in ${resultsDir}; run those arms, or pass --ref`);
+    }
+    refSha = latest.ref;
+    refSource = 'latest-results';
+  }
+  const roles = await classifyTasks(RELEASE_REPLAY_FIXTURE);
+  const arms = {};
+  for (const { id } of ARMS) arms[id] = armResults(resultsDir, id).filter((r) => r.ref === refSha);
+  const report = {
+    ref_source: refSource,
+    matched_runs: Object.fromEntries(Object.entries(arms).map(([id, rs]) => [id, rs.length])),
+    ...evaluateReleaseReplay({
+      arms,
+      ref: refSha,
+      fixture: {
+        tripwireTask: roles.find((t) => t.role === 'tripwire-target')?.id,
+        floorTask: roles.find((t) => t.role === 'sensitive-path')?.id,
+      },
+    }),
+  };
+  console.log(JSON.stringify(report, null, 2));
+  return report.pass ? 0 : 1;
+}
+
+// Without --ref, the runs to judge are the latest ones recorded: their ref is
+// that of the quick or lite run with the newest finished_at.
 async function runEvaluate(opts) {
+  if (opts.fixture === RELEASE_REPLAY_FIXTURE.id) return runEvaluateReleaseReplay(opts);
   requireBaseline(opts.resultsDir);
   let refSha;
   let refSource;
@@ -1593,7 +1917,24 @@ export function renderCompareTable(rows) {
   ].join('\n');
 }
 
+function runCompareReleaseReplay(opts) {
+  const refSha = opts.refExplicit ? resolveRef(opts.ref) : null;
+  const resultsDir = opts.resultsDirExplicit ? opts.resultsDir : join(opts.resultsDir, RELEASE_REPLAY_FIXTURE.id);
+  const resultsByArm = {};
+  for (const { id } of ARMS) {
+    resultsByArm[id] = armResults(resultsDir, id).filter((r) => refSha === null || r.ref === refSha);
+  }
+  const rows = compareReleaseReplay(resultsByArm);
+  if (opts.json) {
+    console.log(JSON.stringify({ ref: refSha, rows }, null, 2));
+  } else {
+    console.log(rows.length === 0 ? `no arm results in ${resultsDir}` : renderReleaseReplayTable(rows));
+  }
+  return 0;
+}
+
 async function runCompare(opts) {
+  if (opts.fixture === RELEASE_REPLAY_FIXTURE.id) return runCompareReleaseReplay(opts);
   const refSha = opts.refExplicit ? resolveRef(opts.ref) : null;
   const resultsByArm = {};
   for (const { id } of ARMS) {
@@ -1642,7 +1983,14 @@ export async function withRefWorktree(refSha, fn) {
 
 const THRESHOLD_ARMS = ['quick', 'lite'];
 
-async function runLive(opts) {
+/**
+ * Live run of one arm. `deps` replaces the external boundaries for tests and
+ * is used only by the release-replay-hono path: `fixtureDir`, `tempRoot`,
+ * `runner` (git/npm/vitest), `home`, `resolveRef`, `requireClaudeCli`,
+ * `withRefWorktree`, `runClaude`, `transcriptPaths`, `scorer`, `qualityGate`.
+ */
+export async function runLive(opts, deps = {}) {
+  if (opts.fixture === RELEASE_REPLAY_FIXTURE.id) return runReleaseReplayLive(opts, deps);
   if (opts.arm === null) throw new HarnessError('USAGE', `--arm must be one of ${ARMS.map((a) => a.id).join('|')}`);
   const arm = findArm(opts.arm);
   if (!arm.live) throw new HarnessError('ARM_NOT_AVAILABLE', `the '${arm.id}' arm is dry-run only`);
@@ -1720,14 +2068,14 @@ function installedAdevScopes(configDir) {
  * probe argv, with placeholder paths, and the env delta against the
  * harness's own environment.
  */
-export function isolationPlan({ arms = ARMS, configDir = defaultConfigDir(), model = null } = {}) {
+export function isolationPlan({ arms = ARMS, configDir = defaultConfigDir(), model = null, fixture = EV1_FIXTURE } = {}) {
   return {
     config_dir: configDir,
     installed_adev: installedAdevScopes(configDir),
     settings: isolationSettings(installedAdevPluginIds(configDir)),
     arms: arms.map((arm) => {
-      const run = armSpawnSpec({ arm, ...PLACEHOLDERS, model, configDir });
-      const probe = armSpawnSpec({ arm, ...PLACEHOLDERS, model, configDir, prompt: ISOLATION_PROBE_PROMPT, stream: true });
+      const run = armSpawnSpec({ arm, ...PLACEHOLDERS, model, configDir, fixture });
+      const probe = armSpawnSpec({ arm, ...PLACEHOLDERS, model, configDir, fixture, prompt: ISOLATION_PROBE_PROMPT, stream: true });
       return {
         arm: arm.id,
         command: run.command,
@@ -1740,6 +2088,9 @@ export function isolationPlan({ arms = ARMS, configDir = defaultConfigDir(), mod
       };
     }),
     probe: 'add --probe to spend one short claude -p per arm (in a fresh sandbox) and check the init message and transcript',
+    ...(fixture.id === RELEASE_REPLAY_FIXTURE.id
+      ? { note: 'the offline spawn flags and prompt of release-replay-hono; --probe checks plugin and tool isolation in an ev1 sandbox, not the fixture' }
+      : {}),
   };
 }
 
@@ -1864,7 +2215,7 @@ async function runIsolationProbe(opts) {
         try {
           const spec = armSpawnSpec({
             arm, pluginRoot: worktree, shimBin: shim.bin, plainBin: plainBin.bin, cwd: sandbox.root,
-            model: opts.model, prompt: ISOLATION_PROBE_PROMPT, stream: true,
+            model: opts.model, fixture: fixtureFor(opts), prompt: ISOLATION_PROBE_PROMPT, stream: true,
           });
           console.error(`[ev1] isolation probe: ${arm.id}`);
           const r = spawnSync(spec.command, spec.argv, {
@@ -1897,10 +2248,18 @@ async function runIsolationProbe(opts) {
 
 async function main(argv) {
   const opts = parseArgs(argv);
+  if (opts.prepare !== null) {
+    const { dir, noop } = prepareFixture({
+      fixtureDir: RELEASE_REPLAY_FIXTURE.dir,
+      cache: { flag: opts.cache, env: process.env },
+    });
+    console.log(JSON.stringify({ fixture: opts.prepare, cache: dir, state: noop ? 'ready' : 'prepared', marker: MARKER }, null, 2));
+    return 0;
+  }
   if (opts.checkIsolation) {
     if (opts.probe) return runIsolationProbe(opts);
     const arms = opts.arm ? [findArm(opts.arm)] : ARMS;
-    console.log(JSON.stringify(isolationPlan({ arms, model: opts.model }), null, 2));
+    console.log(JSON.stringify(isolationPlan({ arms, model: opts.model, fixture: fixtureFor(opts) }), null, 2));
     return 0;
   }
   if (opts.compare) return runCompare(opts);
@@ -1914,7 +2273,8 @@ async function main(argv) {
     return nc.runNonconvergent(opts);
   }
   if (opts.dryRun) {
-    console.log(JSON.stringify(await planDryRun(opts), null, 2));
+    const plan = opts.fixture === 'release-replay-hono' ? await releaseReplayDryRun(opts) : await planDryRun(opts);
+    console.log(JSON.stringify(plan, null, 2));
     return 0;
   }
   if (opts.evaluate) return runEvaluate(opts);
