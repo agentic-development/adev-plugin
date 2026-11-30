@@ -1,0 +1,237 @@
+{
+  "version": 1,
+  "_generated_by": "/adev:route — do not hand-edit; re-run instead.",
+  "entries": [
+    {
+      "task_id": "t1",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.8,
+        "blast_radius": 0.8,
+        "novelty": 0.8
+      },
+      "rationale": "17/20: resolver, isIssueId and echoValue move are fully specified with an existing echoValue to follow; floored to assisted-agent because the spec is risk_level high and every later task imports this module."
+    },
+    {
+      "task_id": "t10",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.8,
+        "novelty": 0.6
+      },
+      "rationale": "15/20: Legacy ID split/join across decode, board-read and github-adapter, with per-element predicate and alias-list writes."
+    },
+    {
+      "task_id": "t11",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.8,
+        "blast_radius": 0.6,
+        "novelty": 1
+      },
+      "rationale": "17/20: error-code swap on github lookups through the shared resolver plus test updates across five suites; floored to assisted-agent by the spec's risk_level high."
+    },
+    {
+      "task_id": "t12",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.6,
+        "novelty": 0.4
+      },
+      "rationale": "12/20: large rework of migration identity: already-migrated detection by alias membership, removal of original_id and title matching, adapter create inputs."
+    },
+    {
+      "task_id": "t13",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.8,
+        "novelty": 0.4
+      },
+      "rationale": "13/20: source-to-target link map, rebuilt from target aliases on resumed runs, replacing original_id-based dependency replay."
+    },
+    {
+      "task_id": "t14",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.8,
+        "novelty": 0.6
+      },
+      "rationale": "15/20: github migration alias-list payloads, per-element provenance across every source status, and fenced references into possibly public issue bodies."
+    },
+    {
+      "task_id": "t15",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.4,
+        "blast_radius": 0.6,
+        "novelty": 0.4
+      },
+      "rationale": "11/20: two-stage check pipeline on both migration paths; per-item failures collected while board-level checks stay stop-at-first, and the dry run now exits 1."
+    },
+    {
+      "task_id": "t16",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.8,
+        "novelty": 0.4
+      },
+      "rationale": "13/20: new reference parser, a read-only existence check, and skipped_existing / dependencies_unreplayed threaded through counts, write set and sentinel."
+    },
+    {
+      "task_id": "t17",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.8,
+        "novelty": 0.4
+      },
+      "rationale": "13/20: a new seedable conformance harness shared by json, github replay builders and a live-br eval runner; needs design across three backends."
+    },
+    {
+      "task_id": "t18",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.8,
+        "blast_radius": 0.8,
+        "novelty": 0.8
+      },
+      "rationale": "17/20: in-place spec and charter edits with exact clauses named; floored to assisted-agent by the spec's risk_level high and because it changes a reviewed spec."
+    },
+    {
+      "task_id": "t19",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.8,
+        "blast_radius": 0.8,
+        "novelty": 1
+      },
+      "rationale": "18/20: user and agent docs for the identity model and new error codes; floored to assisted-agent by the spec's risk_level high."
+    },
+    {
+      "task_id": "t2",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.4,
+        "novelty": 0.6
+      },
+      "rationale": "13/20: predicate swap is well specified but spans session-capture, retro and issues-next, and changes unknown --epic from exit 0 to NOT_FOUND, which needs the bugfix-loop caller check."
+    },
+    {
+      "task_id": "t20",
+      "selected_agent": "human-only",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.4,
+        "blast_radius": 0.2,
+        "novelty": 0.4
+      },
+      "rationale": "9/20: operator-run live migration into the adev-fixtures org with a fine-grained token and a bounded project delete; the plan forbids an agent from running it."
+    },
+    {
+      "task_id": "t3",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.6,
+        "novelty": 0.6
+      },
+      "rationale": "14/20: changes the shared Issue typedef and validateIssue used by every adapter, plus legacy_id and original_id marker alias reading on json records."
+    },
+    {
+      "task_id": "t4",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.8,
+        "novelty": 0.8
+      },
+      "rationale": "16/20: mechanical rewrite of json lookup sites through resolveIssueId within one adapter; floored to assisted-agent by the spec's risk_level high."
+    },
+    {
+      "task_id": "t5",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 0.6
+      },
+      "rationale": "16/20: beads resolver and BEH-13 alias promotion confined to beads-adapter.mjs; the bd- carve-out (decision 3) is subtle, and the spec's risk_level high floors it to assisted-agent."
+    },
+    {
+      "task_id": "t6",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.6,
+        "novelty": 0.4
+      },
+      "rationale": "12/20: large task that changes what id means on beads, epic detection and dependency edges consumed by ready, checkCloseGuard and eligibility; it rewrites existing adapter test expectations."
+    },
+    {
+      "task_id": "t7.1",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.8,
+        "blast_radius": 1,
+        "novelty": 0.8
+      },
+      "rationale": "17/20: argv guard follows assertSafeArgvToken and is security relevant (flag injection into br); floored to assisted-agent by the spec's risk_level high."
+    },
+    {
+      "task_id": "t7.2",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.6,
+        "novelty": 0.6
+      },
+      "rationale": "13/20: removes adev ID minting on beads create and parses the br id from create --json; touches five files including the live claim-parity eval."
+    },
+    {
+      "task_id": "t8",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.8,
+        "novelty": 0.6
+      },
+      "rationale": "15/20: native parent edges with an agent_context fallback and an injectable PARENT_LINK_CONFLICT warning channel; well specified by decision 9."
+    },
+    {
+      "task_id": "t9",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.8,
+        "novelty": 0.4
+      },
+      "rationale": "13/20: rewrites the legacy sidecar fold with partial-failure semantics (continue on INVALID_ALIAS, rename only on full success) that mutate live boards."
+    }
+  ]
+}
