@@ -4,7 +4,7 @@ mode: cross-cutting
 affects: [task-management, session-awareness, autonomous-bugfix-loop]
 kind: behavioral
 status: review-passed
-risk_level: high
+risk_level: medium
 revision: 3
 created: 2026-11-30
 updated: 2026-11-30

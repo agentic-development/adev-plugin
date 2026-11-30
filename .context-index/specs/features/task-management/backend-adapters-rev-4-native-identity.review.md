@@ -3,7 +3,7 @@ spec: .context-index/specs/features/task-management/backend-adapters-rev-4-nativ
 verdict: PASS_WITH_NOTES
 rigor-tier: full
 last-reviewed-revision: 2
-file-sha: 28b145787e080410c93c138a02b98b906863c262a3eaaa5a65ef51b5cff0c420
+file-sha: 7fe96ec970220c07d212bd1f7078a261c2c8d0a3fa6fcbaa7fda0aa55899e6fa
 reviewed: 2026-11-30
 ---
 
@@ -15,6 +15,7 @@ reviewed: 2026-11-30
 > **Verdict:** PASS_WITH_NOTES
 > **Rigor tier:** full (risk policy: `risk_level: high` → `review_mode: full`)
 > **Round:** re-review of revision 2 (prior round: revision 1, BLOCK). Diff scope: `diff-scoped` (changed anchors: title, `amendment-rationale`, `behavioral-delta`, `acceptance-criteria`). Reviewed together with `issue-identity.spec.md` and `backend-migration-rev-4-alias-identity.spec.md`, which land in lockstep.
+> **Post-review edit (2026-11-30, re-stamped, not re-reviewed):** the operator lowered `risk_level` from `high` to `medium` after this review, so tasks routed below the risk floor can run without a checkpoint and the spec falls under the `medium` implement defaults. The reviewers saw `high`; nothing else in the spec changed. The migration amendment stays `high`.
 > **Prior-round blockers:** resolved. Base Behavior 8 (`--external-ref adevId` on create) and Behavior 26 (sidecar replay onto `external_ref`) are now replaced, and identity Integration Point 1 lists both. No reviewer re-raised either.
 > **Dispatch note:** each prompt was assembled by `adev governance dispatch --tier full --module task-management` (98–295 KB, because packs are inlined; 4 module heuristics included) and was too large to pass inline, so it was written unchanged to a scratchpad file and the reviewer was told to read the whole file and follow it exactly. The termination reviewer was not triggered (score 0).
 > **Model note:** every reviewer was dispatched with its plan entry's alias (`sonnet`, `opus`) and reported the matching 5.5 id. No `MODEL_*` advisory was raised.

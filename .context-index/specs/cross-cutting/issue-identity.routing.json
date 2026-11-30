@@ -4,14 +4,14 @@
   "entries": [
     {
       "task_id": "t1",
-      "selected_agent": "assisted-agent",
+      "selected_agent": "auto-agent",
       "scores": {
         "spec_completeness": 1,
         "pattern_coverage": 0.8,
         "blast_radius": 0.8,
         "novelty": 0.8
       },
-      "rationale": "17/20: resolver, isIssueId and echoValue move are fully specified with an existing echoValue to follow; floored to assisted-agent because the spec is risk_level high and every later task imports this module."
+      "rationale": "17/20: resolver, isIssueId and echoValue move are fully specified with an existing echoValue to follow."
     },
     {
       "task_id": "t10",
@@ -26,14 +26,14 @@
     },
     {
       "task_id": "t11",
-      "selected_agent": "assisted-agent",
+      "selected_agent": "auto-agent",
       "scores": {
         "spec_completeness": 1,
         "pattern_coverage": 0.8,
         "blast_radius": 0.6,
         "novelty": 1
       },
-      "rationale": "17/20: error-code swap on github lookups through the shared resolver plus test updates across five suites; floored to assisted-agent by the spec's risk_level high."
+      "rationale": "17/20: error-code swap on github lookups through the shared resolver plus test updates across five suites."
     },
     {
       "task_id": "t12",
@@ -103,25 +103,25 @@
     },
     {
       "task_id": "t18",
-      "selected_agent": "assisted-agent",
+      "selected_agent": "auto-agent",
       "scores": {
         "spec_completeness": 1,
         "pattern_coverage": 0.8,
         "blast_radius": 0.8,
         "novelty": 0.8
       },
-      "rationale": "17/20: in-place spec and charter edits with exact clauses named; floored to assisted-agent by the spec's risk_level high and because it changes a reviewed spec."
+      "rationale": "17/20: in-place spec and charter edits with exact clauses named."
     },
     {
       "task_id": "t19",
-      "selected_agent": "assisted-agent",
+      "selected_agent": "auto-agent",
       "scores": {
         "spec_completeness": 1,
         "pattern_coverage": 0.8,
         "blast_radius": 0.8,
         "novelty": 1
       },
-      "rationale": "18/20: user and agent docs for the identity model and new error codes; floored to assisted-agent by the spec's risk_level high."
+      "rationale": "18/20: user and agent docs for the identity model and new error codes."
     },
     {
       "task_id": "t2",
@@ -158,25 +158,25 @@
     },
     {
       "task_id": "t4",
-      "selected_agent": "assisted-agent",
+      "selected_agent": "auto-agent",
       "scores": {
         "spec_completeness": 1,
         "pattern_coverage": 0.6,
         "blast_radius": 0.8,
         "novelty": 0.8
       },
-      "rationale": "16/20: mechanical rewrite of json lookup sites through resolveIssueId within one adapter; floored to assisted-agent by the spec's risk_level high."
+      "rationale": "16/20: mechanical rewrite of json lookup sites through resolveIssueId within one adapter."
     },
     {
       "task_id": "t5",
-      "selected_agent": "assisted-agent",
+      "selected_agent": "auto-agent",
       "scores": {
         "spec_completeness": 1,
         "pattern_coverage": 0.6,
         "blast_radius": 1,
         "novelty": 0.6
       },
-      "rationale": "16/20: beads resolver and BEH-13 alias promotion confined to beads-adapter.mjs; the bd- carve-out (decision 3) is subtle, and the spec's risk_level high floors it to assisted-agent."
+      "rationale": "16/20: beads resolver and BEH-13 alias promotion confined to beads-adapter.mjs; the bd- carve-out (decision 3) is subtle."
     },
     {
       "task_id": "t6",
@@ -191,14 +191,14 @@
     },
     {
       "task_id": "t7.1",
-      "selected_agent": "assisted-agent",
+      "selected_agent": "auto-agent",
       "scores": {
         "spec_completeness": 0.8,
         "pattern_coverage": 0.8,
         "blast_radius": 1,
         "novelty": 0.8
       },
-      "rationale": "17/20: argv guard follows assertSafeArgvToken and is security relevant (flag injection into br); floored to assisted-agent by the spec's risk_level high."
+      "rationale": "17/20: argv guard follows assertSafeArgvToken and is security relevant (flag injection into br)."
     },
     {
       "task_id": "t7.2",

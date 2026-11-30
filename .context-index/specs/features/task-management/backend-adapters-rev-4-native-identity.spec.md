@@ -2,7 +2,7 @@
 charter: task-management
 kind: behavioral
 status: review-passed
-risk_level: high
+risk_level: medium
 revision: 2
 charter-revision: 3
 amends: .context-index/specs/features/task-management/backend-adapters.spec.md

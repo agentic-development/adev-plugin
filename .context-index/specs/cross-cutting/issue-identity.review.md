@@ -3,7 +3,7 @@ spec: .context-index/specs/cross-cutting/issue-identity.spec.md
 verdict: PASS_WITH_NOTES
 rigor-tier: full
 last-reviewed-revision: 3
-file-sha: 99f583abe57d4bc80ad5913b98bd5174adc1b4eb66a151eb93d41206161f5bde
+file-sha: 9201f57203c5370164ef097cfeaf1fd46ff6421eeb0e276a8636c2c560f4bef7
 reviewed: 2026-11-30
 ---
 
@@ -15,6 +15,7 @@ reviewed: 2026-11-30
 > **Verdict:** PASS_WITH_NOTES
 > **Rigor tier:** full (risk policy: `risk_level: high` → `review_mode: full`)
 > **Round:** re-review of revision 3 (prior round: revision 2, BLOCK). Diff scope: `diff-scoped` (changed anchors: title, `problem-and-motivation`, `behavioral-contract`, `preconditions`, `behaviors`, `postconditions`, `module-impact-map`, `integration-points`, `actionable-task-map`, `acceptance-criteria`). The two lockstep amendments (`backend-adapters-rev-4-native-identity`, `backend-migration-rev-4-alias-identity`) passed at revision 2 and were not re-reviewed.
+> **Post-review edit (2026-11-30, re-stamped, not re-reviewed):** the operator lowered `risk_level` from `high` to `medium` after this review, so tasks routed below the risk floor can run without a checkpoint and the spec falls under the `medium` implement defaults. The reviewers saw `high`; nothing else in the spec changed. The migration amendment stays `high`.
 > **Prior-round blocker:** `referent-integrity:predicate-behaves-differently:a942622c` (RI-1) is resolved. BEH-11 and the Precondition now name `isIssueId` in `lib/issues/identity.mjs`, true when `parseId` returns a github result or `isLegacySourceId` passes; `isLegacySourceId` stays the alias predicate in BEH-8, BEH-12 and BEH-13. The Referent Integrity Reviewer checked every value in the new criterion against `lib/issues/id-utils.mjs:156-160,213-214,221-222`.
 > **Dispatch note:** each prompt was assembled by `adev governance dispatch --tier full --module task-management` (64–311 KB, because packs are inlined; 4 module heuristics included) and was too large to pass inline, so it was written unchanged to a scratchpad file and the reviewer was told to read the whole file and follow it exactly. The termination reviewer was triggered by keyword (score 1) and found no loop construct.
 > **Model note:** every reviewer was dispatched with its plan entry's alias (`sonnet`, `opus`, `haiku`) and reported the matching 5.5 id. No `MODEL_*` advisory was raised.
