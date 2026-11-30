@@ -3,9 +3,9 @@ partial_schema: spec@1
 mode: cross-cutting
 affects: [task-management, session-awareness, autonomous-bugfix-loop]
 kind: behavioral
-status: review-blocked
+status: review-passed
 risk_level: high
-revision: 2
+revision: 3
 created: 2026-11-30
 updated: 2026-11-30
 tracker-ref: "GitHub #452; PR #454"
@@ -36,10 +36,8 @@ The shared conformance suite (`tests/issues/conformance/contract-cases.mjs`) run
 ## Behavioral Contract
 
 ### Preconditions
-
 - An issue backend is configured (`tasks.backend`: `json`, `beads`, or `github`), or a migration names a source and target backend.
-- PR #454 has landed: `isLegacySourceId` in `lib/issues/id-utils.mjs` is the format-neutral ID predicate this spec builds on.
-
+- PR #454 has landed: it supplies `isLegacySourceId` in `lib/issues/id-utils.mjs`, the alias predicate this spec builds on (BEH-8, BEH-12, BEH-13). It rejects `gh-` and all-digit values on purpose, so it is not the any-backend ID predicate. That predicate is `isIssueId` in `lib/issues/identity.mjs` (BEH-11), which is new in this spec.
 ### Behaviors
 **Three identity concepts.** Every issue on every backend has exactly these, and they never substitute for one another:
 
@@ -63,19 +61,19 @@ The shared conformance suite (`tests/issues/conformance/contract-cases.mjs`) run
 
 - **BEH-7** — **When** the beads adapter decides whether an item is an epic **then** it uses br's `issue_type: epic`. An item whose `external_ref` starts with `epic-` and whose `issue_type` is not `epic` is still an epic (legacy boards), and only for that reason.
 
-- **BEH-8** — **When** an issue is migrated from any backend to any other **then** the target issue's ID is the target backend's own, and its aliases are the source issue's ID followed by the source issue's aliases, in that order, with duplicates removed. Every link copied into the target is rewritten to target IDs through the migration's source-to-target map. This is the only identity rule a migration applies; no migration reads a reference as an ID. **Alias validation:** every alias is checked with the ID predicate at write time, in every adapter and in migration, before it is written to json `aliases`, to `agent_context.adev.aliases`, or as a `Legacy ID` element. That covers every alias this behavior copies (the source ID included) and every alias BEH-13 promotes. The predicate is `isLegacySourceId` (`lib/issues/id-utils.mjs`): one token matching `^[A-Za-z0-9][A-Za-z0-9._-]*$`, not `gh-`-prefixed (in any case), not all digits. It rejects whitespace, control characters and a leading `-`, so an alias can neither split into several `Legacy ID` elements nor inject extra ones. A failing value refuses the whole item with `INVALID_ALIAS` naming the source ID; nothing is trimmed, escaped or dropped. In a migration this is a pre-write check, collected under BEH-10.
+- **BEH-8** — **When** an issue is migrated from any backend to any other **then** the target issue's ID is the target backend's own, and its aliases are the source issue's ID followed by the source issue's aliases, in that order, with duplicates removed. Every link copied into the target is rewritten to target IDs through the migration's source-to-target map. This is the only identity rule a migration applies; no migration reads a reference as an ID. **Alias validation:** every alias is checked with the ID predicate at write time, in every adapter and in migration, before it is written to json `aliases`, to `agent_context.adev.aliases`, or as a `Legacy ID` element. That covers every alias this behavior copies (the source ID included) and every alias BEH-13 promotes. The predicate is `isLegacySourceId` (`lib/issues/id-utils.mjs`): one token matching `^[A-Za-z0-9][A-Za-z0-9._-]*$`, not `gh-`-prefixed (in any case), not all digits. It rejects whitespace, control characters and a leading `-`, so an alias can neither split into several `Legacy ID` elements nor inject extra ones. `isLegacySourceId` is used here on purpose, not `isIssueId` (BEH-11): `gh-` and all-digit values are github references, and rejecting them as aliases is intended, since accepting one would let the same input name two different items. A failing value refuses the whole item with `INVALID_ALIAS` naming the source ID; nothing is trimmed, escaped or dropped. In a migration this is a pre-write check, collected under BEH-10.
 
 - **BEH-9** — **When** a migration source issue's `external_ref` names an issue that already exists in the migration's target repository (a GitHub URL, `owner/repo#n` or `repo#n` resolving to that repository) **then** the migration does not create it. It is skipped, the report lists it under `skipped_existing` with its source ID and the existing target ID, and the run continues. A reference to any other repository is copied into the new issue's body as a link.
 
 - **BEH-10** — **When** a migration's pre-write checks (dry run or real) find problems **then** they check every in-scope item and report all problems in one result, each naming its source ID and code. A run with any problem writes nothing.
 
-- **BEH-11** — **When** any adev component checks whether a string is an issue ID (session capture `issue:`/`epic:` in `lib/session-capture.mjs`, retro issue-id validation in `lib/retro/issue-id-validation.mjs`, migration source checks) **then** it uses the format-neutral predicate (`isLegacySourceId`), not `parseId`. `parseId` remains the parser for adev's tiered hierarchy and is used only where tier semantics are needed.
+- **BEH-11** — **When** any adev component checks whether a string is an issue ID on any backend (session capture `issue:`/`epic:` in `lib/session-capture.mjs`, retro issue-id validation in `lib/retro/issue-id-validation.mjs`, migration source checks) **then** it calls `isIssueId(value)`, exported from `lib/issues/identity.mjs`, and not `parseId` or `isLegacySourceId` directly. `isIssueId` is true when the value is a github ID in canonical form (`parseId` returns a github result: `gh-<n>` or `gh-<owner>.<repo>.<n>`) or when it passes `isLegacySourceId`, and false otherwise, so a value with whitespace or a control character is never an issue ID. It is the one predicate for "is this an issue ID on any backend?". `isLegacySourceId` alone does not answer that question, because it rejects every github ID on purpose (BEH-8). `parseId` remains the parser for adev's tiered hierarchy and is used only where tier semantics are needed.
 
-- **BEH-12** — **When** the GitHub `Legacy ID` field is read **then** it is split on single spaces into aliases. A single value written before this spec is a one-element list. Each element must satisfy the ID predicate; an element that fails it fails the read of that item with `GITHUB_INVALID_FIELD_VALUE`. When the field is written, its elements are joined with single spaces, each having passed the predicate at write time (BEH-8). The migration provenance checks (duplicate and foreign values) apply per element; the check that finds one element on two target items keeps `GITHUB_AMBIGUOUS_LEGACY_ID`, because it inspects target-board state and is not a lookup.
+- **BEH-12** — **When** the GitHub `Legacy ID` field is read **then** it is split on single spaces into aliases. A single value written before this spec is a one-element list. Each element must satisfy the ID predicate; an element that fails it fails the read of that item with `GITHUB_INVALID_FIELD_VALUE`. The predicate here is `isLegacySourceId` on purpose, not `isIssueId` (BEH-11): a `gh-` or all-digit element is a github reference, and rejecting it is intended. When the field is written, its elements are joined with single spaces, each having passed the predicate at write time (BEH-8). The migration provenance checks (duplicate and foreign values) apply per element; the check that finds one element on two target items keeps `GITHUB_AMBIGUOUS_LEGACY_ID`, because it inspects target-board state and is not a lookup.
 
 **Transition for existing boards.**
 
-- **BEH-13** — **When** the beads adapter reads an item whose whole `external_ref` has an adev ID's shape (`issue-…`, `epic-…`, `bd-…`), meaning it matches the anchored `LEGACY_RE` and passes the ID predicate, **then** that value is reported as the item's first alias, and the item's `external_ref` is reported empty. Nothing is rewritten on the board. Any other `external_ref` value, including one that only contains an adev ID, is a reference (BEH-4).
+- **BEH-13** — **When** the beads adapter reads an item whose whole `external_ref` has an adev ID's shape (`issue-…`, `epic-…`, `bd-…`), meaning it matches the anchored `LEGACY_RE` and passes the ID predicate, **then** that value is reported as the item's first alias, and the item's `external_ref` is reported empty. The predicate here is `isLegacySourceId` on purpose, not `isIssueId` (BEH-11): an alias never takes a github reference's `gh-` or all-digit form, and rejecting those is intended. Nothing is rewritten on the board. Any other `external_ref` value, including one that only contains an adev ID, is a reference (BEH-4).
 - **BEH-14** — **When** the json adapter reads a board written before this spec **then** each record's existing `id` is its ID and `aliases` is empty. Nothing changes for json users.
 ### Postconditions
 
@@ -109,17 +107,15 @@ The shared conformance suite (`tests/issues/conformance/contract-cases.mjs`) run
 - **Hook protocol compliance.** Unchanged: no hook reads issue IDs.
 
 ## Module Impact Map
-
 | Module | Impact | Changes Required |
 |---|---|---|
 | task-management (beads adapter) | High | ID from br id; aliases from `agent_context` plus legacy `external_ref` (BEH-13); stop writing `external_ref`; native parents (BEH-6); epic by type (BEH-7); dependency mapping by br id |
 | task-management (github adapter, migrate) | High | `Legacy ID` as alias list (BEH-12); generic alias rule (BEH-8); skip existing (BEH-9); collect all failures (BEH-10) |
 | task-management (json adapter) | Low | report `aliases: []` and `external_ref`; accept aliases on migration create |
 | task-management (shared) | Medium | new `lib/issues/identity.mjs` (resolver); conformance suite extended and run for beads |
-| session-awareness (session capture) | Low | `issue:`/`epic:` checked with the format-neutral predicate (BEH-11) |
-| retro (`lib/retro/issue-id-validation.mjs`) | Low | same predicate (BEH-11) |
+| session-awareness (session capture) | Low | `issue:`/`epic:` checked with `isIssueId` (BEH-11) |
+| retro (`lib/retro/issue-id-validation.mjs`) | Low | issue IDs checked with `isIssueId` (BEH-11) |
 | autonomous-bugfix-loop | Low | IDs it stores and prints are backend IDs; check eligibility prefix matching against native ids |
-
 ## Integration Points
 1. **`backend-adapters.spec.md` (validated, revision 3).** Behaviors 8, 11, 13b, 19, 20, 21, 25 and 26, plus the "stores adev ids in br external_ref" criterion, encode the beads mapping this spec replaces. They change through a lockstep amendment, `backend-adapters-rev-4-native-identity.spec.md`.
 2. **`backend-migration.spec.md` (validated, revision 2) and its pending revision-3 GitHub-target amendment.** The `legacy_id` idempotency source (BEH-4) and provenance checks (BEH-11) there apply per alias element. Changed through `backend-migration-rev-4-alias-identity.spec.md`.
@@ -128,23 +124,21 @@ The shared conformance suite (`tests/issues/conformance/contract-cases.mjs`) run
    - BEH-30: the re-run's matching against `legacy_id` reads each element of the list, not the whole value.
    - BEH-34: lookup ambiguity throws `AMBIGUOUS_ALIAS` (this spec's BEH-3) instead of `GITHUB_AMBIGUOUS_LEGACY_ID`. "No match → `get()` returns `null`, and every mutating method throws `NOT_FOUND`" is kept. The migration provenance check that finds one `Legacy ID` element on two target items keeps `GITHUB_AMBIGUOUS_LEGACY_ID`, because that is target-board state, not a lookup.
    - The decoder predicate `legacy_id(value)` in `lib/issues/github/decode.mjs` checks each space-separated element with the ID predicate instead of testing the whole value once.
-4. **PR #454.** Supplies `isLegacySourceId`; this spec's BEH-11 makes it the one ID predicate. #454 lands first with "Refs #452"; this spec's implementation closes #452.
+4. **PR #454.** Supplies `isLegacySourceId`, the alias predicate (BEH-8, BEH-12, BEH-13); this spec's BEH-11 adds `isIssueId`, the one any-backend ID predicate. #454 lands first with "Refs #452"; this spec's implementation closes #452.
 5. **Not affected:** `lib/tracker-sync-links.mjs` keys its own log by a field also named `external_ref`. That is a separate store with its own meaning.
 ## Actionable Task Map
-
 | Task | Description | Estimated Complexity |
 |---|---|---|
-| Shared resolver | `lib/issues/identity.mjs`: `resolveIssueId`, alias de-duplication, `AMBIGUOUS_ALIAS` | small |
+| Shared resolver | `lib/issues/identity.mjs`: `resolveIssueId`, `isIssueId` (BEH-11), alias de-duplication, `AMBIGUOUS_ALIAS` | small |
 | Beads identity | ID from br id, alias reading incl. BEH-13 transition, stop writing `external_ref`, dependency mapping by br id | medium |
 | Beads parents and epics | Native parent edges (BEH-6), epic by `issue_type` (BEH-7) | small |
 | GitHub alias list | `Legacy ID` split/join, per-element predicate and provenance checks | small |
 | Generic migration | BEH-8 alias rule for json→beads, beads→github, json→github; link rewrite through the map | medium |
 | Migration checks | BEH-9 skip-existing with report entry; BEH-10 collect all failures | medium |
-| ID predicate consumers | session capture and retro switch to `isLegacySourceId` | small |
+| ID predicate consumers | session capture and retro switch to `isIssueId` | small |
 | Conformance | identity cases added to `contract-cases.mjs`; a beads conformance runner | medium |
 | Amendments | `backend-adapters` rev 4, `backend-migration` rev 4; `github-board-backend` updated in place | small |
 | End-to-end check | migrate the `fxt` scratch board into a scratch project in `adev-fixtures` (fixture token), verify, delete the project | small |
-
 ## Acceptance Criteria
 - [ ] On json, beads and github, `get`/`list` report `id` as the backend's own key and report `aliases` and `external_ref` separately (BEH-1), asserted by shared conformance cases that run for all three.
 - [ ] The beads adapter's create mints nothing, writes no adev ID or alias into `external_ref`, and passes `--external-ref` only when a user's reference is supplied (BEH-2).
@@ -161,7 +155,8 @@ The shared conformance suite (`tests/issues/conformance/contract-cases.mjs`) run
 - [ ] An alias containing a space, a newline or another control character, starting with `-`, starting with `gh-`, or all digits, whether supplied as json `aliases`, `agent_context.adev.aliases` or a `Legacy ID` element, or carried by a migration, refuses the whole item with `INVALID_ALIAS` naming the source ID; nothing is written for that item and no value is trimmed or escaped. A migration dry run with several such items reports all of them (BEH-8, BEH-10).
 - [ ] A beads→github dry run on a board with the six `fxt` shapes (no reference, an adev ID, a target-repo URL, a `repo#n`, a path, a dotted child) completes, lists the target-repo item under `skipped_existing`, and plans every other item under its br id (BEH-9, BEH-10).
 - [ ] A dry run with several invalid items reports all of them and writes nothing (BEH-10).
-- [ ] Session capture and retro accept `fde-3n6g` and `adev-plugin-j7pq.3` as issue IDs (BEH-11).
+- [ ] Session capture and retro accept `fde-3n6g`, `adev-plugin-j7pq.3`, `gh-12` and `gh-owner.repo.3` as issue IDs, and reject a value containing whitespace or a control character (BEH-11).
+- [ ] `isIssueId` in `lib/issues/identity.mjs` returns true for `fde-3n6g`, `adev-plugin-j7pq.3`, `issue-x7k2m9`, `gh-12` and `gh-owner.repo.3`, and false for `12`, `fde-kit#108`, a URL, and a value containing a space, a newline or an ANSI escape; `isLegacySourceId` still rejects `gh-12` and `12` (BEH-8, BEH-11).
 - [ ] A `Legacy ID` of `fde-3n6g issue-qlht3q` resolves by either element; a pre-existing single value still resolves (BEH-12).
 - [ ] On an existing beads board, every `issue-N`, `issue-x7k2m9` and `epic-…` previously stored in `external_ref` resolves to its item, and no board record is rewritten by a read (BEH-13).
 - [ ] A beads `external_ref` that contains an adev ID but is not one as a whole (`issue-x7k2m9 see notes`) is reported as a reference, not an alias (BEH-13).
