@@ -269,3 +269,4 @@
 {"event":"validator_report","step":"validate","validator":"validate.check-14-gate-executability","severity":"warning","verdict":"PASS_WITH_NOTES","notes":"4 warnings: runner-unknown x3, integration-test not in CI","ts":"2026-11-27T22:09:00.749Z"}
 {"event":"validator_report","step":"validate","validator":"validate.check-9-transition-gates","severity":"warning","verdict":"FAIL","error":"implement-to-validate: gate test recorded-fail","ts":"2026-11-27T22:09:37.206Z"}
 {"event":"step_completed","step":"validate","verdict":"FAIL","ts":"2026-11-27T22:09:37.318Z"}
+{"event":"debug_intervention","kind":"debug","note":"#452: Legacy ID was validated with adev's parseId grammar, refusing custom-prefix beads IDs; now an opaque isLegacySourceId predicate shared by decode, migrate and _resolve.","ts":"2026-11-29T20:22:22.221Z"}
