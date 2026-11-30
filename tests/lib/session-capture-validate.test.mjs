@@ -3,7 +3,7 @@ import assert from "node:assert";
 import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { emitDiagnostic, formatDiagnostic, validateCwd, validateSessionId, validateTranscriptPath } from "../../lib/session-capture.mjs";
+import { emitDiagnostic, formatDiagnostic, isValidIssueId, validateCwd, validateSessionId, validateTranscriptPath } from "../../lib/session-capture.mjs";
 
 /**
  * Tests for the three validators in `lib/session-capture.mjs`:
@@ -334,3 +334,19 @@ test("validateTranscriptPath still rejects a transcript outside every candidate 
     }
   });
 }
+
+// ────────────────────────────────────────────────────────────────────────────
+// isValidIssueId — BEH-11: any backend's issue ID, via isIssueId
+// ────────────────────────────────────────────────────────────────────────────
+
+test("isValidIssueId accepts native backend IDs for `issue:` and `epic:` (BEH-11)", async () => {
+  for (const id of ["fde-3n6g", "adev-plugin-j7pq.3", "gh-12", "gh-owner.repo.3", "issue-x7k2m9"]) {
+    assert.equal(await isValidIssueId(id), true, id);
+  }
+});
+
+test("isValidIssueId rejects values with whitespace, control characters or reference shapes", async () => {
+  for (const bad of ["fde 3n6g", "fde-3n6g\n", "fde-\u00073n6g", "fde-kit#108", "12", 7, null]) {
+    assert.equal(await isValidIssueId(bad), false, JSON.stringify(bad));
+  }
+});
