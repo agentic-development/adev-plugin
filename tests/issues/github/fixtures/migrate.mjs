@@ -273,6 +273,13 @@ export const BEADS_LIST = JSON.stringify({
   issues: [{ id: "bd-1", external_ref: "issue-7k3f9a", title: TITLES.t, status: "open", priority: 2, issue_type: "task", description: "", dependency_count: 0 }],
 });
 
+/** A beads board initialised with `br init --prefix fde`: native IDs, no `external_ref`, dotted children. */
+export const BEADS_CUSTOM_PREFIX_LIST = JSON.stringify({
+  issues: ["fde-pj4r", "fde-pj4r.20", "fde-assessment-v2-plj9.1"].map((id, n) => (
+    { id, title: `adev-fixture: custom prefix ${n + 1}`, status: "open", priority: 2, issue_type: "task", description: "", dependency_count: 0 }
+  )),
+});
+
 const git = (args, cwd) => execFileSync("git", ["-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8", stdio: "pipe" }).trim();
 
 /**
@@ -308,6 +315,7 @@ export const migrateFx = Object.freeze({
 
   beadsFresh: [...target([], [onBoard.t()]), ...create(CREATES.t)],
   beadsAllPresent: [...target([onBoard.t()])],
+  beadsDryRunPublic: withPreflight(target([]), PUBLIC_REPO),
 
   fresh: FRESH,
 

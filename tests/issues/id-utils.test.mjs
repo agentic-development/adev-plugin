@@ -13,6 +13,7 @@ import {
   nextChildId,
   getTierConfig,
   DEFAULT_TIER_PREFIXES,
+  isLegacySourceId,
 } from "../../lib/issues/id-utils.mjs";
 
 // ---------------------------------------------------------------------------
@@ -233,6 +234,26 @@ describe("parseId — invalid input", () => {
 // ---------------------------------------------------------------------------
 // nextChildId
 // ---------------------------------------------------------------------------
+
+describe("isLegacySourceId", () => {
+  it("accepts every adev ID shape and native beads IDs with any prefix", () => {
+    for (const id of ["issue-42", "epic-2jsdsx", "bd-abc1", "e1", "e1.f2.t3", "fde-pj4r", "fde-pj4r.20", "fde-assessment-v2-plj9.1", "proj-a-b-c.1.2", "My_Proj-1"]) {
+      assert.equal(isLegacySourceId(id), true, id);
+    }
+  });
+
+  it("refuses anything a GitHub reference could be read as", () => {
+    for (const id of ["gh-12", "gh-owner.repo.3", "GH-12", "gh-", "12", "#12", "acme/board#12", "https://github.com/acme/board/issues/12"]) {
+      assert.equal(isLegacySourceId(id), false, id);
+    }
+  });
+
+  it("refuses empty, non-string, whitespace and control-character values", () => {
+    for (const id of ["", " ", " fde-pj4r", "fde-pj4r ", "fde pj4r", "fde-pj4r\nfde-x", "fde-\u0000x", "fde-\u2028x", "-fde", ".fde", "nonsense!", null, undefined, 42]) {
+      assert.equal(isLegacySourceId(id), false, JSON.stringify(id));
+    }
+  });
+});
 
 describe("nextChildId", () => {
   it("returns prefix1 when no existing children", () => {

@@ -15,7 +15,7 @@ import { replayExec } from "./replay-transport.mjs";
 import { writes } from "./fixtures/writes.mjs";
 import {
   migrateFx, seedJsonBoard, seedBeadsBoard, rateLimited, rateLimitedCreate, projectTitled, resetIso,
-  CLOCK_BASE, BEADS_LIST, PROJECT, ENV_TOKEN,
+  CLOCK_BASE, BEADS_LIST, BEADS_CUSTOM_PREFIX_LIST, PROJECT, ENV_TOKEN,
 } from "./fixtures/migrate.mjs";
 
 const STATE = ".context-index/tasks/.migrate-state.json";
@@ -45,7 +45,7 @@ before(() => {
   );
   chmodSync(join(bin, "gh"), 0o755);
   chmodSync(join(bin, "br"), 0o755);
-  guard = { dir, ghLog, brLog, path: process.env.PATH, gh: process.env.GH_TOKEN, github: process.env.GITHUB_TOKEN };
+  guard = { dir, ghLog, brLog, brList, path: process.env.PATH, gh: process.env.GH_TOKEN, github: process.env.GITHUB_TOKEN };
   process.env.PATH = `${bin}${delimiter}${process.env.PATH ?? ""}`;
   delete process.env.GH_TOKEN;
   delete process.env.GITHUB_TOKEN;
@@ -179,6 +179,23 @@ async function withBeadsBoard(fn) {
 // ---------------------------------------------------------------------------
 // Dry run (GitHub spec BEH-31; amendment BEH-7)
 // ---------------------------------------------------------------------------
+
+test("--dry-run (beads source, custom prefix): every native ID, dotted children included, is a would-create ID", async () => {
+  writeFileSync(guard.brList, BEADS_CUSTOM_PREFIX_LIST);
+  try {
+    await withBeadsBoard(async (dir, manifest) => {
+      const r = await migrate(dir, manifest, ["--to", "github", "--dry-run"], migrateFx.beadsDryRunPublic);
+      assert.equal(r.code, 0, r.stderr.join("\n"));
+      assert.deepEqual(mutations(r.exec), []);
+      const report = JSON.parse(r.stdout);
+      assert.equal(report.source, "beads");
+      assert.deepEqual(report.would_create, { issues: 3, epics: 0 });
+      assert.deepEqual(report.github.would_create_ids, ["fde-pj4r", "fde-pj4r.20", "fde-assessment-v2-plj9.1"]);
+    });
+  } finally {
+    writeFileSync(guard.brList, BEADS_LIST);
+  }
+});
 
 test("--dry-run: no mutation, no local write, no commit, no prompt; the report adds the github object", async () => {
   await withJsonRepo(async (dir, manifest) => {
