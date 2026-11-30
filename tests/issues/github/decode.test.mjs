@@ -211,7 +211,8 @@ test("predicates refuse every listed bad value (thorough)", () => {
     ["pr", "https://github.com/acme/board/issues/1"], ["pr", "https://github.com/acme/board/pull/1?x=1"],
     ["spec_ref", "a/../b.md"], ["spec_ref", ".."], ["spec_ref", "a\u0000.md"], ["spec_ref", "a\nb.md"],
     ["planRef", "../p.md"], ["planRef", "/p.md"], ["planRef", "p/..\u0007.md"],
-    ["legacy_id", "nonsense!"], ["legacy_id", "gh-acme.board.3"],
+    ["legacy_id", "nonsense!"], ["legacy_id", "gh-acme.board.3"], ["legacy_id", "gh-12"], ["legacy_id", "GH-12"], ["legacy_id", "12"],
+    ["legacy_id", "#12"], ["legacy_id", "acme/board#12"], ["legacy_id", "fde-pj4r\nfde-x"], ["legacy_id", "fde-pj4r\u0007"], ["legacy_id", " fde-pj4r"],
     ["milestone", "v1\nv2"], ["milestone", "m".repeat(256)],
     ["priority", "P5"], ["priority", "High"], ["priority", -1],
     ["type", "9lives"], ["type", "a".repeat(41)], ["type", "-bug"],
@@ -230,6 +231,7 @@ test("predicates accept valid values unchanged, at their boundaries", () => {
     ["spec_ref", "a/b.c/d.md"], ["planRef", ".context-index/specs/x.plan.md"],
     ["claimed_at", "2026-11-26T10:00:00.000Z"], ["claimed_at", "2026-11-26T10:00:00+02:00"],
     ["legacy_id", "issue-42"], ["legacy_id", "e1.f2.t3"],
+    ["legacy_id", "fde-pj4r"], ["legacy_id", "fde-pj4r.20"], ["legacy_id", "fde-assessment-v2-plj9.1"], ["legacy_id", "proj-a-b-c.1.2"],
     ["milestone", "m".repeat(255)], ["milestone", "v1.0 — launch"],
   ];
   for (const [field, good] of accept) {
