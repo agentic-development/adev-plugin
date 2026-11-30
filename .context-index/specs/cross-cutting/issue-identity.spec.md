@@ -1,0 +1,164 @@
+---
+partial_schema: spec@1
+mode: cross-cutting
+affects: [task-management, session-awareness, autonomous-bugfix-loop]
+kind: behavioral
+status: review-pending
+risk_level: high
+revision: 1
+created: 2026-11-30
+updated: 2026-11-30
+tracker-ref: "GitHub #452; PR #454"
+---
+
+# Live Spec: Issue Identity Across Backends
+
+<!-- Cross-cutting: defines what an issue's ID is on every issue backend (json, beads,
+     github, and any future adapter), how former IDs stay resolvable, and how a
+     migration carries identity. Backend-specific mechanics stay in each backend's
+     own spec; this spec owns the rules they must all agree on. -->
+
+## Problem and Motivation
+
+adev gives every issue its own ID (`issue-x7k2m9`, `epic-2jsdsx`; `issue-N` on older boards) so that skills address issues the same way on every backend. That works on the json backend, which has no ID of its own. On backends that do have one, adev keeps two IDs per issue, and stores its own in a field the backend gives to users.
+
+On beads, adev stores its ID in br's `external_ref` column (`backend-adapters.spec.md` Behaviors 19-21) and reads any non-empty `external_ref` as the issue's ID. Teams also use `external_ref` for its intended purpose. On the 288-item `fde` board (GitHub #452, PR #454 test report) it holds GitHub URLs, `fde-kit#108`, and a file path, and adev reports those values as issue IDs. A reproduction on a scratch beads board (prefix `fxt`, seven items) through PR #454's code confirmed four defects:
+
+1. **Migration aborts.** `adev issues migrate --from beads --to github` copies the reported ID into `legacy_id`, rejects the URL, and stops the whole run (`GITHUB_INVALID_FIELD_VALUE`) at the first bad item.
+2. **Issues migrate under the wrong ID.** Items whose `external_ref` holds an adev ID migrate as `issue-qlht3q` rather than their native `fde-3n6g`. The team's `.context-index` cites native IDs 61 times and adev-minted IDs 0 times, so most old references would not resolve.
+3. **The misreading is not confined to migration.** A dependency on a URL-referenced item is reported as the URL. `adev issues list`, `show` and `ready` show URLs as IDs.
+4. **Parent links are lost.** A child created with `br --parent` reports `parent_id: null`, because the adapter reads parents only from adev's own `agent_context` field. Dotted children (`fde-pj4r.20`) migrate as top-level items.
+
+Separately, ID format checks outside the adapters accept only adev's own shapes: session capture (`lib/session-capture.mjs`) and retro (`lib/retro/issue-id-validation.mjs`) use `parseId`, which rejects a native beads ID such as `fde-3n6g` or `adev-plugin-j7pq.3`.
+
+The shared conformance suite (`tests/issues/conformance/contract-cases.mjs`) runs against the json and github adapters only. Beads has never been held to it, which is how these defects shipped.
+
+## Behavioral Contract
+
+### Preconditions
+
+- An issue backend is configured (`tasks.backend`: `json`, `beads`, or `github`), or a migration names a source and target backend.
+- PR #454 has landed: `isLegacySourceId` in `lib/issues/id-utils.mjs` is the format-neutral ID predicate this spec builds on.
+
+### Behaviors
+
+**Three identity concepts.** Every issue on every backend has exactly these, and they never substitute for one another:
+
+| Concept | Meaning | json | beads | github |
+|---|---|---|---|---|
+| **ID** | The backend's own key for the issue; what adev displays and stores in links | minted by adev (`mintFlatId`), because the file has no key of its own | the br id (`fde-3n6g`, `fde-pj4r.20`) | `gh-<n>` (or the cross-repo form) |
+| **Aliases** | Every ID the issue was known by before: an adev ID adev minted earlier, or its ID on a board it was migrated from | `aliases: []` on the record | `agent_context.adev.aliases` (adev's own namespace) | the `Legacy ID` project field, as a space-separated list |
+| **Reference** | A user's free-form link or note | `external_ref` on the record, passed through | br `external_ref` | the issue body |
+
+- **BEH-1** — **When** an adapter reports an issue or epic **then** its `id` is that backend's ID as defined in the table, and it reports `aliases` (possibly empty) and `external_ref` (possibly empty) as separate fields. No adapter derives `id` from a reference.
+
+- **BEH-2** — **When** an issue is created **then** an adapter mints an ID only if its backend has no key of its own. Today that is json alone. The beads adapter does not mint and does not write `external_ref`; the github adapter does not mint. An explicitly supplied ID on a migration create is recorded as an alias (BEH-8), not as the target's ID.
+
+- **BEH-3** — **When** any command resolves an ID the user or a stored link supplied **then** it uses one shared resolver (`resolveIssueId(input, items)` in `lib/issues/identity.mjs`): an exact match on `id` wins; otherwise an exact match on any alias; otherwise `NOT_FOUND` naming the input. An alias held by more than one issue fails `AMBIGUOUS_ALIAS` naming the matching IDs. No adapter keeps its own lookup rules for this; each supplies the scan.
+
+- **BEH-4** — **When** an issue's `external_ref` is read **then** it is never consulted by the resolver and never becomes an `id`, an alias, or a link target. It is carried through reads, updates and migrations unchanged.
+
+- **BEH-5** — **When** a stored link (`parent_id`, `epicId`, a dependency) names an alias **then** the adapter reports the link by the target's ID, resolved per BEH-3. A link whose target is not on the board is reported as stored, unresolved, as today.
+
+- **BEH-6** — **When** the beads adapter reads parents **then** a native br parent-child edge is the parent, whether or not adev wrote `agent_context.adev.parent_id`. When both exist and disagree, the native edge wins and the adapter emits the warning `PARENT_LINK_CONFLICT` naming the child.
+
+- **BEH-7** — **When** the beads adapter decides whether an item is an epic **then** it uses br's `issue_type: epic`. An item whose `external_ref` starts with `epic-` and whose `issue_type` is not `epic` is still an epic (legacy boards), and only for that reason.
+
+- **BEH-8** — **When** an issue is migrated from any backend to any other **then** the target issue's ID is the target backend's own, and its aliases are the source issue's ID followed by the source issue's aliases, in that order, with duplicates removed. Every link copied into the target is rewritten to target IDs through the migration's source-to-target map. This is the only identity rule a migration applies; no migration reads a reference as an ID.
+
+- **BEH-9** — **When** a migration source issue's `external_ref` names an issue that already exists in the migration's target repository (a GitHub URL, `owner/repo#n` or `repo#n` resolving to that repository) **then** the migration does not create it. It is skipped, the report lists it under `skipped_existing` with its source ID and the existing target ID, and the run continues. A reference to any other repository is copied into the new issue's body as a link.
+
+- **BEH-10** — **When** a migration's pre-write checks (dry run or real) find problems **then** they check every in-scope item and report all problems in one result, each naming its source ID and code. A run with any problem writes nothing.
+
+- **BEH-11** — **When** any adev component checks whether a string is an issue ID (session capture `issue:`/`epic:`, retro issue-id validation, migration source checks, the bugfix loop) **then** it uses the format-neutral predicate (`isLegacySourceId`), not `parseId`. `parseId` remains the parser for adev's tiered hierarchy and is used only where tier semantics are needed.
+
+- **BEH-12** — **When** the GitHub `Legacy ID` field is read **then** it is split on single spaces into aliases. A single value written before this spec is a one-element list. Each element must satisfy the ID predicate; the migration provenance checks (duplicate and foreign values) apply per element.
+
+**Transition for existing boards.**
+
+- **BEH-13** — **When** the beads adapter reads an item whose `external_ref` has an adev ID's shape (`issue-…`, `epic-…`, `bd-…`, matched by `LEGACY_RE`) **then** that value is reported as the item's first alias, and the item's `external_ref` is reported empty. Nothing is rewritten on the board. Any other `external_ref` value is a reference (BEH-4).
+- **BEH-14** — **When** the json adapter reads a board written before this spec **then** each record's existing `id` is its ID and `aliases` is empty. Nothing changes for json users.
+
+### Postconditions
+
+- On every backend, an issue's `id` is the backend's own key, and every former ID it has had resolves to it.
+- No code path reads a user's reference field as an ID.
+- After any migration, every source ID and every alias it carried resolves on the target.
+- The shared conformance suite runs against json, beads and github, and includes the identity cases in the Acceptance Criteria.
+
+### Error Cases
+
+| Condition | Expected Behavior | Error Code |
+|---|---|---|
+| Input matches no ID and no alias | Fail, naming the input | `NOT_FOUND` |
+| An alias is held by more than one issue | Fail, naming the matching IDs | `AMBIGUOUS_ALIAS` |
+| A beads item's native parent edge disagrees with `agent_context` | Use the native edge; warn | `PARENT_LINK_CONFLICT` (warning) |
+| A migration item references an issue already in the target repository | Skip it, list it in the report, continue | `skipped_existing` (report entry, not an error) |
+| A migration item fails any pre-write check | Collect every failure; write nothing; exit 1 | each item's own code |
+| A `Legacy ID` element fails the ID predicate | Fail the read of that item, naming the element | `GITHUB_INVALID_FIELD_VALUE` |
+
+### What changes for users
+
+- **beads users:** adev shows br ids where it showed adev IDs (`fde-3n6g` instead of `issue-qlht3q`). Every adev ID they used before still resolves. `external_ref` is theirs again.
+- **json users:** nothing visible.
+- **github users:** `Legacy ID` may hold more than one ID after a chained migration.
+
+## System Constitution Reference
+
+- **Minimize external dependencies.** The shared resolver and predicate are Node built-ins only, in `lib/issues/`.
+- **Skills are primarily markdown.** Skills keep naming issues by whatever `adev issues` prints. The identity rules live in the adapters and `lib/issues/identity.mjs`, not in skill prose.
+- **Hook protocol compliance.** Unchanged: no hook reads issue IDs.
+
+## Module Impact Map
+
+| Module | Impact | Changes Required |
+|---|---|---|
+| task-management (beads adapter) | High | ID from br id; aliases from `agent_context` plus legacy `external_ref` (BEH-13); stop writing `external_ref`; native parents (BEH-6); epic by type (BEH-7); dependency mapping by br id |
+| task-management (github adapter, migrate) | High | `Legacy ID` as alias list (BEH-12); generic alias rule (BEH-8); skip existing (BEH-9); collect all failures (BEH-10) |
+| task-management (json adapter) | Low | report `aliases: []` and `external_ref`; accept aliases on migration create |
+| task-management (shared) | Medium | new `lib/issues/identity.mjs` (resolver); conformance suite extended and run for beads |
+| session-awareness (session capture) | Low | `issue:`/`epic:` checked with the format-neutral predicate (BEH-11) |
+| retro (`lib/retro/issue-id-validation.mjs`) | Low | same predicate (BEH-11) |
+| autonomous-bugfix-loop | Low | IDs it stores and prints are backend IDs; check eligibility prefix matching against native ids |
+
+## Integration Points
+
+1. **`backend-adapters.spec.md` (validated, revision 3).** Behaviors 11, 13b, 19, 20, 21 and 25, and the "stores adev ids in br external_ref" criterion, encode the beads mapping this spec replaces. They change through a lockstep amendment, `backend-adapters-rev-4-native-identity.spec.md`.
+2. **`backend-migration.spec.md` (validated, revision 2) and its pending revision-3 GitHub-target amendment.** The `legacy_id` idempotency source (BEH-4) and provenance checks (BEH-11) there apply per alias element. Changed through `backend-migration-rev-4-alias-identity.spec.md`.
+3. **`github-board-backend.spec.md` (implemented).** The `Legacy ID` field definition and the decode predicate gain the list form. Updated in place as part of implementation.
+4. **PR #454.** Supplies `isLegacySourceId`; this spec's BEH-11 makes it the one ID predicate. #454 lands first with "Refs #452"; this spec's implementation closes #452.
+5. **Not affected:** `lib/tracker-sync-links.mjs` keys its own log by a field also named `external_ref`. That is a separate store with its own meaning.
+
+## Actionable Task Map
+
+| Task | Description | Estimated Complexity |
+|---|---|---|
+| Shared resolver | `lib/issues/identity.mjs`: `resolveIssueId`, alias de-duplication, `AMBIGUOUS_ALIAS` | small |
+| Beads identity | ID from br id, alias reading incl. BEH-13 transition, stop writing `external_ref`, dependency mapping by br id | medium |
+| Beads parents and epics | Native parent edges (BEH-6), epic by `issue_type` (BEH-7) | small |
+| GitHub alias list | `Legacy ID` split/join, per-element predicate and provenance checks | small |
+| Generic migration | BEH-8 alias rule for json→beads, beads→github, json→github; link rewrite through the map | medium |
+| Migration checks | BEH-9 skip-existing with report entry; BEH-10 collect all failures | medium |
+| ID predicate consumers | session capture and retro switch to `isLegacySourceId` | small |
+| Conformance | identity cases added to `contract-cases.mjs`; a beads conformance runner | medium |
+| Amendments | `backend-adapters` rev 4, `backend-migration` rev 4; `github-board-backend` updated in place | small |
+| End-to-end check | migrate the `fxt` scratch board into a scratch project in `adev-fixtures` (fixture token), verify, delete the project | small |
+
+## Acceptance Criteria
+
+- [ ] On json, beads and github, `get`/`list` report `id` as the backend's own key and report `aliases` and `external_ref` separately (BEH-1), asserted by shared conformance cases that run for all three.
+- [ ] The beads adapter's create writes no `external_ref` and mints nothing (BEH-2).
+- [ ] `resolveIssueId` resolves by ID, then by alias, fails `NOT_FOUND` and `AMBIGUOUS_ALIAS` as specified, and is the only lookup the adapters use (BEH-3).
+- [ ] A beads item whose `external_ref` is a GitHub URL, a `repo#n` reference or a path keeps its br id as `id`, keeps the value as `external_ref`, and is never matched by the resolver (BEH-4).
+- [ ] A dependency or parent stored as an alias is reported by the target's ID (BEH-5).
+- [ ] A child created with `br --parent` reports its parent; a conflicting `agent_context` parent produces `PARENT_LINK_CONFLICT` (BEH-6).
+- [ ] An epic created with `br create -t epic` and no `external_ref` is listed as an epic (BEH-7).
+- [ ] Migrating json→beads, beads→github and json→github each produce target IDs of the target's own form, with the source ID and its aliases as the target's aliases, and links rewritten (BEH-8).
+- [ ] A beads→github dry run on a board with the six `fxt` shapes (no reference, an adev ID, a target-repo URL, a `repo#n`, a path, a dotted child) completes, lists the target-repo item under `skipped_existing`, and plans every other item under its br id (BEH-9, BEH-10).
+- [ ] A dry run with several invalid items reports all of them and writes nothing (BEH-10).
+- [ ] Session capture and retro accept `fde-3n6g` and `adev-plugin-j7pq.3` as issue IDs (BEH-11).
+- [ ] A `Legacy ID` of `fde-3n6g issue-qlht3q` resolves by either element; a pre-existing single value still resolves (BEH-12).
+- [ ] On an existing beads board, every `issue-N`, `issue-x7k2m9` and `epic-…` previously stored in `external_ref` resolves to its item, and no board record is rewritten by a read (BEH-13).
+- [ ] An existing json board reads with unchanged IDs and empty aliases (BEH-14).
+- [ ] The `fxt` scratch board migrates end to end into a scratch project in `adev-fixtures`; every source ID and alias resolves there; the project is deleted afterwards.
+- [ ] All quality gates pass (`npm test`).

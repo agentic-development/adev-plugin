@@ -1,0 +1,2 @@
+{"event":"lifecycle_step","step":"specify","status":"started","ts":"2026-11-30T14:32:12.035Z"}
+{"event":"step_completed","step":"specify","verdict":"PASS","ts":"2026-11-30T14:32:12.039Z"}
