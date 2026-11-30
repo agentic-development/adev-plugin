@@ -97,6 +97,14 @@ reviewers:
     severity_cap: blocker
     prompt: plugin:review-specs/termination-reviewer-prompt.md
     source: domain:software
+  - id: quick-synthesized-reviewer
+    name: Quick Synthesized Reviewer
+    dispatch: never
+    profile: reviewer-capable
+    context_pack: base
+    severity_cap: blocker
+    prompt: plugin:review-specs/quick-synthesized-reviewer-prompt.md
+    source: domain:software
 
 # Context packs — additional files loaded for all reviewers
 # context_packs:

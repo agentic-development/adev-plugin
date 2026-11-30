@@ -155,3 +155,7 @@ viz/dist/
 .doctor/
 # claude plugin eval run output
 evals/results/
+
+# >>> adev:session-capture-gitignore >>>
+.context-index/sessions/
+# <<< adev:session-capture-gitignore <<<

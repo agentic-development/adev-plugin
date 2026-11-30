@@ -298,7 +298,7 @@ integrations:
   session_capture:
     provider: native
     capture: post-commit
-    gitignored: false
+    gitignored: true
 hygiene:
   staleness_threshold_days: 30
   source_roots:
@@ -485,3 +485,4 @@ build:
   # recurs, but do so deliberately, in this one block, not by re-adding a
   # second `build:` section.
   max_review_retries: 2
+implementation_mode: agent-default
