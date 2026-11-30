@@ -119,8 +119,10 @@ default, recorded as `model`). Its result has:
 - Tokens, dispatches, quality gates, test counts, D1-D4 and the edge probes
   are measured as for every arm.
 
-The plain arm is informational. It needs no baseline, and `--evaluate`'s
-thresholds never read it.
+The plain arm is informational on `ev1`: it needs no baseline, and
+`--evaluate`'s thresholds never read it. The plain arm
+gates the `lite` ceiling on `release-replay-hono`; see
+`fixture-release-replay-hono/README.md`.
 
 ## Plugin isolation
 

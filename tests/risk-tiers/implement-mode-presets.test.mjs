@@ -86,14 +86,14 @@ describe("preset implement_mode values", () => {
     }
   });
 
-  it("this repository matches the standard template", () => {
+  it("this repository opts into lite for medium and low only", () => {
     const repo = loadRigorPolicies(PLUGIN_ROOT);
     assert.deepEqual(Object.keys(repo).sort(), [...RISK_LEVELS].sort());
-    assert.deepEqual(implementModes(repo), implementModes(presetPolicies("standard")));
-    assert.deepEqual(implementModes(repo), { high: "quick", medium: "quick", low: "quick" });
-    for (const entry of Object.values(repo)) {
+    assert.deepEqual(implementModes(repo), { high: "quick", medium: "lite", low: "lite" });
+    for (const [level, entry] of Object.entries(repo)) {
       for (const [field, value] of Object.entries(entry)) {
-        assert.notEqual(value, "lite", `repo ${field}`);
+        if (field === "implement_mode" && level !== "high") continue;
+        assert.notEqual(value, "lite", `repo ${level}.${field}`);
       }
     }
   });

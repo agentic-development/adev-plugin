@@ -1,0 +1,3 @@
+sensitive_paths:
+  - src/middleware/jwt/**
+  - src/middleware/jwk/**
