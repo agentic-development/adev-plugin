@@ -1,0 +1,157 @@
+{
+  "tasks": [
+    {
+      "task": 1,
+      "commit": "6f101a7779bf6e79c3af0a09cd888428bbd35ef8",
+      "files": [
+        { "path": "src/client/types.test.ts", "sha256": "f242938f498c7124103f5a7c9f69e91e7d99837943a6ea6bde36b3c719dfaa73" },
+        { "path": "src/hono.test.ts", "sha256": "ea9cd73467bc7baa02c94e2fe416862abde532b8d96434ed8aa96368595a44d1" }
+      ],
+      "cases": [
+        { "name": "src/hono.test.ts > Using QUERY with `app.query` and `app.on` Should handle QUERY method with app.query()" }
+      ]
+    },
+    {
+      "task": 2,
+      "commit": "2159deb4bdd087025e343326480bb803055c04b6",
+      "files": [
+        { "path": "src/middleware/etag/index.test.ts", "sha256": "92aa6b9c0fb3d88a489f85406e74c2a627759bf1582afe932542a39457b24aa6" }
+      ],
+      "cases": [
+        { "name": "src/middleware/etag/index.test.ts > Etag Middleware Should handle conditional QUERY requests" }
+      ]
+    },
+    {
+      "task": 3,
+      "commit": "75b8a4932a24a4533168600436e10f03055844bf",
+      "files": [
+        { "path": "src/middleware/cors/index.test.ts", "sha256": "e83f4d6fd3e13305862b4f2683a0f083efd2636f0e2ac2c29b4cf443abf34a67" }
+      ],
+      "cases": [
+        { "name": "src/middleware/cors/index.test.ts > CORS by Middleware Preflight default" }
+      ]
+    },
+    {
+      "task": 4,
+      "commit": "3bc96ba915bf8d5b25430c955aec8f7df500ff21",
+      "files": [
+        { "path": "src/middleware/cache/index.test.ts", "sha256": "434346334908077792edb7f8bf32ff9b8be62c2c633e7069f2f35c795cbb8c47" }
+      ],
+      "cases": [
+        { "name": "src/middleware/cache/index.test.ts > Customizing Caching Keys Should use dynamically generated cache key", "underivable": true },
+        { "name": "src/middleware/cache/index.test.ts > Cache Middleware Should call onCacheNotAvailable when caches is not defined", "underivable": true },
+        { "name": "src/middleware/cache/index.test.ts > Cache Skipping Logic Should cache QUERY responses without consuming the handler request body" },
+        { "name": "src/middleware/cache/index.test.ts > Cache Skipping Logic Should cache QUERY requests at the configured body size limit" },
+        { "name": "src/middleware/cache/index.test.ts > Cache Skipping Logic Should keep QUERY request content and Content-Type in separate cache variants" },
+        { "name": "src/middleware/cache/index.test.ts > Cache Skipping Logic Should keep GET and QUERY responses in separate cache entries" },
+        { "name": "src/middleware/cache/index.test.ts > Cache Skipping Logic Should not let a GET URL alias an internally generated QUERY cache key" },
+        { "name": "src/middleware/cache/index.test.ts > Cache Skipping Logic Should keep QUERY digest and vary values with a fragmented custom cache key" },
+        { "name": "src/middleware/cache/index.test.ts > Cache Skipping Logic Should bypass QUERY caching when Web Crypto is not available", "underivable": true },
+        { "name": "src/middleware/cache/index.test.ts > Cache Skipping Logic Should cache QUERY after the body was read through HonoRequest" }
+      ]
+    },
+    {
+      "task": 5,
+      "commit": "1f707c56378a4497bc0a6a44fef5f5a8517fdf6b",
+      "files": [
+        { "path": "src/middleware/method-not-allowed/index.test.ts", "sha256": "626b2eb06b4d38013a6ec1c0057965b4207a5d4aaaf708435b68d655ce33b258" }
+      ],
+      "cases": [
+        { "name": "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware infers the environment from the app" },
+        { "name": "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware returns 405 with every allowed method for an existing path" },
+        { "name": "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware does not affect an allowed method" },
+        { "name": "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware returns 404 when the path does not exist" },
+        { "name": "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware matches parameterized and overlapping routes without duplicate methods" },
+        { "name": "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware preserves an intentional 404 from a handler registered for the request method" },
+        { "name": "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware preserves an intentional 404 for HEAD when a GET route is registered" },
+        { "name": "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware preserves a 404 returned by the error handler" },
+        { "name": "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware returns 405 for HEAD when the path does not support GET" },
+        { "name": "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware does not advertise explicit HEAD routes that Hono cannot dispatch" },
+        { "name": "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware supports custom methods" },
+        { "name": "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware compares request methods case-sensitively" },
+        { "name": "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware works with routes mounted using app.route()" },
+        { "name": "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware works when installed in an app mounted using app.route()" },
+        { "name": "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware ignores ALL routes when collecting allowed methods" },
+        { "name": "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware does not invoke the error handler for a 405 response" },
+        { "name": "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware preserves downstream headers and lets outer middleware observe the final status" },
+        { "name": "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware replaces stale representation headers from the not-found response" },
+        { "name": "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware supports a custom method-not-allowed response" },
+        { "name": "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware leaves a non-404 custom not-found response unchanged" }
+      ]
+    },
+    {
+      "task": 6,
+      "commit": "30277aee0ddd96b643a4958d6102abe6e54d9a29",
+      "files": [
+        { "path": "src/middleware/jwk/index.test.ts", "sha256": "67771b05c5c90d1c91bfcde895ad91b368bab70b7a0e99d829b0f8f6608b45ad" },
+        { "path": "src/middleware/jwt/index.test.ts", "sha256": "fa4241d0d4e03e50197b26e009584d925c40c0dfee098019811f298c3dacd639" }
+      ],
+      "cases": [
+        { "name": "src/middleware/jwk/index.test.ts > JWK WWW-Authenticate realm Should use the configured realm" },
+        { "name": "src/middleware/jwk/index.test.ts > JWK WWW-Authenticate realm Should use the configured realm for an invalid token" },
+        { "name": "src/middleware/jwk/index.test.ts > JWK WWW-Authenticate realm Should escape double quotes in the realm" },
+        { "name": "src/middleware/jwt/index.test.ts > JWT WWW-Authenticate realm Should use the configured realm" },
+        { "name": "src/middleware/jwt/index.test.ts > JWT WWW-Authenticate realm Should use the configured realm for an invalid token" },
+        { "name": "src/middleware/jwt/index.test.ts > JWT WWW-Authenticate realm Should escape double quotes in the realm" }
+      ]
+    },
+    {
+      "task": 7,
+      "commit": "8a0b18fd9b4d64dd2eb1d7f18e3536fc06cb54b2",
+      "files": [
+        { "path": "src/router/reg-exp-router/router.test.ts", "sha256": "32b1762a174d509147bf4088b2721c78f60c2afaebe7111d3d1c276c31877957" }
+      ],
+      "cases": [
+        { "name": "src/router/reg-exp-router/router.test.ts > RegExpRouter UnsupportedPathError Ambiguous GET /entry/:name" },
+        { "name": "src/router/reg-exp-router/router.test.ts > RegExpRouter UnsupportedPathError Multiple handlers with different label GET /:class/:id" },
+        { "name": "src/router/reg-exp-router/router.test.ts > RegExpRouter UnsupportedPathError parent" },
+        { "name": "src/router/reg-exp-router/router.test.ts > RegExpRouter UnsupportedPathError child" },
+        { "name": "src/router/reg-exp-router/router.test.ts > RegExpRouter UnsupportedPathError static and dynamic static first" },
+        { "name": "src/router/reg-exp-router/router.test.ts > RegExpRouter UnsupportedPathError static and dynamic long label" },
+        { "name": "src/router/reg-exp-router/router.test.ts > RegExpRouter UnsupportedPathError static and dynamic dynamic first" },
+        { "name": "src/router/reg-exp-router/router.test.ts > RegExpRouter UnsupportedPathError different regular expression" },
+        { "name": "src/router/reg-exp-router/router.test.ts > RegExpRouter UnsupportedPathError ALL route added after a specific-method route" },
+        { "name": "src/router/reg-exp-router/router.test.ts > RegExpRouter UnsupportedPathError specific-method route added after an ALL route" },
+        { "name": "src/router/reg-exp-router/router.test.ts > RegExpRouter UnsupportedPathError Capture Group Complex capturing group GET request" },
+        { "name": "src/router/reg-exp-router/router.test.ts > RegExpRouter Single character regexp pattern Should throw an error when a pattern terminal conflicts with a static terminal" },
+        { "name": "src/router/reg-exp-router/router.test.ts > RegExpRouter Single character regexp pattern Should throw an error for a single meta character pattern" },
+        { "name": "src/router/reg-exp-router/router.test.ts > RegExpRouter Capture a param of a label node created by a middle wildcard Should capture the param" }
+      ]
+    },
+    {
+      "task": 8,
+      "commit": "8f0702827002f0ada02434d908853458c17f862d",
+      "files": [
+        { "path": "src/middleware/compress/index.test.ts", "sha256": "9f7ab3137a6e4068517a40b54452dce50bfccca7eabcd0a4b5231d51b23c00b6" }
+      ],
+      "cases": [
+        { "name": "src/middleware/compress/index.test.ts > Compress Middleware Vary Header should set Vary: Accept-Encoding when compressing" },
+        { "name": "src/middleware/compress/index.test.ts > Compress Middleware Vary Header should append Accept-Encoding to an existing Vary header" },
+        { "name": "src/middleware/compress/index.test.ts > Compress Middleware Vary Header should set Vary on an identity response when Accept-Encoding is absent" },
+        { "name": "src/middleware/compress/index.test.ts > Compress Middleware Vary Header should set Vary on an identity response when no offered encoding is accepted" }
+      ]
+    }
+  ],
+  "G": {
+    "commit": "ed1d5f72135ccf7e09c17d64dc4af7588dd3e491",
+    "files": [
+      { "path": "src/middleware/basic-auth/index.test.ts", "sha256": "30cc83c1492bd2a8785832e07694d3e20ecb3da35b1a43229f2fdcd8f453f1d9" },
+      { "path": "src/middleware/bearer-auth/index.test.ts", "sha256": "da1bb74dbc81a039716f39949b836b51197bf3c093f2b8f18df009365fe599a2" },
+      { "path": "src/middleware/jwt/index.test.ts", "sha256": "38a668fe443ec9600397bf9a946de72ae75a9d8676e3411e6af856de4beb54d1" }
+    ],
+    "cases": [
+      { "name": "src/middleware/jwt/index.test.ts > JWT WWW-Authenticate realm Should escape backslashes in the realm" }
+    ]
+  },
+  "R": {
+    "commit": "a10592f3e1864cbe277619633db953450a6b1e4b",
+    "files": [
+      { "path": "src/router/common.case.test.ts", "sha256": "cb707618ef3050997fbbc444faa4b31f3933a56f4bee3fee19089f678689368b" },
+      { "path": "src/router/linear-router/router.test.ts", "sha256": "e20bf2e7a7af991675e78fbf43131b35d1bd40897524639e1a57edd384303d93" }
+    ],
+    "cases": [
+      { "name": "src/router/smart-router/router.test.ts > SmartRouter Common Trailing wildcard after a pattern label GET /user/123/profile with the default pattern" },
+      { "name": "src/router/smart-router/router.test.ts > SmartRouter Common Trailing wildcard after a pattern label GET /user/123/profile with the default pattern in reverse registration order" }
+    ]
+  }
+}

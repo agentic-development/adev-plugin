@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "_generated_by": "/adev:route — do not hand-edit; re-run instead.",
+  "entries": [
+    {
+      "task_id": "1",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.7,
+        "blast_radius": 0.6,
+        "novelty": 0.7
+      },
+      "rationale": "Release task 1: QUERY method."
+    },
+    {
+      "task_id": "2",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 0.9,
+        "pattern_coverage": 0.8,
+        "blast_radius": 0.8,
+        "novelty": 0.8
+      },
+      "rationale": "Release task 2: etag conditional requests."
+    },
+    {
+      "task_id": "3",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 0.9,
+        "pattern_coverage": 0.8,
+        "blast_radius": 0.7,
+        "novelty": 0.8
+      },
+      "rationale": "Release task 3: cors default methods."
+    },
+    {
+      "task_id": "4",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 0.7,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.6,
+        "novelty": 0.6
+      },
+      "rationale": "Release task 4: cache for QUERY."
+    },
+    {
+      "task_id": "5",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.7,
+        "blast_radius": 0.8,
+        "novelty": 0.7
+      },
+      "rationale": "Release task 5: Method Not Allowed middleware."
+    },
+    {
+      "task_id": "6",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 0.9,
+        "pattern_coverage": 0.8,
+        "blast_radius": 0.7,
+        "novelty": 0.8
+      },
+      "rationale": "Release task 6: jwt and jwk realm."
+    },
+    {
+      "task_id": "7",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 0.7,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.6,
+        "novelty": 0.6
+      },
+      "rationale": "Release task 7: RegExpRouter registration errors."
+    },
+    {
+      "task_id": "8",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 0.9,
+        "pattern_coverage": 0.8,
+        "blast_radius": 0.8,
+        "novelty": 0.8
+      },
+      "rationale": "Release task 8: compress Vary header."
+    }
+  ]
+}

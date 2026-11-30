@@ -10,8 +10,16 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const CLI = resolve(__dirname, "..", "..", "cli", "index.mjs");
 const ENV = { ...process.env, NODE_OPTIONS: "" };
 
+// Runs in a fresh project with no risk-policies.yaml, so the result never
+// depends on this repository's own implement_mode (a policy `lite` would make
+// `batches` require --run-base).
 function run(...args) {
-  return spawnSync("node", [CLI, "implement", "batches", ...args], { encoding: "utf8", env: ENV });
+  const cwd = makeTempProject();
+  try {
+    return spawnSync("node", [CLI, "implement", "batches", ...args], { encoding: "utf8", env: ENV, cwd });
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
 }
 
 // Variant that lets the caller pick the process cwd — needed for the

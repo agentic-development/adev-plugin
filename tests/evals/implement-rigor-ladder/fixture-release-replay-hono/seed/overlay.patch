@@ -1,0 +1,25 @@
+diff --git a/package.json b/package.json
+index 5fc54ce..033cc4d 100644
+--- a/package.json
++++ b/package.json
+@@ -11,7 +11,7 @@
+     "!dist/**/*.tsbuildinfo"
+   ],
+   "scripts": {
+-    "test": "tsc -p tsconfig.spec.json && vitest --run",
++    "test": "vitest --run --project main --coverage.enabled=false",
+     "test:watch": "vitest --watch",
+     "test:deno": "deno test --allow-read --allow-env --allow-write --allow-net -c runtime-tests/deno/deno.json runtime-tests/deno && deno test --no-lock -c runtime-tests/deno-jsx/deno.precompile.json runtime-tests/deno-jsx && deno test --no-lock -c runtime-tests/deno-jsx/deno.react-jsx.json runtime-tests/deno-jsx",
+     "test:bun": "bun test --jsx-import-source ../../src/jsx runtime-tests/bun/*",
+diff --git a/vitest.config.ts b/vitest.config.ts
+index 6259416..3de2fea 100644
+--- a/vitest.config.ts
++++ b/vitest.config.ts
+@@ -23,7 +23,6 @@ export default defineConfig({
+       ],
+     },
+     projects: [
+-      './runtime-tests/*/vitest.config.ts',
+       {
+         oxc: {
+           jsx: {

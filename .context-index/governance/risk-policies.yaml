@@ -43,7 +43,7 @@ policies:
     require_hitl_approval: false
     review_mode: full
     validate_mode: full
-    implement_mode: quick
+    implement_mode: lite
     test_depth: standard
     additional_gates: []
   low:
@@ -51,6 +51,6 @@ policies:
     require_hitl_approval: false
     review_mode: quick
     validate_mode: quick
-    implement_mode: quick
+    implement_mode: lite
     test_depth: minimal
     additional_gates: []
