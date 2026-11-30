@@ -298,7 +298,7 @@ integrations:
   session_capture:
     provider: native
     capture: post-commit
-    gitignored: false
+    gitignored: true
 hygiene:
   staleness_threshold_days: 30
   source_roots:
