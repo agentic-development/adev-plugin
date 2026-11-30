@@ -179,3 +179,40 @@ test("a bare or `Task <n>` id resolves the same region as t<n>", async () => {
     await cleanupTempDir(dir);
   }
 });
+
+const LOCATOR_PLAN = `
+## Task Structure
+
+### Task 2: Locator suffixes [specialist: none]
+**Strategy:** unit (source: detected, confidence: high)
+**Files:**
+- Modify: \`lib/session-capture.mjs:318-338\` (range)
+- Modify: \`lib/retro/issue-id-validation.mjs:14, 40\` (line list)
+- Modify: \`lib/extensions/install.mjs:37,73-98,178-183\` (list without spaces)
+- Modify: \`skills/work/SKILL.md:~103-107\` (approximate range)
+- Modify: \`cli/index.mjs::VERB_REGISTRY\` (symbol)
+- Test: \`tests/lib/install.test.mjs::manifest-parses\` (named test)
+- Modify: lib/bare.mjs:12, 40 (bare token with a line list)
+- Modify: shared helper (\`lib/cli/heuristics.mjs:323\`, reused)
+`;
+
+test("every line or symbol locator is stripped, so a declared path equals the file the task touches", async () => {
+  const dir = await createTempDir();
+  try {
+    await writeFixture(dir, "plan.md", LOCATOR_PLAN);
+    const { targetPaths, available } = await readTaskFiles(`${dir}/plan.md`, "t2");
+    assert.deepEqual(targetPaths, [
+      "lib/session-capture.mjs",
+      "lib/retro/issue-id-validation.mjs",
+      "lib/extensions/install.mjs",
+      "skills/work/SKILL.md",
+      "cli/index.mjs",
+      "tests/lib/install.test.mjs",
+      "lib/bare.mjs",
+      "lib/cli/heuristics.mjs",
+    ]);
+    assert.ok(available);
+  } finally {
+    await cleanupTempDir(dir);
+  }
+});
