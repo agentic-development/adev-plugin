@@ -136,3 +136,4 @@
 {"event":"validator_report","step":"validate","validator":"validate.check-11-visual-verification","severity":"warning","verdict":"PASS","notes":"No UI files in implementation diff - not applicable","ts":"2026-08-13T01:46:34.551Z"}
 {"event":"validator_report","step":"validate","validator":"validate.check-1.6-code-drift","severity":"warning","verdict":"PASS_WITH_NOTES","notes":"drift_detected flag set; charter.md modified after manifest stamped","ts":"2026-08-13T01:46:34.589Z"}
 {"event":"step_completed","step":"validate","verdict":"PASS_WITH_NOTES","ts":"2026-08-13T01:47:22.617Z"}
+{"event":"debug_intervention","kind":"debug","note":"readTaskFiles kept line-list and ::symbol locators on declared paths, so the lite tripwire flagged in-scope files; strip every locator and stop bare tokens at backticks (#459)","ts":"2026-11-30T23:49:27.083Z"}

@@ -290,7 +290,9 @@ sensitive-path floor ever reached the agent writing the tests.
      `Test:` sub-bullets, plus unlabelled sub-bullets) and the inline form
      (`- **Files:** \`path\``, paths on the label line itself);
    - applies **one predicate to every candidate token, backticked or bare** — backticks only
-     delimit a token, they are never themselves sufficient: a token is a path iff it contains
+     delimit a token, they are never themselves sufficient (a bare token also ends at a
+     backtick, so punctuation written flush against a backticked path, as in
+     ``(`lib/a.mjs:12`,``, never fuses with it): a token is a path iff it contains
      `/` **or** its final segment matches `\.[A-Za-z0-9_-]+$` (a dot-extension; the rule covers
      leading-dot files such as `.gitignore` and `.env.production`). Everything else — prose,
      parentheticals like `(no source changes)`, backticked identifiers and flags such as
@@ -299,8 +301,11 @@ sensitive-path floor ever reached the agent writing the tests.
    - treats sub-bullet labels as advisory, not gating: shipped plans use labels beyond the
      three named (`Delete:`, `Regenerate:`), and the token predicate — not the label — decides
      what enters `targetPaths`;
-   - strips a trailing line range (`existing.ts:123-145`) before matching — the floor matches
-     paths, not spans;
+   - strips any trailing locator before matching — a line (`existing.ts:12`), a range
+     (`existing.ts:123-145`), a list of either (`existing.ts:14, 40`, `existing.ts:37,73-98`),
+     an approximate line (`existing.ts:~103-107`), or a symbol or test name
+     (`existing.ts::appendEvent`). The floor and the `lite` tripwire's scope check match paths,
+     not spans, so a locator left attached makes a declared file look undeclared;
    - includes `Test:` sub-bullet paths and the `**Tests:**` field's paths: a test file under a
      sensitive path is itself sensitive;
    - normalises to repo-relative POSIX before matching.
@@ -729,7 +734,7 @@ string-matching its content.
 | Risk-policy extension | `test_depth` in `risk-policies.yaml` + init template; extend `loadRigorPolicies()` read-only | small |
 | Granularity resolution | `resolveGranularity()` + plan-time wiring | small |
 | Depth resolution | `resolveTestDepth()`: chain, monotonic escalation pass, floor legs with `floor_legs` and `floor_inputs` recording | medium |
-| Plan-task file reader | `readTaskFiles()` per Behavior 8: pinned `t<N>`→task-region mapping, both shipped shapes, one token predicate, line-range stripping, `**Tests:**` field, POSIX normalisation, degrade-on-zero. No such reader exists in `lib/` today | medium |
+| Plan-task file reader | `readTaskFiles()` per Behavior 8: pinned `t<N>`→task-region mapping, both shipped shapes, one token predicate, locator stripping, `**Tests:**` field, POSIX normalisation, degrade-on-zero. No such reader exists in `lib/` today | medium |
 | Event canon | `test_depth_assigned` in `CANONICAL_EVENTS` **and** `event-schemas.mjs` (payload incl. `floor_inputs` and `floor_legs`), projection, unknown-event handling. Canon additions carry a `[BOUNDARY: human-approved]` marker and review confirmation, per the `spec_amended` precedent (`lib/lifecycle-events.mjs:61-63`) | medium |
 | `adev test-policy` verb | `resolve` / `assert-assigned` / `show` / `set` / `explain`; guarded atomic writes; validated `--task-id`; two floor facets in `explain` | medium |
 | Implement integration | Call `resolve` per task, pass depth into the write-test subagent, call `assert-assigned` (presence only) before accepting a suite | medium |
@@ -765,7 +770,7 @@ string-matching its content.
 - [ ] Context-family headings (`Task N Context`, `Task N-N Context`, `Tasks 10-14 Context`) never open or close a task region; a same-task sub-heading (`Task N — Tests`) stays inside it
 - [ ] A task-body heading whose **title** contains the word (`### Task 1: Context-pack library`, `### Task 2: Prototype Context Reception`) still opens its region, and that region contains its `**Files:**` block
 - [ ] A suffixed heading (`### Task 9b:`) neither opens nor closes a region; a `--task-id` targeting it resolves to no region and degrades visibly
-- [ ] `readTaskFiles()` parses both shipped `**Files:**` shapes — block form with labelled and unlabelled sub-bullets, and inline label form — plus the `**Tests:**` field, unwrapping backticks, tolerating surrounding prose, stripping `Modify:` line ranges, and normalising to repo-relative POSIX
+- [ ] `readTaskFiles()` parses both shipped `**Files:**` shapes — block form with labelled and unlabelled sub-bullets, and inline label form — plus the `**Tests:**` field, unwrapping backticks, tolerating surrounding prose, stripping every trailing locator (line, range, list, `~` approximation, `::symbol`), and normalising to repo-relative POSIX
 - [ ] One predicate governs backticked and bare tokens alike — a token is a path iff it contains `/` or its final segment matches `\.[A-Za-z0-9_-]+$` — so `.gitignore` and `.env.production` are accepted while `--dry-run`, `_acquireLock`, and `(no source changes)` yield nothing
 - [ ] A task whose parse yields zero paths resolves with the sensitive-path leg skipped, records `floor_inputs: "unavailable"`, and remains implementable; the `risk_level` and boundary legs still evaluate
 - [ ] A task whose parse yields paths records `floor_inputs: "available"` (defined as at least one parsed path, not necessarily all paths the task touches)
