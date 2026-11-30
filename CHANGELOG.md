@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.28.2-next.2](https://github.com/agentic-development/adev-plugin/compare/adev-cli-v0.28.2-next.1...adev-cli-v0.28.2-next.2) (2026-11-30)
+
+
+### Features
+
+* **model-routing:** record each dispatch's model and audit off-tier runs ([3bcb8a8](https://github.com/agentic-development/adev-plugin/commit/3bcb8a801f6ff0e03123f5af9c06300c708712ab))
+
+
+### Bug Fixes
+
+* **model-routing:** pass harness aliases and stop flagging every Claude Code dispatch ([00b0486](https://github.com/agentic-development/adev-plugin/commit/00b0486f97b05ba1a5593ab0286afb8e235e56ac))
+* **model-routing:** pass the tier model on every subagent dispatch ([1d26dee](https://github.com/agentic-development/adev-plugin/commit/1d26dee1fea931cc12f75d2f2de8c4f16c02fc4b))
+* **model-routing:** pass, record and audit the tier model on every subagent dispatch ([ffa6aba](https://github.com/agentic-development/adev-plugin/commit/ffa6aba98d4a368c96e70e5f6b2990a57097fb57))
+* **task-management:** accept custom-prefix beads IDs as Legacy ID ([bdd1ef5](https://github.com/agentic-development/adev-plugin/commit/bdd1ef569e9b4a47b7d28d06a45d050ecf441b81))
+* **task-management:** accept custom-prefix beads IDs as Legacy ID ([c3e62ab](https://github.com/agentic-development/adev-plugin/commit/c3e62ab6ecc0d58bed016853807a5b835c424bbd)), closes [#452](https://github.com/agentic-development/adev-plugin/issues/452)
+
 ## [0.28.2-next.1](https://github.com/agentic-development/adev-plugin/compare/adev-cli-v0.28.2-next...adev-cli-v0.28.2-next.1) (2026-11-28)
 
 
