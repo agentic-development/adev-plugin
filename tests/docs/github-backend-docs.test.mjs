@@ -460,3 +460,16 @@ test("docs/README.md routes maintainers to the fixture-recording section", () =>
   const maintainers = section(read("docs/README.md"), /^## Maintainers/);
   assert.match(maintainers, /\(troubleshooting\.md#test-fixtures\)/);
 });
+
+test("the GitHub spec's lookup clauses name AMBIGUOUS_ALIAS and keep GITHUB_AMBIGUOUS_LEGACY_ID for provenance (identity BEH-3, BEH-12)", () => {
+  const spec = read(GITHUB_SPEC);
+  const clause = (id) => spec.split("\n").find((line) => line.startsWith(`- **${id}**`)) ?? "";
+  const beh34 = clause("BEH-34");
+  assert.match(beh34, /`AMBIGUOUS_ALIAS`/, "BEH-34: a lookup that matches two items throws AMBIGUOUS_ALIAS");
+  assert.match(beh34, /`GITHUB_AMBIGUOUS_LEGACY_ID`/, "BEH-34 says provenance keeps GITHUB_AMBIGUOUS_LEGACY_ID");
+  assert.match(clause("BEH-29"), /alias list/i, "BEH-29: Legacy ID is the alias list");
+  assert.match(clause("BEH-30"), /every element/i, "BEH-30: a re-run reads each element");
+  assert.match(clause("BEH-39"), /each element/i, "BEH-39: each element satisfies isLegacySourceId()");
+  assert.match(spec, /two matches throw `AMBIGUOUS_ALIAS`/, "the old-ID acceptance criterion names AMBIGUOUS_ALIAS");
+  assert.match(spec, /^revision: 7$/m);
+});
