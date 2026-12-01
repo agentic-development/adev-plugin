@@ -134,3 +134,70 @@ test("walkTree resolves a former ID root, then prefix-matches br ids", async () 
   assert.deepEqual((await a.walkTree("epic-old1")).map((i) => i.id), ["fxt-p.1", "fxt-p.2"]);
   assert.deepEqual((await a.walkTree("fxt-p")).map((i) => i.id), ["fxt-p.1", "fxt-p.2"]);
 });
+
+// ─── Task 7.1: argv guard; aliases and references on update (identity BD-2; adapters BD-1, BD-2) ───
+
+const argAfter = (args, flag) => args[args.indexOf(flag) + 1];
+const writes = (a) => a._runBrCalls.filter((x) => x[0] !== "list" && x[0] !== "show");
+
+test("an id that fails isIssueId never reaches br argv (identity BD-2, adapters BD-1)", async () => {
+  // Held by agent-a, so release proceeds to br instead of returning its no-op.
+  const a = stubbedAdapter([{ id: "--force", assignee: "agent-a" }, { id: "fxt-1", dependency_count: 0 }]);
+  await assert.rejects(a.close("--force", "r"), { code: "INVALID_ISSUE_ID" });
+  await assert.rejects(a.addDependency("fxt-1", "--force"), { code: "INVALID_ISSUE_ID" });
+  await assert.rejects(a.update("--force", { title: "x" }), { code: "INVALID_ISSUE_ID" });
+  await assert.rejects(a.claim("--force", "agent-a"), { code: "INVALID_ISSUE_ID" });
+  await assert.rejects(a.release("--force", "agent-a"), { code: "INVALID_ISSUE_ID" });
+  assert.equal(writes(a).length, 0, "nothing was sent to br");
+});
+
+test("INVALID_ISSUE_ID names the value escaped, never raw", async () => {
+  const a = stubbedAdapter([{ id: "\u001b[31m-x" }]);
+  await assert.rejects(a.close("\u001b[31m-x", "r"), (e) => e.code === "INVALID_ISSUE_ID" && !/\u001b/.test(e.message) && e.message.includes("\\u001b"));
+});
+
+test("a --parent target that fails the guard is refused before br create runs", async () => {
+  const a = stubbedAdapter([{ id: "--force" }]);
+  await assert.rejects(a.create({ title: "child", parent_id: "--force" }), { code: "INVALID_ISSUE_ID" });
+  assert.equal(a._runBrCalls.filter((x) => x[0] === "create").length, 0);
+});
+
+test("show skips an item whose id is not an issue ID instead of failing the read", async () => {
+  const a = stubbedAdapter(
+    [{ id: "--force", dependency_count: 1 }, { id: "fxt-ok", dependency_count: 1 }],
+    { show: [{ id: "fxt-ok", dependencies: [{ id: "fxt-x", dependency_type: "blocks" }] }] },
+  );
+  assert.deepEqual((await a.list()).find((i) => i.id === "fxt-ok").dependencies, ["fxt-x"]);
+  const show = a._runBrCalls.find((x) => x[0] === "show");
+  assert.deepEqual(show.slice(1, -1), ["fxt-ok"], "only the valid id is requested");
+});
+
+test("update writes aliases into agent_context and a reference as one --external-ref= element", async () => {
+  const a = stubbedAdapter([{ id: "fxt-1" }]);
+  await a.update("fxt-1", { aliases: ["issue-7", "issue-7"], external_ref: "-owner/repo#12" });
+  const upd = a._runBrCalls.find((x) => x[0] === "update");
+  assert.ok(upd.includes("--external-ref=-owner/repo#12"));
+  assert.equal(upd.includes("--force"), false);
+  assert.deepEqual(JSON.parse(argAfter(upd, "--agent-context")).adev.aliases, ["issue-7"]);
+});
+
+test("update clears a reference with an empty value and refuses a non-string one", async () => {
+  const a = stubbedAdapter([{ id: "fxt-1" }]);
+  await a.update("fxt-1", { external_ref: "" });
+  assert.ok(a._runBrCalls.find((x) => x[0] === "update").includes("--external-ref="));
+  await assert.rejects(a.update("fxt-1", { external_ref: 5 }), { code: "INVALID_EXTERNAL_REF" });
+});
+
+test("INVALID_ALIAS on update writes nothing (adapters criterion 8)", async () => {
+  const a = stubbedAdapter([{ id: "fxt-1" }]);
+  for (const bad of ["a b", "-x", "gh-2", "42", "a\u0007"]) {
+    await assert.rejects(a.update("fxt-1", { aliases: [bad] }), { code: "INVALID_ALIAS" }, JSON.stringify(bad));
+  }
+  assert.equal(writes(a).length, 0);
+});
+
+test("updateEpic refuses an id that fails the guard before anything reaches br", async () => {
+  const a = stubbedAdapter([{ id: "--force", issue_type: "epic" }]);
+  await assert.rejects(a.updateEpic("--force", { title: "t" }), { code: "INVALID_ISSUE_ID" });
+  assert.equal(writes(a).length, 0);
+});
