@@ -438,3 +438,5 @@ export const migrateFx = Object.freeze({
   legacyFieldMissing: [...target([], [], { preflight: PREFLIGHT_WITHOUT_LEGACY })],
 });
 
+/** The target-side read sequence (preflight, label lookup, board read) for a dry run over `items`. */
+export { target as githubTarget };
