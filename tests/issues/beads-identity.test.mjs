@@ -5,8 +5,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { BeadsAdapter } from "../../lib/issues/beads-adapter.mjs";
 
-function stubbedAdapter(board, { show, createId } = {}) {
-  const adapter = new BeadsAdapter("/tmp/nonexistent-beads", { checkBr: false });
+function stubbedAdapter(board, { show, createId, warn } = {}) {
+  const adapter = new BeadsAdapter("/tmp/nonexistent-beads", { checkBr: false, ...(warn ? { warn } : {}) });
   adapter._runBrCalls = [];
   adapter._scan = () => board;
   adapter._scanRaw = () => board;
@@ -265,4 +265,67 @@ test("createEpic refuses a non-array aliases value and sends a reference as one 
   assert.equal(a._runBrCalls.length, 0);
   await a.createEpic({ title: "t", external_ref: "-ref" });
   assert.ok(a._runBrCalls.find((x) => x[0] === "create").includes("--external-ref=-ref"));
+});
+
+// ─── Task 8: native parents win; a conflicting agent_context parent warns once (BEH-6) ───
+
+test("a br --parent child reports its parent; a conflicting agent_context parent warns (BEH-6)", async () => {
+  const warnings = [];
+  const a = stubbedAdapter([
+    { id: "fxt-p", issue_type: "epic" }, { id: "fxt-q" },
+    { id: "fxt-p.1", dependency_count: 1, agent_context: JSON.stringify({ adev: { parent_id: "fxt-q" } }) },
+    { id: "fxt-p.2", dependency_count: 1 },
+  ], { show: [
+    { id: "fxt-p.1", dependencies: [{ id: "fxt-p", dependency_type: "parent-child" }] },
+    { id: "fxt-p.2", dependencies: [{ id: "fxt-p", dependency_type: "parent-child" }] },
+  ], warn: (m) => warnings.push(m) });
+  const byId = Object.fromEntries((await a.list()).map((i) => [i.id, i]));
+  assert.equal(byId["fxt-p.2"].parent_id, "fxt-p");
+  assert.equal(byId["fxt-p.1"].parent_id, "fxt-p");
+  assert.equal(warnings.filter((w) => w.includes("PARENT_LINK_CONFLICT")).length, 1);
+  assert.ok(warnings[0].includes("fxt-p.1"));
+  assert.equal(warnings[0], "warning: PARENT_LINK_CONFLICT fxt-p.1: native parent fxt-p overrides agent_context parent fxt-q");
+});
+
+test("a recorded parent that is an alias of the native parent is no conflict, and is the fallback without an edge", async () => {
+  const warnings = [];
+  const a = stubbedAdapter([
+    { id: "fxt-p", issue_type: "epic", external_ref: "epic-old1" },
+    { id: "fxt-p.1", dependency_count: 1, agent_context: JSON.stringify({ adev: { parent_id: "epic-old1" } }) },
+    { id: "fxt-c", agent_context: JSON.stringify({ adev: { parent_id: "epic-old1" } }) },
+  ], { show: [{ id: "fxt-p.1", dependencies: [{ id: "fxt-p", dependency_type: "parent-child" }] }], warn: (m) => warnings.push(m) });
+  const byId = Object.fromEntries((await a.list()).map((i) => [i.id, i]));
+  assert.equal(byId["fxt-p.1"].parent_id, "fxt-p");
+  assert.equal(byId["fxt-c"].parent_id, "fxt-p", "no native edge: the recorded parent, resolved to its br id");
+  assert.deepEqual(warnings, []);
+});
+
+test("PARENT_LINK_CONFLICT escapes the values it echoes", async () => {
+  const warnings = [];
+  const a = stubbedAdapter([
+    { id: "fxt-p" },
+    { id: "fxt-c", dependency_count: 1, agent_context: JSON.stringify({ adev: { parent_id: "\u001b[31mx" } }) },
+  ], { show: [{ id: "fxt-c", dependencies: [{ id: "fxt-p", dependency_type: "parent-child" }] }], warn: (m) => warnings.push(m) });
+  await a.list();
+  assert.equal(warnings.length, 1);
+  assert.ok(!/\u001b/.test(warnings[0]) && warnings[0].includes("\\u001b[31mx"));
+});
+
+test("get() warns once on a conflicting parent, and an unresolvable recorded parent never throws", async () => {
+  const warnings = [];
+  const a = stubbedAdapter([
+    { id: "fxt-p" },
+    { id: "fxt-c", dependency_count: 1, agent_context: JSON.stringify({ adev: { parent_id: "gone-1" } }) },
+  ], { show: [{ id: "fxt-c", dependencies: [{ id: "fxt-p", dependency_type: "parent-child" }] }], warn: (m) => warnings.push(m) });
+  assert.equal((await a.get("fxt-c")).parent_id, "fxt-p");
+  assert.equal(warnings.length, 1);
+  assert.ok(warnings[0].includes("agent_context parent gone-1"));
+});
+
+test("create passes --parent with the parent's br id and records the context parent", async () => {
+  const a = stubbedAdapter([{ id: "fxt-p", external_ref: "epic-old1", issue_type: "epic" }], { createId: "fxt-p.1" });
+  await a.create({ title: "child", parent_id: "epic-old1" });
+  const argv = a._runBrCalls.find((x) => x[0] === "create");
+  assert.equal(argAfter(argv, "--parent"), "fxt-p");
+  assert.equal(JSON.parse(argAfter(argv, "--agent-context")).adev.parent_id, "epic-old1");
 });
