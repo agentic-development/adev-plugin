@@ -473,3 +473,19 @@ test("the GitHub spec's lookup clauses name AMBIGUOUS_ALIAS and keep GITHUB_AMBI
   assert.match(spec, /two matches throw `AMBIGUOUS_ALIAS`/, "the old-ID acceptance criterion names AMBIGUOUS_ALIAS");
   assert.match(spec, /^revision: 7$/m);
 });
+
+test("troubleshooting.md has a row for every identity code, and the migrate reference names the report fields (identity docs)", () => {
+  const trouble = read("docs/troubleshooting.md");
+  for (const code of ["AMBIGUOUS_ALIAS", "INVALID_ALIAS", "INVALID_ISSUE_ID", "INVALID_EXTERNAL_REF", "PARENT_LINK_CONFLICT", "MIGRATE_PREWRITE_FAILED"]) {
+    assert.match(trouble, new RegExp(`^\\| \`${code}\` \\|`, "m"), `a troubleshooting row for ${code}`);
+  }
+  assert.match(trouble, /^\| `GITHUB_AMBIGUOUS_LEGACY_ID` \| A migration found/m, "the provenance row says migration");
+  const cli = read("docs/cli-reference.md");
+  for (const field of ["failures", "skipped_existing", "dependencies_unreplayed"]) assert.ok(cli.includes(`\`${field}\``), `cli-reference names ${field}`);
+  assert.match(cli, /a json or beads report always carries `failures`[^.]*; a github report carries it only when a pre-write check failed/i, "which targets carry failures");
+  assert.match(cli, /a `--dry-run` included/, "a dry run exits 1 on pre-write failures");
+  assert.match(trouble, /^\| `MIGRATE_PREWRITE_FAILED` \|.*`skipped_existing`, `dependencies_unreplayed` and `failures` only/m, "the github failure shape");
+  assert.match(trouble, /^\| `INVALID_ALIAS` \|.*other than letters, digits, `\.`, `_` and `-`/m, "the alias character rule");
+  assert.match(read("docs/concepts.md"), /### IDs, aliases and references/);
+  assert.match(read("docs/configuration.md"), /agent_context\.adev\.aliases/);
+});

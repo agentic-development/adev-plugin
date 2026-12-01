@@ -213,6 +213,25 @@ The issue board is stored by one backend, chosen with `tasks.backend` (see [conf
 
 The full per-capability comparison is the [backend capability matrix](cli-reference.md#backend-capability-matrix).
 
+### IDs, aliases and references
+
+Three different things are easy to confuse, and adev keeps them apart on every backend:
+
+| Concept | What it is | json | beads | github |
+|---|---|---|---|---|
+| **ID** | The backend's own key. Every verb prints it and every link stores it | `issue-xxxxxx`, `e1.f1` | br's key, such as `fde-pj4r` or `fde-pj4r.20` | `gh-<n>` |
+| **Alias** | A former ID, validated, that still resolves to the item | `aliases` on the record | `agent_context.adev.aliases` | the `Legacy ID` field, source ID first, separated by single spaces |
+| **Reference** | Your own `external_ref`: a URL, `repo#n`, a path | `external_ref` on the record | br's own `external_ref` | no field; a migration copies it into the body, inside the untrusted-text fence |
+
+An ID or an alias works anywhere an ID is accepted. A reference never does: `adev issues show https://github.com/acme/board/issues/4` finds nothing on json or beads, because that text is a reference, not an ID.
+
+What changes for you:
+
+- On beads the ID is br's own key. An item that used to be reported as `issue-xxxxxx` is now reported by its br ID, and `issue-xxxxxx` still resolves as an alias, so old notes, commits and specs keep working.
+- If two items hold the same alias, a lookup refuses with `AMBIGUOUS_ALIAS` and names both, rather than picking one.
+- A migration records the source ID as the first alias of everything it creates, so a re-run finds what it already copied and a link to an old ID is written as the new item's ID.
+- A migration checks every item before writing anything and reports all failures at once (`MIGRATE_PREWRITE_FAILED`, exit 1, `--dry-run` included).
+
 ### How `github` differs
 
 - **System of record.** [ADR 0016](../.context-index/adrs/0016-portable-state-ownership.md) makes `.context-index/` the system of record for adev state. Its scoped exception covers `tasks.backend: github`: the configured GitHub board becomes the system of record for the issue board only. Lifecycle logs, execution state, sessions, milestones, heuristics and plan-task state stay in `.context-index/`.
