@@ -441,6 +441,8 @@ describe("adev issues next — CLI", () => {
       const tieredId = "adev-plugin-epic-a.1";
       const idx = board.issues.findIndex((i) => i.id === epicChild.id);
       board.issues[idx] = { ...board.issues[idx], id: tieredId };
+      // The epic itself must exist: an unknown --epic is NOT_FOUND, not an empty backlog.
+      board.epics = [...(board.epics ?? []), { id: "adev-plugin-epic-a", title: "epic a", status: "open", notes: "" }];
       writeFileSync(boardPath, JSON.stringify(board, null, 2));
 
       const result = runCli(["--type", "bug", "--max-priority", "P3", "--epic", "adev-plugin-epic-a", "--json"], dir);
@@ -450,5 +452,82 @@ describe("adev issues next — CLI", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+// ─── Identity: --epic resolves through the manager (BEH-3, BEH-5) ─────────
+
+describe("issues next --epic resolves a former ID", () => {
+  const manifest = { tasks: { backend: "json" }, modules: [{ slug: "cli" }] };
+  const bugs = [
+    bug({ id: "fde-pj4r.1", priority: 2 }),
+    bug({ id: "fde-x.2", priority: 1 }),
+  ];
+  const stub = (known) => ({
+    name: "stub",
+    list: async () => bugs,
+    get: async (id) => (known[id] ? { id: known[id] } : null),
+  });
+
+  async function runNext(manager, argv) {
+    const { run } = await import("../../lib/cli/issues-next.mjs");
+    const root = mkdtempSync(join(tmpdir(), "adev-next-epic-"));
+    const out = [];
+    const err = [];
+    const log = console.log;
+    const error = console.error;
+    console.log = (...a) => out.push(a.join(" "));
+    console.error = (...a) => err.push(a.join(" "));
+    try {
+      const code = await run({ projectRoot: root, argv, manifest, manager });
+      return { code, out: out.join("\n"), err: err.join("\n") };
+    } finally {
+      console.log = log;
+      console.error = error;
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+
+  it("an alias of the epic selects that epic's children, not the other bug", async () => {
+    const r = await runNext(stub({ "issue-old": "fde-pj4r" }), ["--type", "bug", "--epic", "issue-old", "--json"]);
+    assert.equal(r.code, 0, r.err);
+    assert.equal(JSON.parse(r.out).bug.id, "fde-pj4r.1");
+  });
+
+  it("a current epic ID still works", async () => {
+    const r = await runNext(stub({ "fde-pj4r": "fde-pj4r" }), ["--type", "bug", "--epic", "fde-pj4r", "--json"]);
+    assert.equal(r.code, 0, r.err);
+    assert.equal(JSON.parse(r.out).bug.id, "fde-pj4r.1");
+  });
+
+  it("falls back to the epic list when get() does not return epics (beads), by ID or alias", async () => {
+    const epicsOnly = (epics) => ({ name: "stub", list: async () => bugs, get: async () => null, listEpics: async () => epics });
+    const byAlias = await runNext(epicsOnly([{ id: "fde-pj4r", aliases: ["issue-old"] }]), ["--type", "bug", "--epic", "issue-old", "--json"]);
+    assert.equal(byAlias.code, 0, byAlias.err);
+    assert.equal(JSON.parse(byAlias.out).bug.id, "fde-pj4r.1");
+    const byId = await runNext(epicsOnly([{ id: "fde-pj4r" }]), ["--type", "bug", "--epic", "fde-pj4r", "--json"]);
+    assert.equal(JSON.parse(byId.out).bug.id, "fde-pj4r.1");
+  });
+
+  it("an alias held by two epics exits 1 with AMBIGUOUS_ALIAS", async () => {
+    const m = { name: "stub", list: async () => bugs, get: async () => null,
+      listEpics: async () => [{ id: "fde-a", aliases: ["issue-dup"] }, { id: "fde-b", aliases: ["issue-dup"] }] };
+    const r = await runNext(m, ["--type", "bug", "--epic", "issue-dup", "--json"]);
+    assert.equal(r.code, 1);
+    assert.match(r.err, /AMBIGUOUS_ALIAS/);
+  });
+
+  it("escapes control characters in an unknown --epic before echoing it", async () => {
+    const r = await runNext(stub({}), ["--type", "bug", "--epic", "gone\u001b[31m-1", "--json"]);
+    assert.equal(r.code, 1);
+    assert.ok(!/\u001b/.test(r.err), "raw ESC reached stderr");
+    assert.match(r.err, /\\u001b/);
+  });
+
+  it("an unknown epic exits 1 with NOT_FOUND naming the escaped input", async () => {
+    const r = await runNext(stub({}), ["--type", "bug", "--epic", "gone-1", "--json"]);
+    assert.equal(r.code, 1);
+    assert.match(r.err, /NOT_FOUND/);
+    assert.match(r.err, /gone-1/);
   });
 });

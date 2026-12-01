@@ -270,7 +270,7 @@ export function projectTitled(title) {
 
 /** `br list -s all --json` for the beads source board. */
 export const BEADS_LIST = JSON.stringify({
-  issues: [{ id: "bd-1", external_ref: "issue-7k3f9a", title: TITLES.t, status: "open", priority: 2, issue_type: "task", description: "", dependency_count: 0 }],
+  issues: [{ id: "issue-7k3f9a", title: TITLES.t, status: "open", priority: 2, issue_type: "task", description: "", dependency_count: 0 }],
 });
 
 /** A beads board initialised with `br init --prefix fde`: native IDs, no `external_ref`, dotted children. */
@@ -438,3 +438,5 @@ export const migrateFx = Object.freeze({
   legacyFieldMissing: [...target([], [], { preflight: PREFLIGHT_WITHOUT_LEGACY })],
 });
 
+/** The target-side read sequence (preflight, label lookup, board read) for a dry run over `items`. */
+export { target as githubTarget };

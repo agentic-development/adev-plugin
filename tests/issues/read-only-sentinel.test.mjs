@@ -362,7 +362,7 @@ describe("beads adapter write guard (BEH-33)", () => {
       writeSentinel(dir, "beads", { project: PROJECT });
       const { adapter } = beadsAdapter(dir);
       const listed = await adapter.list({});
-      assert.deepEqual(listed.map((i) => i.id), ["issue-1"]);
+      assert.deepEqual(listed.map((i) => i.id), ["br-1"]);
       assert.equal((await adapter.get("issue-1")).title, "seeded");
     } finally { cleanupTempDir(dir); }
   });
@@ -557,9 +557,10 @@ describe("no sentinel behind a symlinked board directory (never-migrated board)"
       const adapter = new BeadsAdapter(dir, { checkBr: false });
       adapter._runBr = (args) => {
         calls.push(args);
+        if (args[0] === "create") return JSON.stringify({ id: "br-2" });
         return JSON.stringify({ issues: [{ id: "br-1", external_ref: "issue-1", title: "live", status: "open", issue_type: "task", priority: 2 }] });
       };
-      assert.deepEqual((await adapter.list({})).map((i) => i.id), ["issue-1"]);
+      assert.deepEqual((await adapter.list({})).map((i) => i.id), ["br-1"]);
       await adapter.create({ title: "new", type: "task", priority: 2 });
       assert.equal(calls.some((c) => c[0] === "create"), true);
     } finally { cleanupTempDir(dir); cleanupTempDir(other); }

@@ -91,9 +91,9 @@ describe("BeadsAdapter — status on create (issue-fw00cl)", () => {
 });
 
 describe("BeadsAdapter — dependencies read back (issue-bum897)", () => {
-  it("_toIssue surfaces dependencies resolved to adev ids", () => {
+  it("_toIssue surfaces the dependencies it is given", () => {
     const adapter = new BeadsAdapter("/tmp/nonexistent-beads", { checkBr: false });
-    // br speaks its own id namespace; the adev-facing shape must use adev ids.
+    // br ids are the IDs adev reports, so edges pass through untranslated.
     const raw = {
       id: "br-aaa",
       external_ref: "issue-628",
@@ -176,7 +176,7 @@ describe("BeadsAdapter — _fetchEdges only carries 'blocks' edges (issue-p1uqr8
       { id: "br-2", external_ref: "issue-2", dependency_count: 0 },
     ];
     const edges = adapter._fetchEdges(items);
-    assert.deepEqual(edges.get("br-1"), ["issue-2"]);
+    assert.deepEqual(edges.get("br-1"), ["br-2"]);
   });
 
   it("keeps a 'blocks' edge and drops a sibling 'related' edge on the same issue", () => {
@@ -197,7 +197,7 @@ describe("BeadsAdapter — _fetchEdges only carries 'blocks' edges (issue-p1uqr8
       { id: "br-epic", external_ref: "epic-1", dependency_count: 0 },
     ];
     const edges = adapter._fetchEdges(items);
-    assert.deepEqual(edges.get("br-1"), ["issue-2"]);
+    assert.deepEqual(edges.get("br-1"), ["br-2"]);
   });
 });
 
@@ -304,22 +304,26 @@ describe("BeadsAdapter — affected_modules round-trip (RI-2 fix, bug-selection-
     return { adapter, calls };
   }
 
-  /** Value passed to `--external-ref` in the last recorded create. */
-  function externalRef(calls) {
+  /** The `br create` invocation recorded last. */
+  function createArgv(calls) {
     const create = calls.find((c) => c[0] === "create");
     assert.ok(create, "expected a `br create` invocation");
-    const i = create.indexOf("--external-ref");
-    assert.notEqual(i, -1, "create must carry --external-ref");
-    return create[i + 1];
+    return create;
   }
 
-  describe("BeadsAdapter — source id preservation (issue-628)", () => {
+  /** The `adev` slice of the `--agent-context` that create sent. */
+  function sentContext(calls) {
+    const argv = createArgv(calls);
+    return JSON.parse(argv[argv.indexOf("--agent-context") + 1]).adev;
+  }
+
+  describe("BeadsAdapter — a supplied id is an alias; br assigns the id (BEH-2, BEH-8)", () => {
     let ctx;
     beforeEach(() => {
       ctx = makeAdapter();
     });
 
-    it("create() honours an explicitly supplied id instead of minting", async () => {
+    it("create() records a supplied id as the first alias", async () => {
       const issue = await ctx.adapter.create({
         id: "issue-625",
         title: "gate doctor verifies a different gate set",
@@ -327,53 +331,45 @@ describe("BeadsAdapter — affected_modules round-trip (RI-2 fix, bug-selection-
         priority: 1,
       });
 
-      assert.equal(issue.id, "issue-625", "the supplied id must survive");
-      assert.equal(
-        externalRef(ctx.calls),
-        "issue-625",
-        "external_ref must carry the source id, since that is what resolves edges and cross-references",
-      );
+      assert.equal(issue.id, "br-generated-1", "the id is the one br assigned");
+      assert.deepEqual(issue.aliases, ["issue-625"]);
+      assert.deepEqual(sentContext(ctx.calls).aliases, ["issue-625"]);
+      assert.equal(createArgv(ctx.calls).some((t) => t.startsWith("--external-ref")), false);
     });
 
-    it("create() still mints when no id is supplied", async () => {
+    it("create() mints nothing when no id is supplied", async () => {
       const issue = await ctx.adapter.create({ title: "brand new work", type: "task", priority: 2 });
 
-      assert.match(
-        issue.id,
-        /^issue-[a-z0-9]{6}$/,
-        "a new issue must still get a merge-safe minted id (issue-613)",
-      );
-      assert.equal(externalRef(ctx.calls), issue.id);
+      assert.equal(issue.id, "br-generated-1");
+      assert.deepEqual(issue.aliases, []);
+      assert.equal(ctx.adapter._nextId, undefined, "the adev ID minter is gone");
+      assert.equal(sentContext(ctx.calls).aliases, undefined);
     });
 
-    it("create() mints when id is an empty string", async () => {
-      // validateIssue normalises a missing id to "", so empty must be treated as
-      // absent rather than preserved as a literal empty external_ref.
+    it("create() treats an empty id as absent", async () => {
       const issue = await ctx.adapter.create({ id: "", title: "x", type: "task", priority: 2 });
-      assert.match(issue.id, /^issue-[a-z0-9]{6}$/);
+      assert.deepEqual(issue.aliases, []);
     });
 
-    it("createEpic() honours an explicitly supplied id instead of minting", async () => {
+    it("createEpic() records a supplied id as an alias", async () => {
       const epic = await ctx.adapter.createEpic({ id: "epic-108", title: "Test Strategy Follow-ups" });
 
-      assert.equal(epic.id, "epic-108");
-      assert.equal(externalRef(ctx.calls), "epic-108");
+      assert.equal(epic.id, "br-generated-1");
+      assert.deepEqual(sentContext(ctx.calls).aliases, ["epic-108"]);
     });
 
-    it("createEpic() still mints when no id is supplied", async () => {
+    it("createEpic() mints nothing when no id is supplied", async () => {
       const epic = await ctx.adapter.createEpic({ title: "a new epic" });
-      assert.match(epic.id, /^epic-[a-z0-9]{6}$/);
+      assert.equal(epic.id, "br-generated-1");
+      assert.deepEqual(epic.aliases, []);
     });
 
-    it("preserves a legacy numeric id verbatim — no renumbering, no reshaping", async () => {
-      // The migration case that matters: sparse legacy ids (issue-1..issue-627
-      // with gaps) must not be resequenced into a contiguous range, and must not
-      // be rewritten into the new random shape either.
+    it("keeps a legacy numeric id verbatim as an alias — no renumbering, no reshaping", async () => {
+      // Sparse legacy ids (issue-1..issue-627 with gaps) are carried as given.
       for (const id of ["issue-1", "issue-84", "issue-627"]) {
         const c = makeAdapter();
         const issue = await c.adapter.create({ id, title: `t-${id}`, type: "task", priority: 2 });
-        assert.equal(issue.id, id);
-        assert.equal(externalRef(c.calls), id);
+        assert.deepEqual(issue.aliases, [id]);
       }
     });
   });
@@ -399,6 +395,8 @@ describe("BeadsAdapter — affected_modules round-trip (RI-2 fix, bug-selection-
   function withListStub(items) {
     const adapter = new BeadsAdapter("/tmp/nonexistent", { checkBr: false });
     adapter.list = async () => items;
+    // Resolving a former-ID root reads the board scan as well; it is the same board.
+    adapter._scan = () => items;
     return adapter;
   }
 
