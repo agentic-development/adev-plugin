@@ -155,3 +155,87 @@ test("beads → json: an epic carries its br id as an alias and is found again o
   });
   assert.equal(found.epics, 1);
 });
+
+// ─── Links are rewritten through the source-to-target map (BEH-5, BEH-8) ───
+
+test("parent, epic and dependency links are rewritten to target IDs, including alias-named links (WR-4)", async () => {
+  const br = beadsTarget();
+  const source = [
+    jsonIssue("issue-1", { aliases: ["old-1"] }),
+    jsonIssue("issue-2", { parent_id: "old-1", epicId: "issue-1", dependencies: ["old-1"] }),
+  ];
+  const result = await live("json", "beads", br, source);
+  const creates = br.calls.filter((c) => c[0] === "create");
+  assert.equal(argAfter(creates[1], "--parent"), "fxt-n1", "the alias-named parent is written as the target ID");
+  assert.equal(JSON.parse(argAfter(creates[1], "--agent-context")).adev.epicId, "fxt-n1");
+
+  const replay = await replayDependencies({
+    projectRoot: "/unused", source: "json", target: "beads", sourceIssues: source, targetAdapter: br,
+    targetIdBySource: result.targetIdBySource,
+  });
+  assert.equal(replay.replayed, 1);
+  assert.deepEqual(br.calls.find((c) => c[0] === "dep"), ["dep", "add", "fxt-n2", "fxt-n1"]);
+});
+
+test("a resumed run rebuilds the map from target aliases", async () => {
+  const br = beadsTarget([{ id: "fxt-1", agent_context: JSON.stringify({ adev: { aliases: ["issue-1"] } }) }]);
+  const source = [jsonIssue("issue-1"), jsonIssue("issue-2", { dependencies: ["issue-1"], parent_id: "issue-1" })];
+  const found = computeAlreadyMigrated({
+    source: "json", target: "beads", sourceIssues: source, sourceEpics: [],
+    targetIssues: await br.list(), targetEpics: await br.listEpics(),
+  });
+  assert.equal(found.targetIdBySource.get("issue-1"), "fxt-1");
+  const result = await live("json", "beads", br, source, [], { issues: found.sourceIssueIds });
+  assert.equal(argAfter(br.calls.find((c) => c[0] === "create"), "--parent"), "fxt-1");
+  await replayDependencies({
+    projectRoot: "/unused", source: "json", target: "beads", sourceIssues: source, targetAdapter: br,
+    targetIdBySource: new Map([...found.targetIdBySource, ...result.targetIdBySource]),
+  });
+  assert.deepEqual(br.calls.find((c) => c[0] === "dep"), ["dep", "add", "fxt-n1", "fxt-1"]);
+});
+
+test("an out-of-scope link is left as given and its edge is skipped with the existing warning", async () => {
+  const br = beadsTarget();
+  const source = [jsonIssue("issue-2", { dependencies: ["issue-gone"] })];
+  const result = await live("json", "beads", br, source);
+  const lines = [];
+  const original = console.error;
+  console.error = (m) => lines.push(String(m));
+  try {
+    const replay = await replayDependencies({
+      projectRoot: "/unused", source: "json", target: "beads", sourceIssues: source, targetAdapter: br,
+      targetIdBySource: result.targetIdBySource,
+    });
+    assert.equal(replay.replayed, 0);
+  } finally {
+    console.error = original;
+  }
+  assert.ok(lines.some((l) => l.includes("dependency edge (issue-2 → issue-gone) skipped")));
+});
+
+test("an issue's epicId naming an epic created in the same run is written as the epic's target ID", async () => {
+  const br = beadsTarget();
+  const epics = [{ id: "epic-3", title: "e", status: "open", aliases: ["epic-old"] }];
+  const source = [jsonIssue("issue-1", { epicId: "epic-old" })];
+  const result = await live("json", "beads", br, source, epics);
+  const creates = br.calls.filter((c) => c[0] === "create");
+  assert.equal(argAfter(creates[0], "--type"), "epic", "the epic is created first");
+  assert.equal(JSON.parse(argAfter(creates[1], "--agent-context")).adev.epicId, "fxt-n1");
+  assert.equal(result.targetIdBySource.get("epic-3"), "fxt-n1");
+});
+
+test("a run resumed at startIndex 1 writes links to the item created before it as its target ID", async () => {
+  const br = beadsTarget([{ id: "fxt-1", agent_context: JSON.stringify({ adev: { aliases: ["issue-1"] } }) }]);
+  const source = [jsonIssue("issue-1"), jsonIssue("issue-2", { parent_id: "issue-1" })];
+  const found = computeAlreadyMigrated({
+    source: "json", target: "beads", sourceIssues: source, sourceEpics: [],
+    targetIssues: await br.list(), targetEpics: await br.listEpics(),
+  });
+  await runLiveMigration({
+    projectRoot: project(), source: "json", target: "beads", sourceAdapter: {}, targetAdapter: br,
+    sourceIssues: source, sourceEpics: [],
+    alreadyMigratedIssueIds: found.sourceIssueIds, alreadyMigratedEpicIds: new Set(),
+    alreadyMigratedTargets: found.targetIdBySource, startIndex: 1, scopeArgs: { includeClosed: false },
+  });
+  assert.equal(argAfter(br.calls.find((c) => c[0] === "create"), "--parent"), "fxt-1");
+});
