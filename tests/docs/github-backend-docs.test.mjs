@@ -40,6 +40,8 @@ const EXTRA_CODES = [
   // Shared IssueManager refusals the github adapter raises from operator input
   // (`--id` on create, an empty `--title`, a dependency cycle).
   "VALIDATION", "MISSING_REQUIRED_FIELD", "CIRCULAR_DEPENDENCY", "AMBIGUOUS_ALIAS",
+  // A migration found per-item problems before writing anything; the report lists them all.
+  "MIGRATE_PREWRITE_FAILED",
   // The `gh` transport: a request GitHub refused, and a fault inside the transport itself.
   "GITHUB_REQUEST_FAILED", "GITHUB_TRANSPORT_INTERNAL",
 ];
