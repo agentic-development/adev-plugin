@@ -4,6 +4,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { BeadsAdapter } from "../../lib/issues/beads-adapter.mjs";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { createTempDir, writeFixture } from "../helpers.mjs";
 
 function stubbedAdapter(board, { show, createId, warn } = {}) {
   const adapter = new BeadsAdapter("/tmp/nonexistent-beads", { checkBr: false, ...(warn ? { warn } : {}) });
@@ -328,4 +331,87 @@ test("create passes --parent with the parent's br id and records the context par
   const argv = a._runBrCalls.find((x) => x[0] === "create");
   assert.equal(argAfter(argv, "--parent"), "fxt-p");
   assert.equal(JSON.parse(argAfter(argv, "--agent-context")).adev.parent_id, "epic-old1");
+});
+
+// ─── Task 9: legacy sidecars fold onto aliases (adapters Behavior 26, BD-5) ───
+
+const MAP_REL = ".context-index/tasks/.beads-map.json";
+
+/** An adapter over a temp project holding legacy sidecar files; `br` writes land on `board`. */
+function sidecarAdapter(board, map, tasks, { createId } = {}, dir = createTempDir()) {
+  if (map) writeFixture(dir, MAP_REL, JSON.stringify(map));
+  if (tasks) writeFixture(dir, ".context-index/tasks/tasks.json", JSON.stringify(tasks));
+  const a = new BeadsAdapter(dir, { checkBr: false });
+  a._runBrCalls = [];
+  a._scanRaw = () => board;
+  a._scan = () => board;
+  a._runBr = (args) => {
+    a._runBrCalls.push(args);
+    if (args[0] === "update") {
+      const item = board.find((i) => i.id === args[1]);
+      const ctx = args.indexOf("--agent-context");
+      if (item && ctx !== -1) item.agent_context = args[ctx + 1];
+    }
+    if (args[0] === "create") {
+      const ctx = args.indexOf("--agent-context");
+      board.push({ id: createId, issue_type: argAfter(args, "--type"), agent_context: ctx !== -1 ? args[ctx + 1] : undefined });
+      return JSON.stringify({ id: createId });
+    }
+    return "{}";
+  };
+  return { a, dir, board, mapPath: join(dir, MAP_REL) };
+}
+const writesOf = (a) => a._runBrCalls.filter((c) => c[0] !== "list" && c[0] !== "show");
+
+test("a .beads-map.json entry becomes the first alias; a second run writes nothing (adapters criterion 7)", () => {
+  const board = [{ id: "fxt-1", agent_context: JSON.stringify({ adev: { aliases: ["x-1"] } }) }];
+  const { a, dir } = sidecarAdapter(board, { "issue-5": { beadsId: "fxt-1" } });
+  a._ensureMigrated();
+  const upd = a._runBrCalls.find((c) => c[0] === "update");
+  assert.equal(upd.some((t) => t.startsWith("--external-ref")), false);
+  assert.deepEqual(JSON.parse(argAfter(upd, "--agent-context")).adev.aliases, ["issue-5", "x-1"]);
+  // The sidecar returns (a branch checked out with it): nothing is replayed twice.
+  const again = sidecarAdapter(board, { "issue-5": { beadsId: "fxt-1" } }, undefined, {}, dir).a;
+  again._ensureMigrated();
+  assert.equal(writesOf(again).length, 0);
+});
+
+test("a legacy tasks.json epic is re-created as a native epic with its epic-N ID as first alias (adapters criterion 7)", () => {
+  const board = [];
+  const { a, dir } = sidecarAdapter(board, undefined, { epics: [{ id: "epic-3", title: "adev-fixture: e", status: "open" }] }, { createId: "fxt-e" });
+  a._ensureMigrated();
+  const create = a._runBrCalls.find((c) => c[0] === "create");
+  assert.equal(argAfter(create, "--type"), "epic");
+  assert.equal(create.some((t) => t.startsWith("--external-ref")), false);
+  assert.deepEqual(JSON.parse(argAfter(create, "--agent-context")).adev.aliases, ["epic-3"]);
+  const again = sidecarAdapter(board, undefined, { epics: [{ id: "epic-3", title: "adev-fixture: e", status: "open" }] }, {}, dir).a;
+  again._ensureMigrated();
+  assert.equal(writesOf(again).length, 0, "an epic that already answers to epic-3 is not created twice");
+});
+
+test("a closed legacy epic is closed by the br id create reported", () => {
+  const { a } = sidecarAdapter([], undefined, { epics: [{ id: "epic-4", title: "e", status: "closed" }] }, { createId: "fxt-e" });
+  a._ensureMigrated();
+  assert.deepEqual(a._runBrCalls.find((c) => c[0] === "close").slice(0, 2), ["close", "fxt-e"]);
+});
+
+test("an entry already carrying its ID as external_ref (an older fold) is skipped", () => {
+  const board = [{ id: "fxt-1", external_ref: "issue-5" }];
+  const { a } = sidecarAdapter(board, { "issue-5": { beadsId: "fxt-1" } });
+  a._ensureMigrated();
+  assert.equal(writesOf(a).length, 0);
+});
+
+test("an INVALID_ALIAS entry does not stop the fold and keeps the sidecar (BD-5)", () => {
+  const board = [{ id: "fxt-1" }, { id: "fxt-2" }];
+  const { a, mapPath } = sidecarAdapter(board, { "bad one": { beadsId: "fxt-1" }, "issue-6": { beadsId: "fxt-2" } });
+  assert.throws(() => a._ensureMigrated(), (e) => e.code === "BEADS_LEGACY_MIGRATION_FAILED" && e.message.includes("INVALID_ALIAS") && e.message.includes("bad one"));
+  assert.ok(existsSync(mapPath), "the sidecar stays");
+  assert.equal(a._runBrCalls.filter((c) => c[0] === "update").length, 1, "the valid entry was still replayed");
+});
+
+test("a map entry naming a missing issue is reported and keeps the sidecar", () => {
+  const { a, mapPath } = sidecarAdapter([{ id: "fxt-1" }], { "issue-9": { beadsId: "fxt-gone" } });
+  assert.throws(() => a._ensureMigrated(), (e) => e.code === "BEADS_LEGACY_MIGRATION_FAILED" && e.message.includes("fxt-gone"));
+  assert.ok(existsSync(mapPath));
 });
