@@ -578,7 +578,6 @@ describe("beads backend — live br parity", () => {
       assert.equal(issues[0].id, one.id, "under its br id");
       assert.deepEqual(issues[0].aliases, ["issue-1"], "its adev id still names it");
       assert.equal((await a.get("issue-1")).id, one.id);
-      assert.equal(issues[0].epicId, "epic-1");
       assert.equal(issues[0].spec_ref, "legacy.spec.md");
       assert.equal(issues[0].branch, "feat/old");
       assert.equal(issues[0].owner, "alice", "a live claim must not be released by migrating");
@@ -586,6 +585,7 @@ describe("beads backend — live br parity", () => {
 
       const epics = await a.listEpics();
       assert.equal(epics.length, 1);
+      assert.equal(issues[0].epicId, epics[0].id, "the link to the legacy epic is reported by the epic's br ID");
       assert.deepEqual(epics[0].aliases, ["epic-1"]);
       assert.equal(epics[0].milestone, "m9");
 
