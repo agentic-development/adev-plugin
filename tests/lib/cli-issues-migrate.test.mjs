@@ -1131,23 +1131,13 @@ describe("issues migrate dependency replay (plan-task 7)", () => {
         makeIssue("br-2", { dependencies: ["br-1"] }),
       ];
       const addDepCalls = [];
-      // For beads → json, the verb resolves the target id by reading the
-      // target adapter's items and matching by (title, spec_ref) OR by
-      // `original_id: <source-id>` marker in notes. Stub a target adapter
-      // that exposes its list with original_id markers.
+      // For beads → json, the verb resolves the target id through the aliases the
+      // target adapter reports: each migrated item holds its source id as one.
       const targetAdapter = {
         async list() {
           return [
-            {
-              id: "issue-100",
-              title: "br-1 title",
-              notes: "original_id: br-1",
-            },
-            {
-              id: "issue-101",
-              title: "br-2 title",
-              notes: "original_id: br-2",
-            },
+            { id: "issue-100", title: "br-1 title", aliases: ["br-1"] },
+            { id: "issue-101", title: "br-2 title", aliases: ["br-2"] },
           ];
         },
         async addDependency(itemId, depId) {
@@ -1185,7 +1175,7 @@ describe("issues migrate dependency replay (plan-task 7)", () => {
       const targetAdapter = {
         async list() {
           return [
-            { id: "issue-101", title: "br-2 title", notes: "original_id: br-2" },
+            { id: "issue-101", title: "br-2 title", aliases: ["br-2"] },
             // br-1 has no target match
           ];
         },
@@ -1541,20 +1531,11 @@ describe("issues migrate coverage sweep (plan-task 9)", () => {
       assert.equal(passed.spec_ref, "/path/to/spec.md");
       assert.equal(passed.next_action, "/adev:test");
 
-      // REQUIREMENT CHANGED (issue-628), not merely the produced value.
-      //
-      // This previously asserted `passed.id === undefined` with the rationale
-      // "source id must NOT be passed (adapter assigns)". That codified the
-      // defect: letting the adapter assign meant a migration handed every item
-      // a NEW identity. Measured on a real 310-issue board, source issue-625
-      // arrived as issue-fenorl, 0 of 41 dependency edges replayed (the verb
-      // resolves endpoints by source id), and every cross-reference by id in
-      // notes, commits, PR bodies and specs silently pointed elsewhere.
-      //
-      // Carrying identity across IS the migration's job. The adapters still
-      // mint for genuinely new work, where merge-safe ids matter (issue-613);
-      // they now mint only when no id is supplied.
-      assert.equal(passed.id, "issue-1", "source id MUST be passed so identity survives");
+      // Identity travels as the first alias; the target assigns the ID, so an `id` here
+      // would be ignored by one adapter and rejected by another.
+      assert.equal(passed.id, undefined, "the target assigns its own ID");
+      assert.deepEqual(passed.aliases, ["issue-1"], "the source ID is the first alias");
+      assert.equal(passed.external_ref, "", "no reference to carry");
       assert.equal(passed.dependencies, undefined, "dependencies replayed separately");
       assert.equal(passed.created, undefined, "created stripped");
       assert.equal(passed.updated, undefined, "updated stripped");
@@ -1563,10 +1544,10 @@ describe("issues migrate coverage sweep (plan-task 9)", () => {
     }
   });
 
-  it("beads → json migration stamps original_id marker in target notes (idempotency)", async () => {
+  it("beads → json migration records the source id as the first alias and leaves notes alone (idempotency)", async () => {
     const proj = makeTempProject({ backend: "json" });
     try {
-      const sourceIssues = [makeIssue("br-7", { notes: "" })];
+      const sourceIssues = [makeIssue("br-7", { notes: "body", aliases: ["issue-old"], external_ref: "docs/x.md" })];
       const calls = [];
       const targetAdapter = {
         async create(input) {
@@ -1591,10 +1572,9 @@ describe("issues migrate coverage sweep (plan-task 9)", () => {
       });
 
       assert.equal(calls.length, 1);
-      assert.ok(
-        calls[0].notes.includes("original_id: br-7"),
-        `expected original_id marker in notes, got: ${calls[0].notes}`,
-      );
+      assert.deepEqual(calls[0].aliases, ["br-7", "issue-old"]);
+      assert.equal(calls[0].external_ref, "docs/x.md");
+      assert.equal(calls[0].notes, "body", "no original_id marker is written into notes");
     } finally {
       cleanup(proj);
     }
