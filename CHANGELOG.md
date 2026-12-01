@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.28.2-next.3](https://github.com/agentic-development/adev-plugin/compare/adev-cli-v0.28.2-next.2...adev-cli-v0.28.2-next.3) (2026-12-01)
+
+
+### Features
+
+* **task-management:** accept native backend IDs in session capture, retro and next --epic ([fa3eb15](https://github.com/agentic-development/adev-plugin/commit/fa3eb15b11724f3ad43b56cf9c8111da9226ea75))
+* **task-management:** add the shared issue identity resolver and predicates ([7a7dd31](https://github.com/agentic-development/adev-plugin/commit/7a7dd31f8f0bc1c5dc04beaf39255d812d7928a1))
+* **task-management:** backend-neutral issue identity with aliases ([149ace3](https://github.com/agentic-development/adev-plugin/commit/149ace3246ef76ddb38c4ee357b28c005715d384))
+* **task-management:** carry aliases into GitHub Legacy ID and check provenance per element ([4d78cd5](https://github.com/agentic-development/adev-plugin/commit/4d78cd51e369587216333e5a37db00aa2900adb2))
+* **task-management:** collect every migration pre-write failure into one result ([58a7a0a](https://github.com/agentic-development/adev-plugin/commit/58a7a0a64e8b2c01138d814b2183a39ccb6893fa))
+* **task-management:** fold legacy beads sidecars into aliases instead of external_ref ([d22bf32](https://github.com/agentic-development/adev-plugin/commit/d22bf32bf504071e8f869e8852ffe02350fdaf5b))
+* **task-management:** give json issue records aliases and external_ref ([50377e8](https://github.com/agentic-development/adev-plugin/commit/50377e8d40250183ae8b9e4dbff9ffc178b3cbb1))
+* **task-management:** guard br argv ids and write beads aliases on update ([e38acc0](https://github.com/agentic-development/adev-plugin/commit/e38acc0ebcd5eccf2fee81d7bd3b07803c1d6c77))
+* **task-management:** let br assign beads IDs and keep adev IDs out of external_ref ([1127624](https://github.com/agentic-development/adev-plugin/commit/11276245e9ced5fd5cb772e68ade26def5e82438))
+* **task-management:** migrate json and beads boards by alias identity ([3016c0f](https://github.com/agentic-development/adev-plugin/commit/3016c0f985886173f0f62bb4ee85679261f5ef04))
+* **task-management:** read and write the GitHub Legacy ID field as an alias list ([d44df91](https://github.com/agentic-development/adev-plugin/commit/d44df916e063e8d320d210d83345f2e4511c694e))
+* **task-management:** read native br parent edges and warn on a conflicting agent_context parent ([b61fe2a](https://github.com/agentic-development/adev-plugin/commit/b61fe2ab6273ba20ebfa2c9286f86fc93495bc63))
+* **task-management:** report br ids, aliases and references separately on beads ([b168cae](https://github.com/agentic-development/adev-plugin/commit/b168caea5e199433fa2406877ff915a2bf4a808c))
+* **task-management:** report GitHub old-ID lookup ambiguity as AMBIGUOUS_ALIAS ([d6e6376](https://github.com/agentic-development/adev-plugin/commit/d6e6376a487ae6cee75da96f9d124c28d9ce3b77))
+* **task-management:** resolve beads lookups by br id and alias, never by reference ([8a3a956](https://github.com/agentic-development/adev-plugin/commit/8a3a9566dec8c9afb92c2df6f8bd3d0843fbb13a))
+* **task-management:** resolve json issue lookups through the shared resolver ([2eb972c](https://github.com/agentic-development/adev-plugin/commit/2eb972c72d0cd3414debac2c4d81cd5885e5053c))
+* **task-management:** rewrite migrated links through the source-to-target map ([7b72da9](https://github.com/agentic-development/adev-plugin/commit/7b72da97a782e5dc0f86f72aa217f400010a5922))
+* **task-management:** skip migration items that already exist in the target repository ([d5dd218](https://github.com/agentic-development/adev-plugin/commit/d5dd218071090199f7e2fda3ab54fcdfd732d6b6))
+
+
+### Bug Fixes
+
+* **task-management:** resolve former IDs at the remaining raw-ID seams ([79560a4](https://github.com/agentic-development/adev-plugin/commit/79560a4a6d5dec717022ce162f03337ecb729931))
+* **test-strategies:** strip every locator from declared Files paths ([913a5cb](https://github.com/agentic-development/adev-plugin/commit/913a5cb4a95e25ae5e9f63d2e3a95390618412e5))
+* **test-strategies:** strip every locator from declared Files paths ([4d064af](https://github.com/agentic-development/adev-plugin/commit/4d064af18c63b28b378d708f6ab1a53fbc911497)), closes [#459](https://github.com/agentic-development/adev-plugin/issues/459)
+
 ## [0.28.2-next.2](https://github.com/agentic-development/adev-plugin/compare/adev-cli-v0.28.2-next.1...adev-cli-v0.28.2-next.2) (2026-11-30)
 
 
