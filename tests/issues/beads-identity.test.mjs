@@ -5,14 +5,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { BeadsAdapter } from "../../lib/issues/beads-adapter.mjs";
 
-function stubbedAdapter(board) {
+function stubbedAdapter(board, { show } = {}) {
   const adapter = new BeadsAdapter("/tmp/nonexistent-beads", { checkBr: false });
   adapter._runBrCalls = [];
   adapter._scan = () => board;
   adapter._scanRaw = () => board;
   adapter._runBr = (args) => {
     adapter._runBrCalls.push(args);
-    return "{}";
+    return args[0] === "show" && show ? JSON.stringify(show) : "{}";
   };
   return adapter;
 }
@@ -73,4 +73,64 @@ test("NOT_FOUND echoes an ANSI-bearing input escaped and truncated (identity cri
     a.close(input, "r"),
     (e) => e.code === "NOT_FOUND" && !/\u001b/.test(e.message) && e.message.includes("\\u001b[31m") && e.message.includes("…"),
   );
+});
+
+// ─── Task 6: br ids are reported; aliases and references are separate (BEH-1, BEH-5, BEH-7) ───
+
+test("list/get/listEpics report br ids, aliases and external_ref separately (BEH-1)", async () => {
+  const a = stubbedAdapter(BOARD);
+  const byId = Object.fromEntries((await a.list()).map((i) => [i.id, i]));
+  assert.deepEqual(byId["fxt-1"].aliases, ["issue-qlht3q"]);
+  assert.equal(byId["fxt-1"].external_ref, "", "a promoted adev ID is an alias, not a reference");
+  assert.equal(byId["fxt-2"].external_ref, "https://github.com/acme/board/issues/4");
+  assert.deepEqual(byId["fxt-2"].aliases, []);
+  assert.equal(byId["fxt-7"].external_ref, "bd-3n6g", "a bd- value that is another item's br id stays a reference");
+  assert.deepEqual(byId["fxt-6"].aliases, ["epic-2jsdsx"]);
+  assert.equal((await a.get("issue-qlht3q")).id, "fxt-1");
+  assert.equal((await a.get("fxt-2")).external_ref, "https://github.com/acme/board/issues/4");
+  assert.equal(await a.get("nope-1"), null);
+});
+
+test("br create -t epic with no external_ref is an epic; epic-roadmap.md is not (BEH-7)", async () => {
+  const a = stubbedAdapter([
+    { id: "fxt-e", issue_type: "epic" },
+    { id: "fxt-l", issue_type: "task", external_ref: "epic-old1" },
+    { id: "fxt-r", issue_type: "task", external_ref: "epic-roadmap.md" },
+  ]);
+  assert.deepEqual((await a.listEpics()).map((e) => e.id).sort(), ["fxt-e", "fxt-l"]);
+  assert.deepEqual((await a.list()).map((i) => i.id), ["fxt-r"]);
+  const epic = await a.get("fxt-e");
+  assert.equal(epic.id, "fxt-e");
+  assert.deepEqual(epic.aliases, []);
+});
+
+test("a dependency on a URL-referenced item is reported by its br id (adapters criterion 11)", async () => {
+  const a = stubbedAdapter(
+    [{ id: "fxt-a", dependency_count: 1 }, { id: "fxt-b", external_ref: "https://x/y" }],
+    { show: [{ id: "fxt-a", dependencies: [{ id: "fxt-b", dependency_type: "blocks" }] }] },
+  );
+  assert.deepEqual((await a.get("fxt-a")).dependencies, ["fxt-b"]);
+  assert.deepEqual((await a.list()).find((i) => i.id === "fxt-a").dependencies, ["fxt-b"]);
+});
+
+test("updateEpic resolves by br id or alias and refuses a non-epic; close reports the br id", async () => {
+  const a = stubbedAdapter([
+    { id: "fxt-e", issue_type: "epic", external_ref: "epic-old1" },
+    { id: "fxt-i", issue_type: "task", external_ref: "issue-aa1" },
+  ]);
+  assert.equal((await a.updateEpic("epic-old1", { title: "t" })).id, "fxt-e");
+  assert.equal((await a.updateEpic("fxt-e", { title: "t" })).id, "fxt-e");
+  await assert.rejects(a.updateEpic("fxt-i", { title: "t" }), { code: "NOT_FOUND" });
+  assert.equal((await a.close("issue-aa1", "done")).id, "fxt-i");
+});
+
+test("walkTree resolves a former ID root, then prefix-matches br ids", async () => {
+  const a = stubbedAdapter([
+    { id: "fxt-p", issue_type: "epic", external_ref: "epic-old1" },
+    { id: "fxt-p.1" },
+    { id: "fxt-p.2" },
+    { id: "fxt-q.1" },
+  ]);
+  assert.deepEqual((await a.walkTree("epic-old1")).map((i) => i.id), ["fxt-p.1", "fxt-p.2"]);
+  assert.deepEqual((await a.walkTree("fxt-p")).map((i) => i.id), ["fxt-p.1", "fxt-p.2"]);
 });

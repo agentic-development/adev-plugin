@@ -91,9 +91,9 @@ describe("BeadsAdapter — status on create (issue-fw00cl)", () => {
 });
 
 describe("BeadsAdapter — dependencies read back (issue-bum897)", () => {
-  it("_toIssue surfaces dependencies resolved to adev ids", () => {
+  it("_toIssue surfaces the dependencies it is given", () => {
     const adapter = new BeadsAdapter("/tmp/nonexistent-beads", { checkBr: false });
-    // br speaks its own id namespace; the adev-facing shape must use adev ids.
+    // br ids are the IDs adev reports, so edges pass through untranslated.
     const raw = {
       id: "br-aaa",
       external_ref: "issue-628",
@@ -176,7 +176,7 @@ describe("BeadsAdapter — _fetchEdges only carries 'blocks' edges (issue-p1uqr8
       { id: "br-2", external_ref: "issue-2", dependency_count: 0 },
     ];
     const edges = adapter._fetchEdges(items);
-    assert.deepEqual(edges.get("br-1"), ["issue-2"]);
+    assert.deepEqual(edges.get("br-1"), ["br-2"]);
   });
 
   it("keeps a 'blocks' edge and drops a sibling 'related' edge on the same issue", () => {
@@ -197,7 +197,7 @@ describe("BeadsAdapter — _fetchEdges only carries 'blocks' edges (issue-p1uqr8
       { id: "br-epic", external_ref: "epic-1", dependency_count: 0 },
     ];
     const edges = adapter._fetchEdges(items);
-    assert.deepEqual(edges.get("br-1"), ["issue-2"]);
+    assert.deepEqual(edges.get("br-1"), ["br-2"]);
   });
 });
 
@@ -399,6 +399,8 @@ describe("BeadsAdapter — affected_modules round-trip (RI-2 fix, bug-selection-
   function withListStub(items) {
     const adapter = new BeadsAdapter("/tmp/nonexistent", { checkBr: false });
     adapter.list = async () => items;
+    // Resolving a former-ID root reads the board scan as well; it is the same board.
+    adapter._scan = () => items;
     return adapter;
   }
 

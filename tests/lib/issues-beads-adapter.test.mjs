@@ -138,7 +138,8 @@ describe("BeadsAdapter", () => {
     // board must not become unreadable because one issue holds odd JSON.
     for (const agent_context of ["not json at all", "[1,2,3]", '"a string"', "", null, "{}"]) {
       const issue = adapter._toIssue({ id: "x", external_ref: "issue-1", agent_context });
-      assert.equal(issue.id, "issue-1");
+      assert.equal(issue.id, "x", "the br id is the reported ID");
+      assert.deepEqual(issue.aliases, ["issue-1"], "an adev-minted external_ref is reported as an alias");
       assert.equal(issue.branch, undefined);
       assert.equal(issue.next_action, null);
     }
