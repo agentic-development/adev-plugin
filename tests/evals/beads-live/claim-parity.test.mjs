@@ -99,20 +99,19 @@ function brRecords(dir) {
 }
 
 /**
- * Resolve an adev id to its br id the way anything outside the adapter must:
- * by scanning `external_ref`. There is no sidecar to consult, and br cannot
- * address an issue by external_ref directly.
+ * The ID adev reports for an issue is its br id, so this is a presence check
+ * that returns it unchanged.
  */
-function brIdOf(dir, adevId) {
-  const found = brRecords(dir).find((i) => i.external_ref === adevId);
-  assert.ok(found, `no beads issue carries external_ref ${adevId}`);
+function brIdOf(dir, id) {
+  const found = brRecords(dir).find((i) => i.id === id);
+  assert.ok(found, `no beads issue has id ${id}`);
   return found.id;
 }
 
 /** The adev-owned slice of an issue's br `agent_context`. */
-function brContextOf(dir, adevId) {
-  const found = brRecords(dir).find((i) => i.external_ref === adevId);
-  assert.ok(found, `no beads issue carries external_ref ${adevId}`);
+function brContextOf(dir, id) {
+  const found = brRecords(dir).find((i) => i.id === id);
+  assert.ok(found, `no beads issue has id ${id}`);
   return JSON.parse(found.agent_context || "{}").adev || {};
 }
 
@@ -355,9 +354,8 @@ describe("beads backend — live br parity", () => {
       assert.equal(
         existsSync(sidecar),
         false,
-        "the adev id ↔ beads id map is derived from `external_ref` on every " +
-          "call and must never be persisted — a second store is what let the " +
-          "claim gate fail open",
+        "there is no id map to persist: the reported id is br's own id, and a " +
+          "second store is what let the claim gate fail open",
       );
     } finally {
       cleanupTempDir(dir);
@@ -390,10 +388,10 @@ describe("beads backend — live br parity", () => {
       assert.equal(seen.pr, "99");
       assert.equal(seen.next_action, "review");
 
-      // Confirm the storage location, not just the round-trip: the adev id is
-      // br's `external_ref` and the rest is br's `agent_context`.
-      const record = brRecords(dir).find((i) => i.external_ref === created.id);
-      assert.ok(record, "the adev id must be br's external_ref");
+      // Confirm the storage location, not just the round-trip: the reported id is
+      // br's own id and the rest is br's `agent_context`.
+      const record = brRecords(dir).find((i) => i.id === created.id);
+      assert.ok(record, "the reported id must be br's own id");
       assert.equal(brContextOf(dir, created.id).spec_ref, "x.spec.md");
     } finally {
       cleanupTempDir(dir);
@@ -450,7 +448,7 @@ describe("beads backend — live br parity", () => {
       await a.claim(issue.id, "alice");
       await a.update(issue.id, { branch: "feat/z" });
 
-      const record = brRecords(dir).find((i) => i.external_ref === issue.id);
+      const record = brRecords(dir).find((i) => i.id === issue.id);
       const ctx = JSON.parse(record.agent_context || "{}");
       assert.equal(ctx.house_rules, "be careful", "adev must not trample foreign context keys");
       assert.equal(ctx.adev.branch, "feat/z");
@@ -467,11 +465,11 @@ describe("beads backend — live br parity", () => {
       await a.init();
 
       const epic = await a.createEpic({ title: "native epic", milestone: "m1" });
-      assert.match(epic.id, /^epic-[a-z0-9]{6}$/);
+      assert.ok(brRecords(dir).some((i) => i.id === epic.id), "br assigned the epic id");
 
       // The point of the change: `br list` shows the epic. Under the old
       // hybrid it lived in a local tasks.json and beads knew nothing of it.
-      const record = brRecords(dir).find((i) => i.external_ref === epic.id);
+      const record = brRecords(dir).find((i) => i.id === epic.id);
       assert.ok(record, "the epic must exist in beads, not beside it");
       assert.equal(record.issue_type, "epic", "and it must be a real beads epic");
 
@@ -491,7 +489,7 @@ describe("beads backend — live br parity", () => {
     }
   });
 
-  it("links parent and child natively while keeping adev's own id namespace", async () => {
+  it("links parent and child natively and reports br's dotted child id", async () => {
     const dir = makeBeadsProject();
     try {
       const a = new BeadsAdapter(dir);
@@ -507,8 +505,8 @@ describe("beads backend — live br parity", () => {
       assert.equal((await a.get(child.id)).parent_id, parent.id);
 
       // br records a real parent-child edge; its hierarchical id (`tst-x.1`)
-      // is br's namespace, not adev's, so adev ids stay flat.
-      const record = brRecords(dir).find((i) => i.external_ref === child.id);
+      // is the ID adev reports.
+      const record = brRecords(dir).find((i) => i.id === child.id);
       assert.ok(record.id.includes("."), `expected a br child id, got ${record.id}`);
     } finally {
       cleanupTempDir(dir);
@@ -577,7 +575,9 @@ describe("beads backend — live br parity", () => {
 
       // The board must NOT look empty to someone who had a sidecar.
       assert.equal(issues.length, 1, "the legacy issue must survive the move");
-      assert.equal(issues[0].id, "issue-1", "under its adev id");
+      assert.equal(issues[0].id, one.id, "under its br id");
+      assert.deepEqual(issues[0].aliases, ["issue-1"], "its adev id still names it");
+      assert.equal((await a.get("issue-1")).id, one.id);
       assert.equal(issues[0].epicId, "epic-1");
       assert.equal(issues[0].spec_ref, "legacy.spec.md");
       assert.equal(issues[0].branch, "feat/old");
@@ -585,7 +585,8 @@ describe("beads backend — live br parity", () => {
       assert.equal(issues[0].claimed_at, "2026-08-01T00:00:00.000Z");
 
       const epics = await a.listEpics();
-      assert.deepEqual(epics.map((e) => e.id), ["epic-1"]);
+      assert.equal(epics.length, 1);
+      assert.deepEqual(epics[0].aliases, ["epic-1"]);
       assert.equal(epics[0].milestone, "m9");
 
       assert.equal(
@@ -596,17 +597,14 @@ describe("beads backend — live br parity", () => {
 
       // Idempotent: a second adapter must not duplicate anything.
       const b = new BeadsAdapter(dir);
-      assert.deepEqual((await b.list()).map((i) => i.id), ["issue-1"]);
-      assert.deepEqual((await b.listEpics()).map((e) => e.id), ["epic-1"]);
-      // issue-613: minting no longer continues a sequence. What must hold is
-      // that a post-migration mint is well-formed and does not land on an id
-      // the migration just claimed.
+      assert.deepEqual((await b.list()).map((i) => i.id), [one.id]);
+      assert.equal((await b.listEpics()).length, 1);
+      // br assigns the new issue's id, so it cannot land on a migrated one.
       const minted = (await b.create({ title: "after migration", type: "task", priority: 2 })).id;
-      assert.match(minted, /^issue-[a-z0-9]{6}$/, "post-migration mint is well-formed");
-      assert.notEqual(minted, "issue-1", "must not collide with a migrated id");
+      assert.notEqual(minted, one.id, "must not collide with a migrated id");
       assert.deepEqual(
         (await b.list()).map((i) => i.id).sort(),
-        ["issue-1", minted].sort(),
+        [one.id, minted].sort(),
         "the migrated issue and the new one coexist",
       );
     } finally {

@@ -5,13 +5,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { BeadsAdapter } from "../../lib/issues/beads-adapter.mjs";
 
-function stubbedAdapter(board, { show } = {}) {
+function stubbedAdapter(board, { show, createId } = {}) {
   const adapter = new BeadsAdapter("/tmp/nonexistent-beads", { checkBr: false });
   adapter._runBrCalls = [];
   adapter._scan = () => board;
   adapter._scanRaw = () => board;
   adapter._runBr = (args) => {
     adapter._runBrCalls.push(args);
+    if (args[0] === "create" && createId) return JSON.stringify({ id: createId });
     return args[0] === "show" && show ? JSON.stringify(show) : "{}";
   };
   return adapter;
@@ -200,4 +201,68 @@ test("updateEpic refuses an id that fails the guard before anything reaches br",
   const a = stubbedAdapter([{ id: "--force", issue_type: "epic" }]);
   await assert.rejects(a.updateEpic("--force", { title: "t" }), { code: "INVALID_ISSUE_ID" });
   assert.equal(writes(a).length, 0);
+});
+
+// ─── Task 7.2: br assigns the ID; a supplied id is an alias; a reference passes through (BEH-2, BEH-8) ───
+
+test("create mints nothing and sends no --external-ref without a reference (BEH-2)", async () => {
+  const a = stubbedAdapter([], { createId: "fxt-9" });
+  const c = await a.create({ title: "t" });
+  const argv = a._runBrCalls.find((x) => x[0] === "create");
+  assert.equal(argv.some((t) => t.startsWith("--external-ref")), false);
+  assert.equal(c.id, "fxt-9");
+});
+
+test("a reference travels as one --external-ref=<value> element, unchanged (BEH-2, BD-2)", async () => {
+  const a = stubbedAdapter([], { createId: "fxt-9" });
+  await a.create({ title: "t", external_ref: "-owner/repo#12" });
+  assert.ok(a._runBrCalls.find((x) => x[0] === "create").includes("--external-ref=-owner/repo#12"));
+});
+
+test("a supplied id is the first alias and is never sent to br as an id or reference", async () => {
+  const a = stubbedAdapter([], { createId: "fxt-9" });
+  const c = await a.create({ title: "t", id: "issue-7", aliases: ["issue-old"] });
+  const argv = a._runBrCalls.find((x) => x[0] === "create");
+  assert.deepEqual(JSON.parse(argAfter(argv, "--agent-context")).adev.aliases, ["issue-7", "issue-old"]);
+  assert.equal(argv.some((t) => t.startsWith("--external-ref")), false);
+  assert.deepEqual(c.aliases, ["issue-7", "issue-old"]);
+  assert.equal(c.id, "fxt-9");
+});
+
+test("a migration create follows up on the br id it was given, not an external_ref scan", async () => {
+  const a = stubbedAdapter([], { createId: "fxt-9" });
+  await a.create({ title: "t", status: "closed" });
+  assert.deepEqual(a._runBrCalls.find((x) => x[0] === "close").slice(0, 2), ["close", "fxt-9"]);
+});
+
+test("createEpic passes no adev ID and records a supplied one as an alias (Behavior 13b)", async () => {
+  const a = stubbedAdapter([], { createId: "fxt-e" });
+  const e = await a.createEpic({ title: "t", id: "epic-108" });
+  const argv = a._runBrCalls.find((x) => x[0] === "create");
+  assert.equal(argv.some((t) => t === "epic-108" || t.startsWith("--external-ref")), false);
+  assert.deepEqual(JSON.parse(argAfter(argv, "--agent-context")).adev.aliases, ["epic-108"]);
+  assert.equal(e.id, "fxt-e");
+});
+
+test("a create whose br output carries no id fails instead of guessing", async () => {
+  const a = stubbedAdapter([]);
+  await assert.rejects(a.create({ title: "t" }), { code: "BEADS_CREATE_NO_ID" });
+});
+
+test("INVALID_ALIAS on create writes nothing (adapters criterion 8)", async () => {
+  const a = stubbedAdapter([]);
+  for (const bad of ["a b", "-x", "gh-2", "42", "a\u0007"]) {
+    await assert.rejects(a.create({ title: "t", aliases: [bad] }), { code: "INVALID_ALIAS" });
+  }
+  assert.equal(a._runBrCalls.filter((x) => x[0] !== "list").length, 0);
+});
+
+test("createEpic refuses a non-array aliases value and sends a reference as one element", async () => {
+  const a = stubbedAdapter([], { createId: "fxt-e" });
+  await assert.rejects(a.createEpic({ title: "t", aliases: 5 }), { code: "INVALID_ALIAS" });
+  await assert.rejects(a.createEpic({ title: "t", aliases: "epic-1" }), { code: "INVALID_ALIAS" });
+  await assert.rejects(a.createEpic({ title: "t", external_ref: 5 }), { code: "INVALID_EXTERNAL_REF" });
+  assert.equal(a._runBrCalls.length, 0);
+  await a.createEpic({ title: "t", external_ref: "-ref" });
+  assert.ok(a._runBrCalls.find((x) => x[0] === "create").includes("--external-ref=-ref"));
 });

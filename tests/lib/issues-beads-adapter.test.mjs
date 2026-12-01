@@ -102,34 +102,9 @@ describe("BeadsAdapter", () => {
     );
   });
 
-  it("mints merge-safe ids that collide with nothing already on the board", () => {
-    // issue-613: ids are no longer `max(external_ref) + 1`. Sequential
-    // allocation is safe within one file and across worktrees but NOT across
-    // git branches — two sessions off one baseline mint the same number and
-    // only discover it at merge. Randomness needs no shared counter, which is
-    // the property a branch cannot otherwise obtain.
+  it("has no adev ID minter: br assigns every ID", () => {
     const adapter = new BeadsAdapter("/tmp/nonexistent", { checkBr: false });
-    const scan = [
-      { id: "a", external_ref: "issue-1" },
-      { id: "b", external_ref: "issue-7" }, // may well be closed — `-s all` sees it
-      { id: "c", external_ref: "epic-2" },
-      { id: "d" },
-    ];
-
-    const minted = adapter._nextId("issue", scan);
-    assert.match(minted, /^issue-[a-z0-9]{6}$/, "prefix stays quotable");
-    assert.ok(
-      !["issue-1", "issue-7"].includes(minted),
-      "must not reuse an id already on the board",
-    );
-    assert.match(adapter._nextId("epic", scan), /^epic-[a-z0-9]{6}$/);
-    assert.match(adapter._nextId("issue", []), /^issue-[a-z0-9]{6}$/);
-
-    // The point of the change: independent mints do not agree.
-    const many = new Set(
-      Array.from({ length: 50 }, () => adapter._nextId("issue", scan)),
-    );
-    assert.equal(many.size, 50, "50 independent mints must all differ");
+    assert.equal(adapter._nextId, undefined);
   });
 
   it("never throws on malformed or foreign agent_context", () => {

@@ -557,6 +557,7 @@ describe("no sentinel behind a symlinked board directory (never-migrated board)"
       const adapter = new BeadsAdapter(dir, { checkBr: false });
       adapter._runBr = (args) => {
         calls.push(args);
+        if (args[0] === "create") return JSON.stringify({ id: "br-2" });
         return JSON.stringify({ issues: [{ id: "br-1", external_ref: "issue-1", title: "live", status: "open", issue_type: "task", priority: 2 }] });
       };
       assert.deepEqual((await adapter.list({})).map((i) => i.id), ["br-1"]);
