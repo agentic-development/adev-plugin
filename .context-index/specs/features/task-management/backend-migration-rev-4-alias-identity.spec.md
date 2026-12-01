@@ -1,7 +1,7 @@
 ---
 charter: task-management
 kind: action
-status: review-passed
+status: implemented
 risk_level: high
 revision: 2
 charter-revision: 6

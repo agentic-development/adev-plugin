@@ -1,7 +1,7 @@
 ---
 charter: task-management
 kind: behavioral
-status: review-passed
+status: implemented
 risk_level: medium
 revision: 2
 charter-revision: 3

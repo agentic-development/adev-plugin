@@ -1,14 +1,73 @@
 ---
-partial_schema: spec@1
+partial_schema: implement@1
 mode: cross-cutting
 affects: [task-management, session-awareness, autonomous-bugfix-loop]
 kind: behavioral
-status: review-passed
+status: implemented
 risk_level: medium
 revision: 3
 created: 2026-11-30
 updated: 2026-11-30
 tracker-ref: "GitHub #452; PR #454"
+source-manifest:
+  sha: "5a6c985"
+  files:
+    - docs/cli-reference.md
+    - docs/concepts.md
+    - docs/configuration.md
+    - docs/troubleshooting.md
+    - lib/cli/issues-migrate.mjs
+    - lib/cli/issues-mutate.mjs
+    - lib/cli/issues-next.mjs
+    - lib/cost-summary.mjs
+    - lib/issues/beads-adapter.mjs
+    - lib/issues/github-adapter.mjs
+    - lib/issues/github/board-read.mjs
+    - lib/issues/github/decode.mjs
+    - lib/issues/github/errors.mjs
+    - lib/issues/github/migrate.mjs
+    - lib/issues/github/reference.mjs
+    - lib/issues/id-utils.mjs
+    - lib/issues/identity.mjs
+    - lib/issues/interface.mjs
+    - lib/issues/json-adapter.mjs
+    - lib/milestones.mjs
+    - lib/retro/issue-id-validation.mjs
+    - lib/retro/session-metrics.mjs
+    - lib/session-capture.mjs
+    - skills/bugfix-loop/references/steps/step-2-select-a-bug.md
+    - tests/docs/github-backend-docs.test.mjs
+    - tests/evals/beads-live/beads.conformance.test.mjs
+    - tests/evals/beads-live/claim-parity.test.mjs
+    - tests/issues/beads-adapter.test.mjs
+    - tests/issues/beads-identity.test.mjs
+    - tests/issues/conformance/contract-cases.mjs
+    - tests/issues/conformance/github-differences.test.mjs
+    - tests/issues/conformance/github-identity.conformance.test.mjs
+    - tests/issues/conformance/identity-cases.mjs
+    - tests/issues/conformance/json.conformance.test.mjs
+    - tests/issues/github/adapter-read.test.mjs
+    - tests/issues/github/adapter-update-close.test.mjs
+    - tests/issues/github/claim.test.mjs
+    - tests/issues/github/eventual-consistency.test.mjs
+    - tests/issues/github/fixtures/migrate.mjs
+    - tests/issues/github/legacy-id-list.test.mjs
+    - tests/issues/github/migrate-identity.test.mjs
+    - tests/issues/github/migrate-safety.test.mjs
+    - tests/issues/github/migrate-skip-existing.test.mjs
+    - tests/issues/github/migrate.test.mjs
+    - tests/issues/identity-seams.test.mjs
+    - tests/issues/identity.test.mjs
+    - tests/issues/json-identity.test.mjs
+    - tests/issues/next.test.mjs
+    - tests/issues/read-only-sentinel.test.mjs
+    - tests/lib/cli-issues-migrate-identity.test.mjs
+    - tests/lib/cli-issues-migrate.test.mjs
+    - tests/lib/issues-beads-adapter.test.mjs
+    - tests/lib/migrate-collected-failures.test.mjs
+    - tests/lib/retro-issue-id-validation.test.mjs
+    - tests/lib/session-capture-validate.test.mjs
+  computed-at: "2026-12-01T01:31:01.505Z"
 ---
 
 # Live Spec: Issue Identity Across Backends
