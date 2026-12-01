@@ -66,11 +66,26 @@ test('validateIssueId: leading hyphen rejected (must start alnum)', () => {
   assert.equal(r.reason, 'charset');
 });
 
-test('validateIssueId: charset OK but parseId returns null → unrecognized', () => {
-  const result = validateIssueId('zzz-not-an-id');
-  assert.equal(result.ok, false);
-  assert.equal(result.reason, 'unrecognized');
+test('validateIssueId: charset OK but not an issue ID on any backend → unrecognized', () => {
+  // All-digit values and a bare `gh-` read as GitHub references, not IDs.
+  for (const bad of ['12', 'gh-']) {
+    const result = validateIssueId(bad);
+    assert.equal(result.ok, false, bad);
+    assert.equal(result.reason, 'unrecognized', bad);
+  }
 });
+
+for (const id of ['fde-3n6g', 'adev-plugin-j7pq.3', 'gh-12', 'gh-owner.repo.3']) {
+  test(`validateIssueId: accepts native backend ID ${id} (BEH-11)`, () => {
+    assert.equal(validateIssueId(id).ok, true);
+  });
+}
+
+for (const bad of ['fde 3n6g', 'fde-3n6g\n', 'fde-\u00073n6g']) {
+  test(`validateIssueId: rejects ${JSON.stringify(bad)}`, () => {
+    assert.equal(validateIssueId(bad).ok, false);
+  });
+}
 
 test('validateIssueId: non-string input', () => {
   for (const bad of [null, undefined, 123, {}, []]) {

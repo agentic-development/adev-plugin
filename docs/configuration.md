@@ -274,6 +274,8 @@ tasks:
   backend: json
 ```
 
+**Beads identity:** an item's ID is br's own key (`fde-pj4r`, `fde-pj4r.20`), and dependency edges are reported by br ID. Former IDs are aliases kept in `agent_context.adev.aliases`; an `issue-…`, `epic-…` or `bd-…` value an older adev wrote into br's `external_ref` still resolves as an alias, as long as it equals no br ID on the board. `external_ref` belongs to you: adev never writes an ID into it and never matches a lookup against it, so a URL or `repo#n` there stays a reference. See [IDs, aliases and references](concepts.md#ids-aliases-and-references).
+
 **Beads board git topology:** when `backend: beads`, the board (`.beads/issues.jsonl`) is not tracked inside `main`'s history. It lives on a dedicated `beads-board` orphan branch and `.beads/` is a linked git worktree checked out against that branch — so worktrees and clones share one live board without a PR cycle. No extra config is needed; `adev install`/`adev upgrade` auto-provision `.beads/` as that worktree. A repo that already tracks `.beads/` on `main` needs a one-time `adev issues board migrate` to move it. See [`adev issues board migrate`](cli-reference.md#issues) in the CLI reference for the full command, checkpoint/resume behavior, and error codes.
 
 #### `tasks.github`

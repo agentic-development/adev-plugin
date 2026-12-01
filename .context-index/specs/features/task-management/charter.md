@@ -1,8 +1,8 @@
 ---
 kind: feature
 status: approved
-revision: 35
-updated: 2026-11-27
+revision: 36
+updated: 2026-11-30
 tracker-ref: agentic-development/adev-plugin#441
 ---
 
@@ -107,11 +107,11 @@ This charter retains ownership of *what* the issue board means: lifecycle, tiere
 
 | Entity | Description | Key Attributes |
 |--------|-------------|----------------|
-| WorkItem | Generic tiered work unit (unifies former Epic and Issue entities) | id (dotted or legacy flat), title, status, priority (0-4), type (free-text, default "task"), parent_id (optional), next_action (free-text, optional), plan_ref (optional), plan_task (optional), dependencies [], notes, **affected_modules (optional array of manifest `modules[].slug` values or reserved safety tags, default empty — see revision 8 Migration Notes)**, created, updated |
+| WorkItem | Generic tiered work unit (unifies former Epic and Issue entities) | id (the backend's own: dotted or legacy flat on json, br's key on beads, `gh-<n>` on github), **aliases (former IDs, validated, each resolving to this item)**, **external_ref (the user's reference, never an ID)**, title, status, priority (0-4), type (free-text, default "task"), parent_id (optional), next_action (free-text, optional), plan_ref (optional), plan_task (optional), dependencies [], notes, **affected_modules (optional array of manifest `modules[].slug` values or reserved safety tags, default empty — see revision 8 Migration Notes)**, created, updated |
 | TierConfig | Manifest-driven tier prefix convention (json/file/beads backends) | prefixes (default `{e: Epic, f: Feature, t: Task}`); override via `tasks.tier_prefixes` |
 | IssueBoard | The persistent store containing all work items | backend (json/file/beads/github), project-root, tier_config |
 | GithubBoardConfig | Manifest configuration of a github board (revision 10) | project (Projects v2 URL), repo (`<owner>/<repo>` where new issues are created), status_field (single-select field adev drives), status_map (adev status → project option for writes; one or more options → adev status for reads), priority_field (optional; fallback `priority:N` labels), type_source (`auto` / `issue_types` / `labels`), fields (per-field Project field name overrides), claim_settle_ms (claim confirmation re-read delay) |
-| MigrationIdMap | The old-ID → GitHub-item link written by a migration to github (revision 10). Stored **on the GitHub item itself** as a read-only `legacy_id` Project field, not in a repository file: the target board is the single source of truth, as the beads migration already settled when it retired `.beads-map.json` because a second store could disagree with the board. Visible in every clone and in CI, and the key that makes re-runs idempotent | per migrated item: `legacy_id` (old adev ID); the source backend and migration time are recorded in the migration report, not on the item |
+| MigrationIdMap | The old-ID → GitHub-item link written by a migration to github (revision 10); as of revision 36 it is the alias list: former IDs are aliases, resolved by the shared resolver on every backend. Stored **on the GitHub item itself** as a read-only `legacy_id` Project field, not in a repository file: the target board is the single source of truth, as the beads migration already settled when it retired `.beads-map.json` because a second store could disagree with the board. Visible in every clone and in CI, and the key that makes re-runs idempotent | per migrated item: `legacy_id` (the alias list, source ID first, single-space separated); the source backend and migration time are recorded in the migration report, not on the item |
 
 On the github backend a WorkItem's `id` is a **GitHub canonical ID** — `gh-<n>` for the home repository, or a `gh-`-prefixed owner/repository/number encoding for any other repository — derived from GitHub's issue number and never minted by adev. All other WorkItem attributes are unchanged.
 
@@ -124,7 +124,7 @@ On the github backend a WorkItem's `id` is a **GitHub canonical ID** — `gh-<n>
 - A WorkItem may reference a plan file (`plan_ref`) and a task line within that plan (`plan_task`)
 - A Feature WorkItem (any item at the second tier under default convention) corresponds 1:1 to a Live Spec when created by `/adev:specify`
 - On the github backend: a WorkItem's parent is its GitHub sub-issue parent and its children are its sub-issues; a blocking dependency is a GitHub blocked-by link
-- A migrated WorkItem has exactly one old ID in the MigrationIdMap, and `get(oldId)` resolves to it
+- A migrated WorkItem holds its source ID first among its aliases, and `get(oldId)` resolves to it; an old ID two items hold throws `AMBIGUOUS_ALIAS`
 
 ### Invariants
 
@@ -139,7 +139,7 @@ On the github backend a WorkItem's `id` is a **GitHub canonical ID** — `gh-<n>
 - Per-parent counters are monotonic (closing or deleting `e1.f1.t1` does not free that ID for future tasks under `e1.f1`)
 - Hierarchy depth is determined by dot count in the ID; no maximum depth
 - Legacy flat IDs (`epic-N`, `issue-N`, `bd-XXXXXX`) continue to parse and operate as root-level WorkItems with no enforced parent relationship
-- Tree walking via `walkTree(parentId)` is a plain ID-prefix match against `<parentId>.`, defined for any parent id shape — tiered (`e1.*`, `e1.f1.*`), legacy flat, or a `parseId()`-unrecognized id (`mintFlatId()` hashes, br `--slug` ids). It returns an empty list only when no item is literally prefixed that way, never because the parent id's own shape was rejected upfront (adev-plugin-walktree-parseid-real-ids-sa9i: production boards mint non-tiered-shaped parent ids that still carry literal `<parentId>.<n>` children outside `create()`'s tiered path).
+- Tree walking via `walkTree(parentId)` is a plain ID-prefix match against `<parentId>.`, defined for any parent id shape — tiered (`e1.*`, `e1.f1.*`), legacy flat, or a `parseId()`-unrecognized id (`mintFlatId()` hashes, br `--slug` ids). On beads the root is first resolved (an alias names the same root) and the prefix is then matched against br's dotted IDs. It returns an empty list only when no item is literally prefixed that way, never because the parent id's own shape was rejected upfront (adev-plugin-walktree-parseid-real-ids-sa9i: production boards mint non-tiered-shaped parent ids that still carry literal `<parentId>.<n>` children outside `create()`'s tiered path).
 
 **github backend (revision 10):**
 
@@ -229,7 +229,7 @@ On the github backend a WorkItem's `id` is a **GitHub canonical ID** — `gh-<n>
 | `IssueManager.createEpic(epic)` | function | (Deprecated, kept for back-compat) Calls `create()` with no parent |
 | `IssueManager.updateEpic(id, changes)` | function | (Deprecated, kept for back-compat) Calls `update()` |
 | `getIssueManager(manifest)` | function | Registry: returns active backend adapter; reads tier config from manifest. For `tasks.backend: github` returns `GithubAdapter` and never falls back to JSON — preflight failures throw named errors. |
-| `IssueManager.*` on the github backend | function | Contract unchanged. `walkTree()` follows sub-issues; `claim()` is write + re-read + rollback; `get()` also resolves migrated old IDs via the MigrationIdMap; `claim(id, owner)` records the caller-supplied `owner`, never the authenticated `gh` user, so agents can run under a bot account or GitHub App. |
+| `IssueManager.*` on the github backend | function | Contract unchanged. `walkTree()` follows sub-issues; `claim()` is write + re-read + rollback; `get()` also resolves migrated old IDs through the alias list; `claim(id, owner)` records the caller-supplied `owner`, never the authenticated `gh` user, so agents can run under a bot account or GitHub App. |
 | `adev issues github setup [--check] [--dry-run] [--yes] [--json]` | CLI verb | `--check`: read-only verification of the configured project; exits 0 when every required field and option is present with the right type (drift is reported as a warning) and 1 otherwise. Without `--check`: prints its write set, then creates the recommended default board's missing fields after interactive confirmation or `--yes` (non-interactive without `--yes` exits 1 with `SETUP_CONFIRMATION_REQUIRED`); `--dry-run` prints the write set without writing. |
 | `tasks.github.*` | manifest config | `project`, `repo`, `status_field`, `status_map`, `priority_field`, `type_source`, `fields`, `claim_settle_ms`. The `tasks.*` namespace stays co-owned with Setup. |
 | GitHub preflight error codes | error contract | Named codes for: `gh` missing, unauthenticated, missing scopes, project not found, field missing, unmapped status option, rate limited. Separately, a write to a board left read-only by a migration throws its own named error from the json/beads adapters. Exact names fixed by the Live Spec. |
@@ -314,3 +314,5 @@ Maintainer decisions taken in this revision:
 - **Approval-gate enforcement** through branch protection belongs to `unified-gates` (`adev-plugin-github-enforced-gates-groz`) and works with any backend.
 
 Existing backends change in one respect only: after a migration to github, the json and beads adapters refuse writes to the source board. The marker that records this is board state, so its location and format are fixed with `agent-reliable-state-artifacts` (which owns `tasks.json`) during specification. The MigrationIdMap lives on the GitHub items as a `legacy_id` Project field, so it needs no repository file — corrected during specification after finding that `.beads-map.json`, which the first wording proposed to generalize, had already been retired in favour of the board being its own source of truth.
+
+Revision 36 (2026-11-30) makes identity backend-neutral (`cross-cutting/issue-identity.spec.md`): an issue's ID is the backend's own key, former IDs are validated aliases resolved by one shared resolver, and the user's `external_ref` is never an ID. `WorkItem` gains `aliases` and `external_ref`; the MigrationIdMap becomes the alias list. Capability Map rows stay at their current status.

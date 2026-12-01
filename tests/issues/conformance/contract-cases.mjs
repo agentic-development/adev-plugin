@@ -316,10 +316,13 @@ export const CASES = Object.freeze([
  *
  * @param {(caseName: string) => object} makeManager - called once per case, inside the
  *   test, with that case's name; it returns a fresh IssueManager for the case alone.
+ * @param {{ skip?: Record<string, string> }} [opts] - `skip` maps a case name to the reason a
+ *   backend does not yet honor it; the case is registered as skipped with that reason, so a known
+ *   divergence stays visible in the run instead of vanishing from it.
  */
-export function contractCases(makeManager) {
+export function contractCases(makeManager, { skip = {} } = {}) {
   for (const { name, run } of CASES) {
-    test(name, async () => {
+    test(name, { skip: skip[name] }, async () => {
       const manager = await makeManager(name);
       const missing = CONTRACT_METHODS.filter((method) => typeof manager?.[method] !== "function");
       assert.deepEqual(missing, [], `makeManager("${name}") must return an IssueManager`);

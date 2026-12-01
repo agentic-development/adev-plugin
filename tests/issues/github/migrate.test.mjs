@@ -761,14 +761,16 @@ test("an unanchored record for a source item outside this run's scope is refused
   });
 });
 
-test("an in-scope target item whose decode failed is refused up front with its own code, never treated as partial", async () => {
+test("an in-scope target item whose decode failed is refused up front with its own code in the collected result, never treated as partial", async () => {
   await withBoard(async (dir, manifest) => {
     const r = await migrate(dir, manifest, ["--to", "github", "--yes"], migrateFx.inScopeUndecodable);
     assert.equal(r.code, 1);
-    const lines = lineWith(r, "GITHUB_UNMAPPED_STATUS");
-    assert.equal(lines.length, 1, r.stderr.join("\n"));
-    assert.ok(lines[0].includes("gh-101"), lines[0]);
-    assert.equal(r.stdout, "");
+    assert.equal(lineWith(r, "MIGRATE_PREWRITE_FAILED").length, 1, r.stderr.join("\n"));
+    const report = JSON.parse(r.stdout);
+    assert.equal(report.failures.length, 1);
+    assert.equal(report.failures[0].code, "GITHUB_UNMAPPED_STATUS");
+    assert.equal(report.failures[0].source_id, "e1");
+    assert.ok(report.failures[0].message.includes("gh-101"), report.failures[0].message);
     assert.deepEqual(mutations(r.exec), []);
     assert.equal(existsSync(join(dir, STATE)), false);
   });
