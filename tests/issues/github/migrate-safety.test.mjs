@@ -215,6 +215,8 @@ test("--dry-run: no mutation, no local write, no commit, no prompt; the report a
       target: "github",
       in_scope: { issues: 2, epics: 1 },
       already_migrated: 0,
+      skipped_existing: [],
+      dependencies_unreplayed: [],
       would_create: { issues: 2, epics: 1 },
       dependencies_to_replay: 1,
       github: {
