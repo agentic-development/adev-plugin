@@ -29,7 +29,7 @@ test("walkTree: transitive sub-issues on the project, sorted; a cycle throws", a
 test("old IDs resolve through legacy_id; ambiguity refused; unknown → null", async () => {
   const { a } = adapter([...board.migrated, issueNotFound(99999)]);
   assert.equal((await a.get("issue-7k3f9a")).id, "gh-41");
-  await assert.rejects(a.get("epic-2"), { code: "GITHUB_AMBIGUOUS_LEGACY_ID" });
+  await assert.rejects(a.get("epic-2"), { code: "AMBIGUOUS_ALIAS" });
   assert.equal(await a.get("issue-zzzzzz"), null);
   assert.equal(await a.get("gh-99999"), null);
 });
@@ -291,7 +291,7 @@ test("get: native beads IDs with a custom prefix and dotted children resolve thr
 
 test("get: an ambiguous legacy ID names every matching item", async () => {
   const { a } = adapter(board.migrated);
-  await assert.rejects(a.get("epic-2"), rejectsNaming("GITHUB_AMBIGUOUS_LEGACY_ID", "gh-42", "gh-43"));
+  await assert.rejects(a.get("epic-2"), rejectsNaming("AMBIGUOUS_ALIAS", "gh-42", "gh-43"));
 });
 
 test("unmapped status: list and walkTree name every offending ID; get names its ID and option", async () => {

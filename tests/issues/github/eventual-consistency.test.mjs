@@ -228,7 +228,7 @@ test("old IDs still resolve through the listing's Legacy ID text, with no direct
   const { a, exec } = make(board.migrated);
   assert.equal((await a.get("issue-7k3f9a")).id, "gh-41");
   assert.equal((await a.get("bd-a1b2c3")).id, "gh-44");
-  await assert.rejects(a.get("epic-2"), { code: "GITHUB_AMBIGUOUS_LEGACY_ID" });
+  await assert.rejects(a.get("epic-2"), { code: "AMBIGUOUS_ALIAS" });
   assert.equal(await a.get("issue-zzzzzz"), null);
   assert.deepEqual(lookups(exec), []);
   assert.equal(count(exec, "ProjectItems"), 1);

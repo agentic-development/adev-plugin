@@ -36,9 +36,9 @@ test("(e) stale lease takeover returns the json-shaped takeover object; status u
   assert.deepEqual(Object.keys(item.takeover).sort(), ["previous_claimed_at", "previous_owner", "ttl_minutes"]);
   assert.equal(item.status, "open");
 });
-test("legacy IDs on claim: unknown → NOT_FOUND, ambiguous → GITHUB_AMBIGUOUS_LEGACY_ID", async () => {
+test("legacy IDs on claim: unknown → NOT_FOUND, ambiguous → AMBIGUOUS_ALIAS", async () => {
   await assert.rejects(make(claims.migratedBoard).a.claim("issue-zzzzzz", "agent-b"), { code: "NOT_FOUND" });
-  await assert.rejects(make(claims.migratedBoard).a.claim("epic-2", "agent-b"), { code: "GITHUB_AMBIGUOUS_LEGACY_ID" });
+  await assert.rejects(make(claims.migratedBoard).a.claim("epic-2", "agent-b"), { code: "AMBIGUOUS_ALIAS" });
 });
 // Release clears are `clear` slots of the one SetFields document (there is no
 // ClearFields operation), so the order is the slot order of that request's field ids.
@@ -438,9 +438,9 @@ test("release is lease-blind: the holder releases its own expired lease", async 
   assert.equal(item.owner, undefined);
 });
 
-test("legacy IDs on release: unknown → NOT_FOUND, ambiguous → GITHUB_AMBIGUOUS_LEGACY_ID", async () => {
+test("legacy IDs on release: unknown → NOT_FOUND, ambiguous → AMBIGUOUS_ALIAS", async () => {
   await assert.rejects(make(claims.migratedBoard).a.release("issue-zzzzzz", "agent-a"), { code: "NOT_FOUND" });
-  await assert.rejects(make(claims.migratedBoard).a.release("epic-2", "agent-a"), { code: "GITHUB_AMBIGUOUS_LEGACY_ID" });
+  await assert.rejects(make(claims.migratedBoard).a.release("epic-2", "agent-a"), { code: "AMBIGUOUS_ALIAS" });
 });
 
 // ---------------------------------------------------------------------------

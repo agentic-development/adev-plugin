@@ -39,7 +39,7 @@ test("a Legacy ID of `fde-3n6g issue-qlht3q` decodes as two aliases and resolves
 
 test("an alias held by two items is ambiguous, whichever position it sits in", async () => {
   const { manager } = githubManager([...buildBoard([task(1, { legacy: "fde-a issue-dup" }), task(2, { legacy: "issue-dup" })]), issueNotFound(99999)]);
-  await assert.rejects(manager.get("issue-dup"), { code: "GITHUB_AMBIGUOUS_LEGACY_ID" });
+  await assert.rejects(manager.get("issue-dup"), { code: "AMBIGUOUS_ALIAS" });
   assert.equal((await manager.get("fde-a")).id, "gh-1");
 });
 
@@ -98,4 +98,36 @@ test("update never writes Legacy ID or aliases, and list reports aliases and an 
   const [only] = await manager.list({});
   assert.deepEqual(only.aliases, ["fde-a", "issue-b"]);
   assert.equal(only.external_ref, "");
+});
+
+test("an old ID held as an element by two items is AMBIGUOUS_ALIAS from get() and mutations (BEH-3)", async () => {
+  const fx = [...buildBoard([task(1, { legacy: "fde-3n6g issue-a1" }), task(2, { legacy: "issue-a1" })]), issueNotFound(99999)];
+  for (const call of [(m) => m.get("issue-a1"), (m) => m.update("issue-a1", { title: "x" }), (m) => m.claim("issue-a1", "agent-a"), (m) => m.close("issue-a1", "r")]) {
+    const { manager } = githubManager(fx);
+    await assert.rejects(call(manager), (e) => e.code === "AMBIGUOUS_ALIAS" && e.ids.join() === "gh-1,gh-2");
+  }
+  const { manager } = githubManager(fx);
+  assert.equal(await manager.get("issue-none"), null);
+  await assert.rejects(manager.update("issue-none", {}), { code: "NOT_FOUND" });
+});
+
+test("NOT_FOUND truncates the input it echoes; a control character is refused earlier as an invalid ID", async () => {
+  const { manager } = githubManager([...buildBoard([task(1)]), issueNotFound(99999)]);
+  await assert.rejects(
+    manager.update(`issue-${"z".repeat(120)}`, { title: "x" }),
+    (e) => e.code === "NOT_FOUND" && e.message.includes("…") && !e.message.includes("z".repeat(100)),
+  );
+  await assert.rejects(manager.update("\u001b[31mx", { title: "x" }), { code: "GITHUB_INVALID_ID" });
+});
+
+test("a parent, dependency or epic that is not found echoes its input truncated; an ambiguous parent is AMBIGUOUS_ALIAS", async () => {
+  const long = `issue-${"z".repeat(120)}`;
+  const echoed = (e, code) => e.code === code && e.message.includes("…") && !e.message.includes("z".repeat(100));
+  const fx = [...buildBoard([task(1, { legacy: "issue-dup" }), task(2, { legacy: "issue-dup" })]), issueNotFound(99999)];
+  const { manager, exec } = githubManager(fx);
+  await assert.rejects(manager.create({ title: "adev-fixture: t", parent_id: long }), (e) => echoed(e, "PARENT_NOT_FOUND"));
+  await assert.rejects(manager.create({ title: "adev-fixture: t", dependencies: [long] }), (e) => echoed(e, "NOT_FOUND"));
+  await assert.rejects(manager.updateEpic(long, { title: "x" }), (e) => echoed(e, "NOT_FOUND"));
+  await assert.rejects(manager.create({ title: "adev-fixture: t", parent_id: "issue-dup" }), { code: "AMBIGUOUS_ALIAS" });
+  assert.equal(exec.calls.filter(isMutation).length, 0);
 });

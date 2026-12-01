@@ -49,10 +49,10 @@ test("planTask on update is refused", async () => {
   await assert.rejects(make(writes.openItem).a.update("gh-6", { planTask: 2 }), { code: "BOARD_GRANULARITY_VIOLATION" });
 });
 
-test("legacy IDs on update and close: unknown → NOT_FOUND, ambiguous → GITHUB_AMBIGUOUS_LEGACY_ID", async () => {
+test("legacy IDs on update and close: unknown → NOT_FOUND, ambiguous → AMBIGUOUS_ALIAS", async () => {
   for (const call of [(a, id) => a.update(id, { next_action: "x" }), (a, id) => a.close(id, "r")]) {
     await assert.rejects(call(make(writes.migratedBoard).a, "issue-zzzzzz"), { code: "NOT_FOUND" });
-    await assert.rejects(call(make(writes.migratedBoard).a, "epic-2"), { code: "GITHUB_AMBIGUOUS_LEGACY_ID" });
+    await assert.rejects(call(make(writes.migratedBoard).a, "epic-2"), { code: "AMBIGUOUS_ALIAS" });
   }
 });
 

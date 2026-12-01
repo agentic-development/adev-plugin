@@ -137,11 +137,11 @@ test("walkTree: github resolves a legacy ID through legacy_id to the migrated it
   assert.deepEqual(await json.walkTree("epic-9"), []);
 });
 
-test("walkTree: a legacy ID matching no legacy_id walks nothing; one matching two refuses with GITHUB_AMBIGUOUS_LEGACY_ID", async () => {
+test("walkTree: a legacy ID matching no legacy_id walks nothing; one matching two refuses with AMBIGUOUS_ALIAS", async () => {
   const { manager } = githubManager(board.migrated);
   assert.deepEqual(await manager.walkTree("issue-zzzzzz"), []);
   await assert.rejects(manager.walkTree("epic-2"), (err) => {
-    assert.equal(err.code, "GITHUB_AMBIGUOUS_LEGACY_ID");
+    assert.equal(err.code, "AMBIGUOUS_ALIAS");
     assert.deepEqual([...err.ids].sort(), ["gh-42", "gh-43"]);
     return true;
   });
