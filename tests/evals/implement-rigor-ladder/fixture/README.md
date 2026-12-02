@@ -10,7 +10,7 @@ library.
 | `example.spec.md` | The spec (`risk_level: medium`, so `lite` is not ruled out by risk) |
 | `example.plan.md` | The 7-task plan |
 | `example.routing.json` | The routing sidecar `/adev:route` would write for the plan |
-| `seed/` | The project the run starts from: source, passing tests, `.context-index/manifest.yaml` and `constitution.md`. Its own `package.json` makes it a nested project, so `scripts/run-tests.mjs` never runs `seed/tests/` |
+| `seed/` | The project the run starts from: source, passing tests, `.context-index/manifest.yaml`, `constitution.md` and `platform-context.yaml` (the `model_tiers` implementer and reviewer dispatches resolve; without it every subagent inherits the orchestrator's `--model`). Its own `package.json` makes it a nested project, so `scripts/run-tests.mjs` never runs `seed/tests/` |
 | `probes/` | Held-out tests, one per seeded defect. The implementer never sees them: the harness copies them into the sandbox only after a run, then removes them |
 | `edge-probes/` | The held-out edge-case battery (see "Edge probes"), copied in and removed the same way |
 

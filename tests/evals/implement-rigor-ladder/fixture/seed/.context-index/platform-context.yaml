@@ -1,0 +1,7 @@
+# Without model_tiers, /adev:implement dispatches implementers and reviewers
+# with no model, so every subagent inherits the orchestrator's model and the
+# adev arms are not measured at the tiers a configured project runs them on.
+model_tiers:
+  fast:      claude-haiku-5-5
+  capable:   claude-sonnet-5-5
+  reasoning: claude-opus-5-5

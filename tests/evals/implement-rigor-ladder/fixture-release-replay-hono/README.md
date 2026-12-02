@@ -11,7 +11,7 @@ It holds only adev-authored files and pinned references. No hono source or test 
 | `release.routing.json` | The routing sidecar `/adev:route` would write for the plan |
 | `fixture.json` | The pins: `repository`, `seed_sha`, `window_end_sha`, `node_major` and the SHA-256 of `seed/package-lock.json` |
 | `probes.json` | The hidden probes: per task, G and R, the upstream commit, the test files to overlay (path and SHA-256) and the case names, with the 3 underivable cases flagged |
-| `seed/` | The adev-authored overlay committed as the sandbox's second commit. `seed/.context-index/` holds the manifest (quality gate `npm test`, no issue backend), a short constitution and `governance/sensitive-paths.yaml`; `seed/overlay.patch` is the test-environment change to `package.json` and `vitest.config.ts`; `seed/package-lock.json` is the pilots' generated lockfile |
+| `seed/` | The adev-authored overlay committed as the sandbox's second commit. `seed/.context-index/` holds the manifest (quality gate `npm test`, no issue backend), a short constitution, `governance/sensitive-paths.yaml` and `platform-context.yaml` (the `model_tiers` that implementer and reviewer dispatches resolve: fast `claude-haiku-5-5`, capable `claude-sonnet-5-5`, reasoning `claude-opus-5-5`; without it every subagent inherits the orchestrator's `--model`); `seed/overlay.patch` is the test-environment change to `package.json` and `vitest.config.ts`; `seed/package-lock.json` is the pilots' generated lockfile |
 
 The README is adev-authored provenance and is never shown to the model under test. The spec and the plan name no pull request.
 

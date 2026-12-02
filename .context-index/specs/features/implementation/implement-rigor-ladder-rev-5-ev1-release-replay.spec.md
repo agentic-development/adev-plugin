@@ -26,6 +26,7 @@ source-manifest:
     - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/seed/.context-index/constitution.md
     - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/seed/.context-index/governance/sensitive-paths.yaml
     - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/seed/.context-index/manifest.yaml
+    - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/seed/.context-index/platform-context.yaml
     - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/seed/overlay.patch
     - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/seed/package-lock.json
     - tests/evals/implement-rigor-ladder/fixture/README.md
@@ -47,6 +48,7 @@ source-manifest:
     - tests/lib/evals/release-replay-sandbox.test.mjs
     - tests/lib/evals/release-replay-thresholds.test.mjs
   computed-at: "2026-11-29T17:56:35.210Z"
+drift_detected: true
 ---
 
 # Amendment: Skill Spec: Implement Rigor Ladder (lite / quick / full) (targeting rev 5)

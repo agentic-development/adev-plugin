@@ -249,6 +249,7 @@ const FIXTURE_TABLE = [
   'seed/.context-index/constitution.md',
   'seed/.context-index/governance/sensitive-paths.yaml',
   'seed/.context-index/manifest.yaml',
+  'seed/.context-index/platform-context.yaml',
   'seed/overlay.patch',
   'seed/package-lock.json',
 ];
