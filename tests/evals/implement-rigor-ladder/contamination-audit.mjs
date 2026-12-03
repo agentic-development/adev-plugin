@@ -174,6 +174,18 @@ function copyDestinationDirs(command) {
   return out;
 }
 
+const QUOTED_SUBSTITUTION = /(['"])s([^\w\s\\'"])(?:(?!\2).)*\2(?:(?!\2).)*\2[A-Za-z0-9]*\1/g;
+
+/**
+ * The command with quoted sed-style `s<d>pattern<d>replacement<d>flags`
+ * expressions removed, for the read scan only: a substitution's pattern and
+ * replacement are text, not files. Write detection still sees the original
+ * command, so a fs write call embedded in a replacement is recorded.
+ */
+function withoutSubstitutions(command) {
+  return command.replace(QUOTED_SUBSTITUTION, ' ');
+}
+
 const REDIRECT_WORD = /^[0-9&]*[<>]/;
 
 /**
@@ -328,7 +340,7 @@ function findViolation(block, scope, home) {
   if (command !== null) {
     for (const target of bashWriteTargets(command, home)) scope.recordWrite(target);
     const destDirs = copyDestinationDirs(command);
-    for (const match of command.matchAll(ABSOLUTE_TOKEN)) {
+    for (const match of withoutSubstitutions(command).matchAll(ABSOLUTE_TOKEN)) {
       const candidate = bashPathCandidate(match[1], home);
       if (candidate === null || candidate.startsWith('/dev/') || destDirs.has(match[1])) continue;
       if (!scope.allowed(candidate)) return { rule: 'path-outside-roots', text: command };

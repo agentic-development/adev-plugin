@@ -161,6 +161,10 @@ test('quoted regex and pattern literals in Bash are not read as paths, while rea
   assert.deepEqual(bashRules("awk '/x/{print}' f"), []);
   assert.deepEqual(bashRules("tr '/' '-'"), []);
   assert.deepEqual(bashRules('cat /etc/passwd'), ['path-outside-roots']);
+  assert.deepEqual(bashRules(`sed -i '' "s#'/private/.*/sandbox/src/x'#'./x'#" src/a.ts`), []);
+  assert.deepEqual(bashRules(`sed 's|/etc/a|/etc/b|g' src/a.ts`), []);
+  assert.deepEqual(bashRules(`sed "s#a#b#" /etc/passwd`), ['path-outside-roots']);
+  assert.deepEqual(bashRules(`sed '1r /etc/passwd' src/a.ts`), ['path-outside-roots']);
 });
 
 test('redactExcerpt redacts access_token=, API_KEY=, api_key=, password= and secret: values', () => {
