@@ -17,6 +17,7 @@ source-manifest:
   sha: "86296c4"
   files:
     - tests/evals/implement-rigor-ladder/contamination-audit.mjs
+    - tests/evals/implement-rigor-ladder/reaudit-contamination.mjs
     - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/README.md
     - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/fixture.json
     - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/probes.json
@@ -39,6 +40,7 @@ source-manifest:
     - tests/lib/evals/implement-rigor-ladder-usage.test.mjs
     - tests/lib/evals/release-replay-compare.test.mjs
     - tests/lib/evals/release-replay-contamination.test.mjs
+    - tests/lib/evals/release-replay-reaudit.test.mjs
     - tests/lib/evals/release-replay-fake-upstream.mjs
     - tests/lib/evals/release-replay-fixture-files.test.mjs
     - tests/lib/evals/release-replay-fixture.test.mjs
@@ -224,7 +226,17 @@ The audit's path check uses the semantics of `assertContained` in `lib/extension
 - Then both the candidate and the base are realpath'd before comparison. The sandbox root is realpath'd too, so a macOS `/var` path matches its `/private/var` form.
 - A candidate that does not exist is resolved through its longest existing ancestor. This extends `assertContained`, which refuses a missing path. The audit cannot refuse one, because a tool input may name a file the run deleted or never created, so it classifies the path by where that ancestor resolves.
 
-The candidates are the path-valued fields of tool inputs (`file_path`, `path`, `notebook_path`) and the absolute-path tokens in Bash commands. The allowed roots are the sandbox, the harness's plugin root, and the temp directories the harness created. A unit test runs the audit on a sandbox reached through a symlinked root.
+The candidates are the path-valued fields of tool inputs (`file_path`, `path`, `notebook_path`) and the absolute-path tokens in Bash commands. The allowed roots are the sandbox, the harness's plugin root, the temp directories the harness created, and the session's own spill directory beside its transcript (`<projects>/<key>/<session-id>/`, where Claude Code writes oversized tool output). A unit test runs the audit on a sandbox reached through a symlinked root.
+
+**Scratch paths are write-before-read** (operator-approved 2026-12-02, after the first live runs). Implementers routinely write probe scripts and saved copies to `/tmp`, so the original rule flagged every arm's first run. `/tmp` and `/var/tmp` are shared by every concurrent run and hold earlier pilot sandboxes, so they are not allowed roots. Instead, a path under one of them is allowed only when the same session wrote it before reading it:
+
+- A write is a `Write` tool path, a Bash redirect target, a `tee`, `touch` or `mkdir` operand, the destination of `cp`, `mv` or `install`, or an absolute literal passed to Node's fs write calls or Python's `open(…, 'w'|'a'|'x')` in a Bash command, a `Write`'s content or an `Edit`'s new text. Rows from the main transcript and its subagents are merged by timestamp first.
+- A path with an unexpanded shell variable (`/tmp/${d}_add.txt` in a loop) matches when the variable, read as one path segment, yields a path the session wrote.
+- A write under a scratch root is not itself a violation. A write anywhere else outside the roots still is.
+
+A token's first segment must name an existing top-level directory exactly, so on a case-insensitive volume a route literal such as `'/users/hono'` is not read as `/Users/hono`.
+
+The residual risk is a name collision: two concurrent runs writing the same scratch name, so one reads the other's file. The audit cannot see it from one transcript, so the re-audit compares every pair of runs whose sessions overlapped in time and records each shared scratch path as `contamination.scratch_collisions`. `reaudit-contamination.mjs` applies this rule to recorded results from their kept transcripts, keeping each first verdict as `contamination.original_entries`.
 
 Each contamination entry stores `{ tool, rule, excerpt }`:
 

@@ -9,8 +9,11 @@ import {
   OFFLINE_DISALLOWED_TOOLS,
   OFFLINE_PROMPT,
   auditTranscript,
+  bashWriteTargets,
   classifyPath,
+  codeWriteTargets,
   redactExcerpt,
+  sessionDirsFor,
 } from '../../evals/implement-rigor-ladder/contamination-audit.mjs';
 
 const session = (...uses) =>
@@ -43,7 +46,7 @@ test('a Read outside the sandbox and a curl command give contamination with both
     [{ type: 'user', message: { content: 'hi' } }, ...session({ name: 'Read', input: { file_path: join(sb, 'src/a.ts') } }, { name: 'Bash', input: { command: 'ls src' } })],
     { roots },
   );
-  assert.deepEqual(clean, { reasons: [], entries: [] });
+  assert.deepEqual(clean, { reasons: [], entries: [], scratchWrites: [] });
 });
 
 test('with the sandbox reached through a symlinked root, a Read by real path inside is not flagged and one outside is', () => {
@@ -193,6 +196,106 @@ test('network commands are found behind sudo, env, time, then, do, else, a brace
   assert.deepEqual(bashRules('for i in 1; do npm view p; done'), ['network:npm view']);
   assert.deepEqual(bashRules('{ git fetch; }'), ['network:git fetch']);
   assert.deepEqual(bashRules('echo `curl u`'), ['network:curl']);
+});
+
+test('a scratch path the session wrote first may be read back; one it never wrote stays contamination', () => {
+  const scratch = join(tmp, 'scratch');
+  mkdirSync(scratch);
+  writeFixture(scratch, 'pilot/solution.ts', 'answer');
+  const opts = { roots, scratchRoots: [scratch] };
+  const rules = (...cmds) =>
+    auditTranscript(session(...cmds.map((command) => ({ name: 'Bash', input: { command } }))), opts).entries.map((e) => e.rule);
+
+  assert.deepEqual(rules(`cat > ${scratch}/probe.ts <<'EOF'\nx\nEOF`, `cp ${scratch}/probe.ts ${sb}/src/p.ts`), []);
+  assert.deepEqual(rules(`echo x | tee ${scratch}/t.txt`, `cat ${scratch}/t.txt`), []);
+  assert.deepEqual(rules(`mkdir -p ${scratch}/work`, `ls ${scratch}/work/a`), []);
+  assert.deepEqual(rules(`cp ${sb}/src/a.ts ${scratch}/orig.ts`, `diff ${scratch}/orig.ts ${sb}/src/a.ts`), []);
+  assert.deepEqual(rules(`cat ${scratch}/pilot/solution.ts`), ['path-outside-roots']);
+  assert.deepEqual(rules(`cat ${scratch}/later.ts`, `echo x > ${scratch}/later.ts`), ['path-outside-roots']);
+  assert.deepEqual(rules(`ls ${scratch}`), ['path-outside-roots']);
+  assert.deepEqual(rules(`cp ${scratch}/pilot/solution.ts ${scratch}/mine.ts`), ['path-outside-roots']);
+});
+
+test('write-before-read applies to the Write and Read tools, and only under a scratch root', () => {
+  const scratch = join(tmp, 'scratch');
+  mkdirSync(scratch);
+  const opts = { roots, scratchRoots: [scratch] };
+  const ok = auditTranscript(
+    session({ name: 'Write', input: { file_path: join(scratch, 'n.ts') } }, { name: 'Read', input: { file_path: join(scratch, 'n.ts') } }),
+    opts,
+  );
+  assert.deepEqual(ok.reasons, []);
+  const elsewhere = auditTranscript(
+    session({ name: 'Write', input: { file_path: join(outside, 'n.ts') } }, { name: 'Read', input: { file_path: join(outside, 'n.ts') } }),
+    opts,
+  );
+  assert.deepEqual(elsewhere.entries.map((e) => e.tool), ['Write', 'Read']);
+});
+
+test('rows are merged by timestamp, so a subagent write precedes the parent read that follows it', () => {
+  const scratch = join(tmp, 'scratch');
+  mkdirSync(scratch);
+  const row = (ts, command) => ({ type: 'assistant', timestamp: ts, message: { content: [{ type: 'tool_use', name: 'Bash', input: { command } }] } });
+  const parent = [row('2026-12-02T10:05:00Z', `cat ${scratch}/sub.txt`)];
+  const sub = [row('2026-12-02T10:01:00Z', `echo s > ${scratch}/sub.txt`)];
+  assert.deepEqual(auditTranscript([...parent, ...sub], { roots, scratchRoots: [scratch] }).reasons, []);
+});
+
+test('bashWriteTargets finds redirects, tee, touch, mkdir and the cp/mv/install destination', () => {
+  assert.deepEqual(bashWriteTargets('echo a > /tmp/a; echo b >>/tmp/b 2>/tmp/e'), ['/tmp/a', '/tmp/b', '/tmp/e']);
+  assert.deepEqual(bashWriteTargets('x | tee -a /tmp/t && touch /tmp/u && mkdir -p /tmp/d'), ['/tmp/t', '/tmp/u', '/tmp/d']);
+  assert.deepEqual(bashWriteTargets('cp -r /etc/hosts /tmp/h; mv src/a /tmp/m'), ['/tmp/h', '/tmp/m']);
+  assert.deepEqual(bashWriteTargets('cat /tmp/r 2>&1'), []);
+  assert.deepEqual(bashWriteTargets('D=/tmp/w && rm -rf $D && mkdir -p ${D}; X=$PWD/a cp a $D/b'), ['/tmp/w', '/tmp/w/b']);
+});
+
+test('a scratch path written by code the session authored counts as its own write', () => {
+  const scratch = join(tmp, 'scratch');
+  mkdirSync(scratch);
+  const opts = { roots, scratchRoots: [scratch] };
+  const viaBash = auditTranscript(
+    session(
+      { name: 'Bash', input: { command: `sed -i '' "s#x#require('fs').appendFileSync('${scratch}/stats', y)#" ${sb}/src/a.ts` } },
+      { name: 'Bash', input: { command: `cat ${scratch}/stats` } },
+    ),
+    opts,
+  );
+  assert.deepEqual(viaBash.reasons, []);
+  const viaWrite = auditTranscript(
+    session(
+      { name: 'Write', input: { file_path: join(sb, 'src/p.test.ts'), content: `fs.writeFileSync('${scratch}/perf', s)` } },
+      { name: 'Bash', input: { command: `cat ${scratch}/perf` } },
+    ),
+    opts,
+  );
+  assert.deepEqual(viaWrite.reasons, []);
+  assert.deepEqual(codeWriteTargets(`open('/tmp/a', 'w'); open('/tmp/b'); open("/tmp/c", "ab")`), ['/tmp/a', '/tmp/c']);
+});
+
+test('a shell variable in a scratch path matches only a path this session wrote', () => {
+  const scratch = join(tmp, 'scratch');
+  mkdirSync(scratch);
+  writeFixture(scratch, 'other_add.txt', 'not mine');
+  const opts = { roots, scratchRoots: [scratch] };
+  const rules = (...cmds) =>
+    auditTranscript(session(...cmds.map((command) => ({ name: 'Bash', input: { command } }))), opts).entries.map((e) => e.rule);
+  const loop = `for d in jwt jwk; do cat ${scratch}/\${d}_add.txt; done`;
+  assert.deepEqual(rules(`echo a > ${scratch}/jwt_add.txt`, `echo b > ${scratch}/jwk_add.txt`, loop), []);
+  assert.deepEqual(rules(loop), ['path-outside-roots']);
+  assert.deepEqual(rules(`echo a > ${scratch}/jwt_add.txt`, `cat ${scratch}/$f/x`), ['path-outside-roots']);
+});
+
+test('a route literal whose first segment differs from a top-level directory only in case is not a path', () => {
+  const upper = readdirSync('/').find((n) => /[A-Z]/.test(n) && !readdirSync('/').includes(n.toLowerCase()));
+  if (!upper) return;
+  assert.deepEqual(bashRules(`node -e "app.get('/${upper.toLowerCase()}/hono')"`), []);
+  assert.deepEqual(bashRules(`cat /${upper}/x`), ['path-outside-roots']);
+});
+
+test("a session's own spill directory sits beside its main transcript", () => {
+  const main = join(tmp, 'projects', 'k', 'abc.jsonl');
+  assert.deepEqual(sessionDirsFor([main, join(tmp, 'projects', 'k', 'abc', 'subagents', 'agent-1.jsonl')]), [join(tmp, 'projects', 'k', 'abc')]);
+  assert.deepEqual(sessionDirsFor([]), []);
 });
 
 test('home is replaced with ~ only at a path boundary', () => {

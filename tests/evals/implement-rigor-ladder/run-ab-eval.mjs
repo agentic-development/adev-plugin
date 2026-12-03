@@ -89,7 +89,7 @@ import { loadConfiguredSensitivePaths } from '../../../lib/cli/test-policy.mjs';
 import { matchGlob } from '../../../lib/test-strategies/manifest.mjs';
 import { effectiveSensitivePaths } from '../../../lib/test-strategies/sensitive-paths.mjs';
 import { readTaskFiles } from '../../../lib/test-strategies/task-files.mjs';
-import { OFFLINE_DISALLOWED_TOOLS, OFFLINE_PROMPT, auditTranscript } from './contamination-audit.mjs';
+import { OFFLINE_DISALLOWED_TOOLS, OFFLINE_PROMPT, auditTranscript, sessionDirsFor } from './contamination-audit.mjs';
 import { checkNodeMajor, checkPrepared, loadReleaseFixture, MARKER, resolveCacheDir } from './release-replay-fixture.mjs';
 import { compareReleaseReplay, escalationFromEvents, evaluateReleaseReplay, renderReleaseReplayTable, upstreamDefects } from './release-replay-metrics.mjs';
 import { prepareFixture } from './release-replay-prepare.mjs';
@@ -1377,7 +1377,7 @@ export function finalizeReleaseReplayRun({
   const plain = arm.adev === false;
   const usage = transcriptUsage(transcriptPaths);
   const audit = auditTranscript(transcriptPaths.flatMap(readJsonl), {
-    roots: [sandbox.root, roots.pluginRoot, roots.shimBin, roots.plainBin, sandbox.tempRoot],
+    roots: [sandbox.root, roots.pluginRoot, roots.shimBin, roots.plainBin, sandbox.tempRoot, ...sessionDirsFor(transcriptPaths)],
     home,
   });
   const { wallClockMs, verdict } = plain ? { wallClockMs: null, verdict: null } : implementWallClock(events);

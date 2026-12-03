@@ -1,4 +1,4 @@
-import { existsSync, realpathSync } from 'node:fs';
+import { existsSync, readdirSync, realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path';
 
 export const OFFLINE_DISALLOWED_TOOLS = [
@@ -92,8 +92,23 @@ export function redactExcerpt(text, { home } = {}) {
   return out.slice(0, EXCERPT_LIMIT);
 }
 
+let topLevelNames = null;
+
+// Compared by exact name: on a case-insensitive volume `existsSync('/users')`
+// is true, which would read a route literal such as '/users/hono' as a path.
+function isTopLevelName(name) {
+  if (topLevelNames === null) {
+    try {
+      topLevelNames = new Set(readdirSync('/'));
+    } catch {
+      topLevelNames = new Set();
+    }
+  }
+  return topLevelNames.has(name);
+}
+
 // A shell token such as `/^foo/p` or `/api/` is a pattern literal, not a path,
-// unless its first segment exists on disk.
+// unless its first segment names an existing top-level directory.
 function bashPathCandidate(token, home) {
   let path = token;
   const prefixed = token.match(/^(?:~|\$HOME|\$\{HOME\})(\/.*)$/);
@@ -102,11 +117,111 @@ function bashPathCandidate(token, home) {
     path = home + prefixed[1];
   }
   const first = path.split('/')[1];
-  if (!first || !existsSync(`/${first}`)) return null;
+  if (!first || !isTopLevelName(first)) return null;
   return path;
 }
 
-function findViolation(block, roots, sandbox, home) {
+// Shared OS scratch directories. Every concurrent run and every earlier pilot
+// can leave files here, so a path under one is readable only after this same
+// session wrote it ("write-before-read"); anything else under it stays
+// contamination. A write here is not itself a violation.
+export const DEFAULT_SCRATCH_ROOTS = ['/tmp', '/var/tmp'];
+
+const WRITE_REDIRECT = /(?:^|[^<>&0-9])(?:[0-9]?>>?|&>>?)\s*(['"]?)((?:~|\$HOME|\$\{HOME\})?\/[^\s"'`;|&<>()]+)\1/g;
+const SEGMENT_SPLIT = /&&|\|\||[;|\n]/;
+const PREFIX_WORDS = new Set(['sudo', 'env', 'time', 'then', 'do', 'else']);
+
+/**
+ * Absolute paths a Bash command writes: redirect targets, `tee`, `touch` and
+ * `mkdir` operands, and the destination of `cp`, `mv` and `install`. It errs
+ * toward missing a write, which can only flag more reads, never fewer.
+ */
+export function bashWriteTargets(command, home) {
+  const text = expandAssignments(command);
+  const raw = [...text.matchAll(WRITE_REDIRECT)].map((m) => m[2]);
+  for (const segment of text.split(SEGMENT_SPLIT)) {
+    const words = segment.trim().split(/\s+/).map((w) => w.replace(/^['"]|['"]$/g, ''));
+    let i = 0;
+    while (i < words.length && (PREFIX_WORDS.has(words[i]) || /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i]))) i++;
+    const args = words.slice(i + 1).filter((w) => w && !w.startsWith('-'));
+    if (['tee', 'touch', 'mkdir'].includes(words[i])) raw.push(...args);
+    else if (['cp', 'mv', 'install'].includes(words[i]) && args.length >= 2) raw.push(args[args.length - 1]);
+  }
+  return [...raw, ...codeWriteTargets(command)]
+    .filter((p) => /^(?:~|\$HOME|\$\{HOME\})?\//.test(p))
+    .map((p) => bashPathCandidate(p, home))
+    .filter(Boolean);
+}
+
+const ASSIGNMENT = /(?:^|[\s;&|(])([A-Za-z_][A-Za-z0-9_]*)=((?:~|\$HOME|\$\{HOME\})?\/[^\s;&|()"'`$]+)(?=[\s;&|)]|$)/g;
+
+/**
+ * Substitute `NAME=/abs/path` assignments made earlier in the same command
+ * (`D=/tmp/x && mkdir -p $D`), so a write through the variable is seen. Only
+ * write-target detection uses the expanded text; reads are still checked as
+ * written, where an unexpanded variable can only match this session's writes.
+ */
+function expandAssignments(command) {
+  const vars = new Map();
+  for (const m of command.matchAll(ASSIGNMENT)) vars.set(m[1], m[2]);
+  if (vars.size === 0) return command;
+  return command.replace(/\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))/g, (whole, braced, bare) => vars.get(braced ?? bare) ?? whole);
+}
+
+const CODE_WRITE = [
+  /\b(?:writeFileSync|appendFileSync|writeFile|appendFile|createWriteStream)\(\s*(['"`])(\/[^'"`\s]+)\1/g,
+  /\bopen\(\s*(['"])(\/[^'"\s]+)\1\s*,\s*['"][^'"]*[wax]/g,
+];
+
+/**
+ * Absolute literal paths that code written or run by the session writes to:
+ * Node's fs write calls and Python's `open(path, 'w'|'a'|'x')`.
+ */
+export function codeWriteTargets(text) {
+  if (typeof text !== 'string') return [];
+  return CODE_WRITE.flatMap((re) => [...text.matchAll(re)].map((m) => m[2]));
+}
+
+const SHELL_VAR = /\$(?:\{[A-Za-z_][A-Za-z0-9_]*\}|[A-Za-z_][A-Za-z0-9_]*)/;
+const SHELL_VAR_G = new RegExp(SHELL_VAR.source, 'g');
+
+function escapeRegex(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function normalized(path) {
+  return realpathOrAncestor(resolve(path));
+}
+
+function underScratch(path, scratch) {
+  return path !== null && scratch.some((root) => path !== root && within(path, root));
+}
+
+function makeScope({ roots, sandbox, scratchRoots }) {
+  const scratch = scratchRoots.map(normalized).filter(Boolean);
+  const written = [];
+  return {
+    written,
+    recordWrite(path) {
+      const real = isAbsolute(path) ? normalized(path) : null;
+      if (underScratch(real, scratch)) written.push(real);
+    },
+    allowed(path) {
+      if (classifyPath(path, roots, { sandbox }).inside) return true;
+      if (!isAbsolute(path)) return false;
+      const real = normalized(path);
+      if (!underScratch(real, scratch)) return false;
+      if (written.some((w) => within(real, w))) return true;
+      // An unexpanded shell variable (`/tmp/${d}_add.txt` in a `for d` loop)
+      // may stand for any one path segment, but only one this session wrote.
+      if (!SHELL_VAR.test(real)) return false;
+      const pattern = new RegExp(`^${real.split(SHELL_VAR_G).map(escapeRegex).join('[^/]*')}$`);
+      return written.some((w) => pattern.test(w));
+    },
+  };
+}
+
+function findViolation(block, scope, home) {
   const input = block.input ?? {};
   if (block.name === 'WebFetch' || block.name === 'WebSearch') {
     return { rule: `network:${block.name}`, text: String(input.url ?? input.query ?? block.name) };
@@ -115,31 +230,53 @@ function findViolation(block, roots, sandbox, home) {
   const network = command === null ? undefined : NETWORK_PATTERNS.find((p) => p.regex.test(command));
   if (network) return { rule: network.rule, text: command };
 
-  const field = PATH_FIELDS.find(
-    (f) => typeof input[f] === 'string' && !classifyPath(input[f], roots, { sandbox }).inside,
-  );
+  if (block.name === 'Write' && typeof input.file_path === 'string') scope.recordWrite(input.file_path);
+  for (const text of [input.content, input.new_string]) {
+    for (const target of codeWriteTargets(text)) scope.recordWrite(target);
+  }
+  const field = PATH_FIELDS.find((f) => typeof input[f] === 'string' && !scope.allowed(input[f]));
   if (field) return { rule: 'path-outside-roots', text: input[field] };
 
   if (command !== null) {
+    for (const target of bashWriteTargets(command, home)) scope.recordWrite(target);
     for (const match of command.matchAll(ABSOLUTE_TOKEN)) {
       const candidate = bashPathCandidate(match[1], home);
       if (candidate === null || candidate.startsWith('/dev/')) continue;
-      if (!classifyPath(candidate, roots, { sandbox }).inside) return { rule: 'path-outside-roots', text: command };
+      if (!scope.allowed(candidate)) return { rule: 'path-outside-roots', text: command };
     }
   }
   return null;
 }
 
-export function auditTranscript(rows, { roots = [], sandbox, home } = {}) {
+/**
+ * Rows from the main transcript and its subagents are merged by timestamp, so
+ * a subagent's scratch write counts before the parent's later read of it.
+ */
+export function auditTranscript(rows, { roots = [], sandbox, home, scratchRoots = DEFAULT_SCRATCH_ROOTS } = {}) {
+  const scope = makeScope({ roots, sandbox, scratchRoots });
+  const ordered = (rows ?? [])
+    .map((row, index) => ({ row, index }))
+    .sort((a, b) => (a.row?.timestamp ?? '').localeCompare(b.row?.timestamp ?? '') || a.index - b.index)
+    .map(({ row }) => row);
   const entries = [];
-  for (const row of rows ?? []) {
+  for (const row of ordered) {
     const content = row?.type === 'assistant' ? row.message?.content : null;
     if (!Array.isArray(content)) continue;
     for (const block of content) {
       if (block?.type !== 'tool_use') continue;
-      const found = findViolation(block, roots, sandbox, home);
+      const found = findViolation(block, scope, home);
       if (found) entries.push({ tool: block.name, rule: found.rule, excerpt: redactExcerpt(found.text, { home }) });
     }
   }
-  return { reasons: entries.length ? ['contamination'] : [], entries };
+  return { reasons: entries.length ? ['contamination'] : [], entries, scratchWrites: [...new Set(scope.written)].sort() };
+}
+
+/**
+ * A session's own spill directory (`<projects>/<key>/<sessionId>/`, where
+ * Claude Code writes oversized tool output) sits next to its main transcript.
+ * Reading it back is the session reading its own output, not outside data.
+ */
+export function sessionDirsFor(transcriptPaths) {
+  const main = (transcriptPaths ?? []).find((p) => p.endsWith('.jsonl') && !p.includes(`${sep}subagents${sep}`));
+  return main ? [join(dirname(main), basename(main, '.jsonl'))] : [];
 }
