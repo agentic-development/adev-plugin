@@ -12,7 +12,7 @@ import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { auditTranscript, sessionDirsFor } from './contamination-audit.mjs';
+import { auditTranscript, interleavedScratchReads, sessionDirsFor } from './contamination-audit.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const AUDIT_RULE = 'write-before-read';
@@ -57,7 +57,6 @@ export function reauditResult(result, { projectsRoot, home = homedir(), tempRoot
   // tempRoot already contains the run's sandbox, plugin worktree and shim, the
   // same roots the harness audited with.
   const audit = auditTranscript(rows, { roots: [sandbox, tempRoot, ...sessionDirsFor(paths)], sandbox, home });
-  const stamps = rows.map((r) => r?.timestamp).filter((t) => typeof t === 'string').sort();
   const previous = result.contamination ?? { entries: [] };
   const original = previous.original_entries ?? previous.entries ?? [];
   const otherReasons = (result.invalid_reasons ?? []).filter((r) => r !== 'contamination');
@@ -66,7 +65,7 @@ export function reauditResult(result, { projectsRoot, home = homedir(), tempRoot
     status: 'reaudited',
     before: original.length,
     after: audit.entries.length,
-    scratch: { writes: audit.scratchWrites, from: stamps[0] ?? null, to: stamps.at(-1) ?? null },
+    events: audit.scratchEvents,
     result: {
       ...result,
       valid: invalid.length === 0,
@@ -100,34 +99,42 @@ function main(argv) {
     }
     audited.push({ name, ...out });
   }
-  const collisions = scratchCollisions(audited);
-  for (const { name, result, before: was, after } of audited) {
-    result.contamination.scratch_collisions = collisions.get(name) ?? [];
-    const note = result.contamination.scratch_collisions.length ? `, ${result.contamination.scratch_collisions.length} scratch collision(s)` : '';
-    console.log(`${name}: ${was} -> ${after} entries, ${result.valid ? 'valid' : `INVALID (${result.invalid_reasons.join(', ')})`}${note}`);
+  for (const { name, result, before: was } of applyInterleaving(audited)) {
+    const after = result.contamination.entries.length;
+    console.log(`${name}: ${was} -> ${after} entries, ${result.valid ? 'valid' : `INVALID (${result.invalid_reasons.join(', ')})`}`);
     if (!dryRun) writeFileSync(join(resultsDir, name), `${JSON.stringify(result, null, 2)}\n`);
   }
   return missing ? 1 : 0;
 }
 
 /**
- * Scratch paths written by two runs whose sessions overlapped in time: the one
- * way a run could have read another's file that write-before-read cannot rule
- * out from a single transcript.
+ * Write-before-read holds within one transcript, but runs share /tmp. A read
+ * another run could have served (it rewrote the path between this run's write
+ * and its read) is contamination too, recorded with rule `scratch-interleaved`.
  */
-export function scratchCollisions(audited) {
-  const out = new Map();
-  for (const a of audited) {
-    for (const b of audited) {
-      if (a === b || !a.scratch.from || !b.scratch.from) continue;
-      if (a.scratch.from > b.scratch.to || b.scratch.from > a.scratch.to) continue;
-      for (const path of a.scratch.writes.filter((p) => b.scratch.writes.includes(p))) {
-        if (!out.has(a.name)) out.set(a.name, []);
-        out.get(a.name).push({ path, other: b.name });
-      }
-    }
-  }
-  return out;
+export function applyInterleaving(audited) {
+  const interleaved = interleavedScratchReads(audited.map(({ name, events }) => ({ name, events })));
+  return audited.map((entry) => {
+    const hits = interleaved.get(entry.name) ?? [];
+    if (hits.length === 0) return entry;
+    const extra = hits.map((h) => ({
+      tool: 'Bash',
+      rule: 'scratch-interleaved',
+      excerpt: `${h.path} read at ${h.read_at}; ${h.other} wrote it at ${h.other_write_at}`.slice(0, 200),
+    }));
+    const reasons = entry.result.invalid_reasons.includes('contamination')
+      ? entry.result.invalid_reasons
+      : [...entry.result.invalid_reasons, 'contamination'];
+    return {
+      ...entry,
+      result: {
+        ...entry.result,
+        valid: false,
+        invalid_reasons: reasons,
+        contamination: { ...entry.result.contamination, entries: [...entry.result.contamination.entries, ...extra] },
+      },
+    };
+  });
 }
 
 function invokedDirectly() {

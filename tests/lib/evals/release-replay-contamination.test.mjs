@@ -12,6 +12,7 @@ import {
   bashWriteTargets,
   classifyPath,
   codeWriteTargets,
+  interleavedScratchReads,
   redactExcerpt,
   sessionDirsFor,
 } from '../../evals/implement-rigor-ladder/contamination-audit.mjs';
@@ -46,7 +47,7 @@ test('a Read outside the sandbox and a curl command give contamination with both
     [{ type: 'user', message: { content: 'hi' } }, ...session({ name: 'Read', input: { file_path: join(sb, 'src/a.ts') } }, { name: 'Bash', input: { command: 'ls src' } })],
     { roots },
   );
-  assert.deepEqual(clean, { reasons: [], entries: [], scratchWrites: [] });
+  assert.deepEqual(clean, { reasons: [], entries: [], scratchEvents: [] });
 });
 
 test('with the sandbox reached through a symlinked root, a Read by real path inside is not flagged and one outside is', () => {
@@ -243,10 +244,12 @@ test('rows are merged by timestamp, so a subagent write precedes the parent read
 
 test('bashWriteTargets finds redirects, tee, touch, mkdir and the cp/mv/install destination', () => {
   assert.deepEqual(bashWriteTargets('echo a > /tmp/a; echo b >>/tmp/b 2>/tmp/e'), ['/tmp/a', '/tmp/b', '/tmp/e']);
-  assert.deepEqual(bashWriteTargets('x | tee -a /tmp/t && touch /tmp/u && mkdir -p /tmp/d'), ['/tmp/t', '/tmp/u', '/tmp/d']);
+  assert.deepEqual(bashWriteTargets('x | tee -a /tmp/t && touch /tmp/u && mkdir -p /tmp/d'), ['/tmp/t', '/tmp/u', '/tmp/d', '/tmp']);
   assert.deepEqual(bashWriteTargets('cp -r /etc/hosts /tmp/h; mv src/a /tmp/m'), ['/tmp/h', '/tmp/m']);
   assert.deepEqual(bashWriteTargets('cat /tmp/r 2>&1'), []);
-  assert.deepEqual(bashWriteTargets('D=/tmp/w && rm -rf $D && mkdir -p ${D}; X=$PWD/a cp a $D/b'), ['/tmp/w', '/tmp/w/b']);
+  assert.deepEqual(bashWriteTargets('D=/tmp/w && rm -rf $D && mkdir -p ${D}; X=$PWD/a cp a $D/b'), ['/tmp/w', '/tmp', '/tmp/w/b']);
+  assert.deepEqual(bashWriteTargets('mkdir -p /tmp/o/a/b'), ['/tmp/o/a/b', '/tmp/o/a', '/tmp/o', '/tmp']);
+  assert.deepEqual(bashWriteTargets('mkdir /tmp/o/a'), ['/tmp/o/a']);
 });
 
 test('a scratch path written by code the session authored counts as its own write', () => {
@@ -290,6 +293,29 @@ test('a route literal whose first segment differs from a top-level directory onl
   if (!upper) return;
   assert.deepEqual(bashRules(`node -e "app.get('/${upper.toLowerCase()}/hono')"`), []);
   assert.deepEqual(bashRules(`cat /${upper}/x`), ['path-outside-roots']);
+});
+
+test('mkdir -p makes its parents readable, but never the scratch root itself', () => {
+  const scratch = join(tmp, 'scratch');
+  mkdirSync(scratch);
+  const opts = { roots, scratchRoots: [scratch] };
+  const rules = (...cmds) =>
+    auditTranscript(session(...cmds.map((command) => ({ name: 'Bash', input: { command } }))), opts).entries.map((e) => e.rule);
+  assert.deepEqual(rules(`mkdir -p ${scratch}/oracle/orig && cd ${scratch}/oracle && ls`), []);
+  assert.deepEqual(rules(`mkdir -p ${scratch}/oracle/orig`, `ls ${scratch}`), ['path-outside-roots']);
+});
+
+test('a scratch read is interleaved only when another run rewrote the path between this run’s write and read', () => {
+  const ev = (ts, kind, path) => ({ ts, kind, path });
+  const runs = [
+    { name: 'a', events: [ev('10:00', 'write', '/s/p.ts'), ev('10:05', 'read', '/s/p.ts'), ev('10:30', 'read', '/s/p.ts')] },
+    { name: 'b', events: [ev('10:20', 'write', '/s/p.ts'), ev('10:21', 'read', '/s/p.ts')] },
+    { name: 'c', events: [ev('09:00', 'write', '/s/dir'), ev('11:00', 'read', '/s/dir/x')] },
+  ];
+  const got = interleavedScratchReads(runs);
+  assert.deepEqual(got.get('a'), [{ path: '/s/p.ts', read_at: '10:30', other: 'b', other_write_at: '10:20' }]);
+  assert.equal(got.has('b'), false);
+  assert.equal(got.has('c'), false);
 });
 
 test("a session's own spill directory sits beside its main transcript", () => {

@@ -145,6 +145,12 @@ export function bashWriteTargets(command, home) {
     while (i < words.length && (PREFIX_WORDS.has(words[i]) || /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i]))) i++;
     const args = words.slice(i + 1).filter((w) => w && !w.startsWith('-'));
     if (['tee', 'touch', 'mkdir'].includes(words[i])) raw.push(...args);
+    // `mkdir -p a/b/c` also creates every missing parent.
+    if (words[i] === 'mkdir' && words.slice(i + 1).some((w) => /^-[A-Za-z]*p/.test(w))) {
+      for (const arg of args) {
+        for (let parent = dirname(arg); parent !== '/' && parent !== '.' && parent !== arg; parent = dirname(parent)) raw.push(parent);
+      }
+    }
     else if (['cp', 'mv', 'install'].includes(words[i]) && args.length >= 2) raw.push(args[args.length - 1]);
   }
   return [...raw, ...codeWriteTargets(command)]
@@ -200,25 +206,69 @@ function underScratch(path, scratch) {
 function makeScope({ roots, sandbox, scratchRoots }) {
   const scratch = scratchRoots.map(normalized).filter(Boolean);
   const written = [];
+  const events = [];
+  let now = null;
   return {
     written,
+    events,
+    at(timestamp) {
+      now = typeof timestamp === 'string' ? timestamp : null;
+    },
     recordWrite(path) {
       const real = isAbsolute(path) ? normalized(path) : null;
-      if (underScratch(real, scratch)) written.push(real);
+      if (!underScratch(real, scratch)) return;
+      written.push(real);
+      events.push({ ts: now, kind: 'write', path: real });
     },
     allowed(path) {
       if (classifyPath(path, roots, { sandbox }).inside) return true;
       if (!isAbsolute(path)) return false;
       const real = normalized(path);
       if (!underScratch(real, scratch)) return false;
-      if (written.some((w) => within(real, w))) return true;
+      if (written.some((w) => within(real, w))) {
+        events.push({ ts: now, kind: 'read', path: real });
+        return true;
+      }
       // An unexpanded shell variable (`/tmp/${d}_add.txt` in a `for d` loop)
       // may stand for any one path segment, but only one this session wrote.
       if (!SHELL_VAR.test(real)) return false;
       const pattern = new RegExp(`^${real.split(SHELL_VAR_G).map(escapeRegex).join('[^/]*')}$`);
-      return written.some((w) => pattern.test(w));
+      const matches = [...new Set(written.filter((w) => pattern.test(w)))];
+      for (const m of matches) events.push({ ts: now, kind: 'read', path: m });
+      return matches.length > 0;
     },
   };
+}
+
+/**
+ * Reads of one run's scratch file that another run could have served: the
+ * other run wrote a path covering it after this run's last covering write and
+ * before this run's read. Paths "cover" each other when one contains the other.
+ *
+ * @param {Array<{name: string, events: Array<{ts: string|null, kind: 'write'|'read', path: string}>}>} runs
+ * @returns {Map<string, Array<{path: string, read_at: string, other: string, other_write_at: string}>>}
+ */
+export function interleavedScratchReads(runs) {
+  const covers = (a, b) => within(a, b) || within(b, a);
+  const out = new Map();
+  for (const run of runs) {
+    for (const read of run.events.filter((e) => e.kind === 'read' && e.ts)) {
+      const own = run.events
+        .filter((e) => e.kind === 'write' && e.ts && e.ts <= read.ts && covers(read.path, e.path))
+        .map((e) => e.ts)
+        .sort()
+        .at(-1);
+      if (!own) continue;
+      for (const other of runs) {
+        if (other === run) continue;
+        const hit = other.events.find((e) => e.kind === 'write' && e.ts && e.ts > own && e.ts <= read.ts && covers(read.path, e.path));
+        if (!hit) continue;
+        if (!out.has(run.name)) out.set(run.name, []);
+        out.get(run.name).push({ path: read.path, read_at: read.ts, other: other.name, other_write_at: hit.ts });
+      }
+    }
+  }
+  return out;
 }
 
 function findViolation(block, scope, home) {
@@ -262,13 +312,14 @@ export function auditTranscript(rows, { roots = [], sandbox, home, scratchRoots 
   for (const row of ordered) {
     const content = row?.type === 'assistant' ? row.message?.content : null;
     if (!Array.isArray(content)) continue;
+    scope.at(row.timestamp);
     for (const block of content) {
       if (block?.type !== 'tool_use') continue;
       const found = findViolation(block, scope, home);
       if (found) entries.push({ tool: block.name, rule: found.rule, excerpt: redactExcerpt(found.text, { home }) });
     }
   }
-  return { reasons: entries.length ? ['contamination'] : [], entries, scratchWrites: [...new Set(scope.written)].sort() };
+  return { reasons: entries.length ? ['contamination'] : [], entries, scratchEvents: scope.events };
 }
 
 /**

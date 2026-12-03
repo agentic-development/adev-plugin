@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 
 import { cleanupTempDir, createTempDir } from '../../helpers.mjs';
-import { AUDIT_RULE, reauditResult, scratchCollisions } from '../../evals/implement-rigor-ladder/reaudit-contamination.mjs';
+import { AUDIT_RULE, applyInterleaving, reauditResult } from '../../evals/implement-rigor-ladder/reaudit-contamination.mjs';
 
 let tmp, projects, sandbox, scratch;
 beforeEach(() => {
@@ -56,15 +56,20 @@ test('a result whose transcript is gone is reported and left unchanged', () => {
   assert.equal(reauditResult(before, { projectsRoot: projects }).status, 'no-transcript');
 });
 
-test('scratch collisions are reported only for a shared path written by runs that overlapped in time', () => {
-  const run = (name, from, to, writes) => ({ name, scratch: { writes, from, to } });
-  const audited = [
-    run('a', '2026-12-02T10:00:00Z', '2026-12-02T11:00:00Z', ['/private/tmp/p.ts', '/private/tmp/only-a']),
-    run('b', '2026-12-02T10:30:00Z', '2026-12-02T12:00:00Z', ['/private/tmp/p.ts']),
-    run('c', '2026-12-02T13:00:00Z', '2026-12-02T14:00:00Z', ['/private/tmp/p.ts']),
-  ];
-  const got = scratchCollisions(audited);
-  assert.deepEqual(got.get('a'), [{ path: '/private/tmp/p.ts', other: 'b' }]);
-  assert.deepEqual(got.get('b'), [{ path: '/private/tmp/p.ts', other: 'a' }]);
-  assert.equal(got.has('c'), false);
+test('an interleaved scratch read invalidates the run with a scratch-interleaved entry; the other run is untouched', () => {
+  const ev = (ts, kind, path) => ({ ts, kind, path });
+  const entry = (name, events) => ({
+    name,
+    before: 0,
+    events,
+    result: { valid: true, invalid_reasons: [], contamination: { rule: AUDIT_RULE, entries: [], original_entries: [] } },
+  });
+  const [a, b] = applyInterleaving([
+    entry('a', [ev('10:00', 'write', '/s/p.ts'), ev('10:30', 'read', '/s/p.ts')]),
+    entry('b', [ev('10:20', 'write', '/s/p.ts')]),
+  ]);
+  assert.equal(a.result.valid, false);
+  assert.deepEqual(a.result.invalid_reasons, ['contamination']);
+  assert.deepEqual(a.result.contamination.entries.map((e) => e.rule), ['scratch-interleaved']);
+  assert.equal(b.result.valid, true);
 });
