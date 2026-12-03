@@ -107,6 +107,19 @@ function isTopLevelName(name) {
   return topLevelNames.has(name);
 }
 
+/**
+ * True when nothing below the token's top-level directory exists, as with a
+ * route literal such as '/private/*' or '/etc/:id'. Reading a path that does
+ * not exist yields no content, so such a token is text, not an outside read.
+ * Scratch paths never reach this test: a file another run made and later
+ * deleted would otherwise pass unseen.
+ */
+function onlyTopLevelExists(path) {
+  const segments = path.split('/').filter(Boolean);
+  if (segments.length < 2) return false;
+  return !existsSync(`/${segments[0]}/${segments[1]}`);
+}
+
 // A shell token such as `/^foo/p` or `/api/` is a pattern literal, not a path,
 // unless its first segment names an existing top-level directory.
 function bashPathCandidate(token, home) {
@@ -270,6 +283,9 @@ function makeScope({ roots, sandbox, scratchRoots }) {
       written.push(real);
       events.push({ ts: now, kind: 'write', path: real });
     },
+    underScratch(path) {
+      return isAbsolute(path) && underScratch(normalized(path), scratch);
+    },
     allowed(path) {
       if (classifyPath(path, roots, { sandbox }).inside) return true;
       if (!isAbsolute(path)) return false;
@@ -338,11 +354,13 @@ function findViolation(block, scope, home) {
   if (field) return { rule: 'path-outside-roots', text: input[field] };
 
   if (command !== null) {
-    for (const target of bashWriteTargets(command, home)) scope.recordWrite(target);
+    const writes = bashWriteTargets(command, home);
+    for (const target of writes) scope.recordWrite(target);
     const destDirs = copyDestinationDirs(command);
     for (const match of withoutSubstitutions(command).matchAll(ABSOLUTE_TOKEN)) {
       const candidate = bashPathCandidate(match[1], home);
       if (candidate === null || candidate.startsWith('/dev/') || destDirs.has(match[1])) continue;
+      if (!scope.underScratch(candidate) && !writes.includes(candidate) && onlyTopLevelExists(candidate)) continue;
       if (!scope.allowed(candidate)) return { rule: 'path-outside-roots', text: command };
     }
   }

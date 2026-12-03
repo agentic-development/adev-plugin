@@ -167,6 +167,18 @@ test('quoted regex and pattern literals in Bash are not read as paths, while rea
   assert.deepEqual(bashRules(`sed '1r /etc/passwd' src/a.ts`), ['path-outside-roots']);
 });
 
+test('a token whose path below the top-level directory does not exist is a literal, outside scratch roots only', () => {
+  const scratch = join(tmp, 'scratch');
+  mkdirSync(scratch);
+  const top = readdirSync('/').find((n) => !n.startsWith('.') && n !== 'tmp');
+  const opts = { roots, scratchRoots: [scratch] };
+  const rules = (command) => auditTranscript(session({ name: 'Bash', input: { command } }), opts).entries.map((e) => e.rule);
+  assert.deepEqual(rules(`python3 - <<'EOF'\ns = "app.use('/${top}/*', cors())"\nEOF`), []);
+  assert.deepEqual(rules(`node -e "app.get('/${top}/no-such-dir-${process.pid}/x')"`), []);
+  assert.deepEqual(rules('cat /etc/passwd'), ['path-outside-roots']);
+  assert.deepEqual(rules(`cat ${scratch}/never-written-${process.pid}`), ['path-outside-roots']);
+});
+
 test('redactExcerpt redacts access_token=, API_KEY=, api_key=, password= and secret: values', () => {
   assert.equal(redactExcerpt('a access_token=qq b API_KEY=zzz c api_key=1 d password=hunter2 e secret: s3'), 'a [redacted] b [redacted] c [redacted] d [redacted] e [redacted]');
 });
@@ -179,9 +191,9 @@ test('redactExcerpt redacts a long key prefix glued to a word character but leav
 test('redirect targets without a space and tokens after : or , are checked, while URLs are not read as paths', () => {
   assert.deepEqual(bashRules('echo hi >/etc/x'), ['path-outside-roots']);
   assert.deepEqual(bashRules('echo hi 2>/etc/x'), ['path-outside-roots']);
-  assert.deepEqual(bashRules('cat </etc/x'), ['path-outside-roots']);
+  assert.deepEqual(bashRules('cat </etc/hosts'), ['path-outside-roots']);
   assert.deepEqual(bashRules('PATH=/etc:/bin ls'), ['path-outside-roots']);
-  assert.deepEqual(bashRules('ls a,/etc/x'), ['path-outside-roots']);
+  assert.deepEqual(bashRules('ls a,/etc/hosts'), ['path-outside-roots']);
   assert.deepEqual(bashRules('echo https://a.b/c'), []);
 });
 
@@ -293,10 +305,13 @@ test('a shell variable in a scratch path matches only a path this session wrote'
 });
 
 test('a route literal whose first segment differs from a top-level directory only in case is not a path', () => {
-  const upper = readdirSync('/').find((n) => /[A-Z]/.test(n) && !readdirSync('/').includes(n.toLowerCase()));
+  const upper = readdirSync('/', { withFileTypes: true }).find(
+    (d) => d.isDirectory() && !d.name.startsWith('.') && /[A-Z]/.test(d.name) && !readdirSync('/').includes(d.name.toLowerCase()),
+  )?.name;
   if (!upper) return;
   assert.deepEqual(bashRules(`node -e "app.get('/${upper.toLowerCase()}/hono')"`), []);
-  assert.deepEqual(bashRules(`cat /${upper}/x`), ['path-outside-roots']);
+  const child = readdirSync(`/${upper}`).find((n) => !n.startsWith('.'));
+  if (child) assert.deepEqual(bashRules(`cat /${upper}/${child}`), ['path-outside-roots']);
 });
 
 test('cp into a trailing-slash scratch dir writes the copied file, while cd into an unwritten scratch dir stays flagged', () => {

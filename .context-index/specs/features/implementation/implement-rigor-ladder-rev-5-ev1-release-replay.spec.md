@@ -234,7 +234,7 @@ The candidates are the path-valued fields of tool inputs (`file_path`, `path`, `
 - A path with an unexpanded shell variable (`/tmp/${d}_add.txt` in a loop) matches when the variable, read as one path segment, yields a path the session wrote.
 - A write under a scratch root is not itself a violation. A write anywhere else outside the roots still is.
 
-A token's first segment must name an existing top-level directory exactly, so on a case-insensitive volume a route literal such as `'/users/hono'` is not read as `/Users/hono`.
+A token's first segment must name an existing top-level directory exactly, so on a case-insensitive volume a route literal such as `'/users/hono'` is not read as `/Users/hono`. Outside the scratch roots, a token is text when nothing below its top-level directory exists (a route literal such as `'/private/*'`): reading a path that does not exist yields no content. A write target is never treated as text this way, and a scratch path never is, since a file another run made and later deleted would otherwise pass unseen. Quoted sed-style `s<d>pattern<d>replacement<d>` expressions are not scanned for reads; the file sed edits and a sed `r` read still are.
 
 - `mkdir -p` also counts as writing each missing parent below the scratch root, never the root itself. `cp`, `mv` or `install` into a trailing-slash directory writes each copied file there, and that destination token is not a read. Redirections are never taken for an operand.
 - `cd` into a scratch directory the session did not write stays contamination even when the command reads nothing visible: every relative path after it would resolve inside shared `/tmp`, where the audit cannot follow it.
