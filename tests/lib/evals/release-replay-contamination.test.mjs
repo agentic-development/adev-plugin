@@ -314,7 +314,7 @@ test('a route literal whose first segment differs from a top-level directory onl
   if (child) assert.deepEqual(bashRules(`cat /${upper}/${child}`), ['path-outside-roots']);
 });
 
-test('cp into a trailing-slash scratch dir writes the copied file, while cd into an unwritten scratch dir stays flagged', () => {
+test('cp into a trailing-slash scratch dir writes the copied file there', () => {
   const scratch = join(tmp, 'scratch');
   mkdirSync(scratch);
   const opts = { roots, scratchRoots: [scratch] };
@@ -322,7 +322,39 @@ test('cp into a trailing-slash scratch dir writes the copied file, while cd into
     auditTranscript(session(...cmds.map((command) => ({ name: 'Bash', input: { command } }))), opts).entries.map((e) => e.rule);
   assert.deepEqual(rules(`cp src/a.ts ${scratch}/ 2>/dev/null`, `diff ${scratch}/a.ts src/a.ts`), []);
   assert.deepEqual(bashWriteTargets('cp a/x.ts b/y.ts /tmp/'), ['/tmp/x.ts', '/tmp/y.ts']);
-  assert.deepEqual(rules(`cd ${scratch} && node -e "1"`), ['path-outside-roots']);
+});
+
+test('cd into an unwritten scratch dir is allowed only when nothing after it can read through it', () => {
+  const scratch = join(tmp, 'scratch');
+  mkdirSync(scratch);
+  const opts = { roots, scratchRoots: [scratch] };
+  const rules = (command) => auditTranscript(session({ name: 'Bash', input: { command } }), opts).entries.map((e) => e.rule);
+  const flagged = ['path-outside-roots'];
+
+  assert.deepEqual(rules(`cd ${scratch} && node -e "console.log(new Request('http://x/').url)"`), []);
+  assert.deepEqual(rules(`cd ${scratch} && cat > ${scratch}/t.mjs <<'EOF'\nconsole.log(1)\nEOF\nnode ${scratch}/t.mjs`), []);
+  assert.deepEqual(rules(`cd ${scratch} && sed -i '' 's/a/b/' ${scratch}/t.mjs && node ${scratch}/t.mjs`), flagged);
+
+  assert.deepEqual(rules(`cd ${scratch} && ls`), flagged);
+  assert.deepEqual(rules(`cd ${scratch} && cat notes.txt`), flagged);
+  assert.deepEqual(rules(`cd ${scratch} && cat ../notes.txt`), flagged);
+  const both = (...cmds) =>
+    auditTranscript(session(...cmds.map((command) => ({ name: 'Bash', input: { command } }))), opts).entries.map((e) => e.rule);
+  assert.deepEqual(both(`echo x > ${scratch}/fz.ts`, `cd ${scratch} && sed -i 's/a/b/' fz.ts && grep -c a fz.ts`), []);
+  assert.deepEqual(both(`echo x > ${scratch}/fz.ts`, `cd ${scratch} && cat fz.ts other.ts`), flagged);
+  assert.deepEqual(rules(`cd ${scratch} && node -e "require('./x')"`), flagged);
+  assert.deepEqual(rules(`cd ${scratch} && cat > ${scratch}/t.mjs <<'EOF'\nimport x from './y.mjs'\nEOF`), flagged);
+  assert.deepEqual(rules(`cd ${scratch} && python3 -c "open('data.txt').read()"`), flagged);
+  assert.deepEqual(rules(`cd /etc && node -e "1"`), flagged);
+});
+
+test('a plain rm operand is not a read, but rm -v is', () => {
+  const scratch = join(tmp, 'scratch');
+  mkdirSync(scratch);
+  const opts = { roots, scratchRoots: [scratch] };
+  const rules = (command) => auditTranscript(session({ name: 'Bash', input: { command } }), opts).entries.map((e) => e.rule);
+  assert.deepEqual(rules(`rm -f ${scratch}/*.bak ${scratch}/p.ts`), []);
+  assert.deepEqual(rules(`rm -rv ${scratch}/*.bak`), ['path-outside-roots']);
 });
 
 test('mkdir -p makes its parents readable, but never the scratch root itself', () => {

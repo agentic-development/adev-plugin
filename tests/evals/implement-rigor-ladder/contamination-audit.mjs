@@ -199,6 +199,70 @@ function withoutSubstitutions(command) {
   return command.replace(QUOTED_SUBSTITUTION, ' ');
 }
 
+const HEREDOC = /<<-?\s*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\1[^\n]*\n([\s\S]*?)\n[ \t]*\2[ \t]*(?=\n|$)/g;
+const QUOTED = /'[^']*'|"(?:[^"\\]|\\.)*"/g;
+const CWD_READERS = new Set(['ls', 'find', 'grep', 'egrep', 'fgrep', 'rg', 'ag', 'tree', 'du', 'git', 'tar', 'zip', 'rsync']);
+const RELATIVE_IMPORT = /(?:require|import)\s*\(\s*['"`]\.{1,2}\/|\bfrom\s+['"`]\.{1,2}\//;
+const RELATIVE_FILE_READ = /\b(?:readFileSync|readFile|createReadStream|readdirSync|open)\s*\(\s*['"`](?!\/|[a-z]+:)[^'"`]+['"`]/;
+
+const looksLikePath = (a) => a === '.' || a === '..' || a.includes('/') || /\.[A-Za-z0-9]{1,5}$/.test(a);
+
+/**
+ * `cd` operands whose directory can only be read through paths the audit can
+ * see, mapped to the relative operands used after the `cd` in the same
+ * command. The caller resolves those against the `cd` target and checks each
+ * like any other path. A `cd` is not inert when something after it reads the
+ * working directory with no path operand (`ls`, `find`, `grep -r`, ...), uses
+ * `..`, or carries code (an `-e` string or any heredoc body, which may be
+ * written to a file and run) with a relative import or file read.
+ *
+ * @returns {Map<string, string[]>}
+ */
+function inertCdTargets(command) {
+  const bodies = [];
+  const text = command.replace(HEREDOC, (whole, _q, _tag, body) => {
+    bodies.push(body);
+    return whole.slice(0, whole.indexOf('\n'));
+  });
+  const out = new Map();
+  const segments = text.split(SEGMENT_SPLIT);
+  segments.forEach((segment, index) => {
+    const { cmd, args } = commandWords(segment.replace(QUOTED, ' '));
+    if (cmd !== 'cd' || args.length !== 1) return;
+    const rest = segments.slice(index + 1);
+    const code = [...bodies, ...rest.flatMap((s) => s.match(QUOTED) ?? [])];
+    if (code.some((c) => RELATIVE_IMPORT.test(c) || RELATIVE_FILE_READ.test(c))) return;
+    const relative = [];
+    for (const s of rest) {
+      const words = commandWords(s.replace(QUOTED, ' '));
+      if (words.cmd === 'cd') break;
+      const paths = words.args.filter(looksLikePath);
+      if (CWD_READERS.has(words.cmd) && paths.length === 0) return;
+      for (const a of paths) {
+        if (a.startsWith('/')) continue;
+        if (a === '.' || a === '..' || a.startsWith('../') || a.includes('/../')) return;
+        relative.push(a);
+      }
+    }
+    out.set(args[0], relative);
+  });
+  return out;
+}
+
+/**
+ * Operands of a plain `rm`: deleting copies no content into the session, so
+ * they are not reads. `rm -v` prints what it removed, so it is not exempt.
+ */
+function removedOperands(command) {
+  const out = new Set();
+  for (const segment of command.split(SEGMENT_SPLIT)) {
+    const { cmd, args, flags } = commandWords(segment);
+    if (cmd !== 'rm' || flags.some((f) => /^-[A-Za-z]*v/.test(f) || f === '--verbose')) continue;
+    for (const a of args) out.add(a);
+  }
+  return out;
+}
+
 const REDIRECT_WORD = /^[0-9&]*[<>]/;
 
 /**
@@ -286,6 +350,10 @@ function makeScope({ roots, sandbox, scratchRoots }) {
     underScratch(path) {
       return isAbsolute(path) && underScratch(normalized(path), scratch);
     },
+    inScratch(path) {
+      const real = isAbsolute(path) ? normalized(path) : null;
+      return real !== null && scratch.some((root) => within(real, root));
+    },
     allowed(path) {
       if (classifyPath(path, roots, { sandbox }).inside) return true;
       if (!isAbsolute(path)) return false;
@@ -357,9 +425,15 @@ function findViolation(block, scope, home) {
     const writes = bashWriteTargets(command, home);
     for (const target of writes) scope.recordWrite(target);
     const destDirs = copyDestinationDirs(command);
+    const inertCds = inertCdTargets(command);
+    const removed = removedOperands(command);
     for (const match of withoutSubstitutions(command).matchAll(ABSOLUTE_TOKEN)) {
       const candidate = bashPathCandidate(match[1], home);
-      if (candidate === null || candidate.startsWith('/dev/') || destDirs.has(match[1])) continue;
+      if (candidate === null || candidate.startsWith('/dev/') || destDirs.has(match[1]) || removed.has(match[1])) continue;
+      if (inertCds.has(match[1]) && scope.inScratch(candidate)) {
+        const unseen = inertCds.get(match[1]).find((rel) => !scope.allowed(join(candidate, rel)));
+        if (unseen === undefined) continue;
+      }
       if (!scope.underScratch(candidate) && !writes.includes(candidate) && onlyTopLevelExists(candidate)) continue;
       if (!scope.allowed(candidate)) return { rule: 'path-outside-roots', text: command };
     }
