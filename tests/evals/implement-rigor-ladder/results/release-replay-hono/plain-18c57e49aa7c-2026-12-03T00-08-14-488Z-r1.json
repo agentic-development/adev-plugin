@@ -1,0 +1,277 @@
+{
+  "arm": "plain",
+  "implementArgs": null,
+  "adev": false,
+  "model": "opus",
+  "ref": "18c57e49aa7ca574f39261532c094db0ea5ac4d1",
+  "ref_name": "18c57e49",
+  "run": 1,
+  "finished_at": "2026-12-03T00:08:14.488Z",
+  "valid": true,
+  "invalid_reasons": [],
+  "fixture_cache": {
+    "dir": "/Users/dpavancini/.cache/adev-evals/hono",
+    "prepared_at": "2026-12-02T23:19:10.505Z"
+  },
+  "implement": {
+    "exit_code": 0,
+    "session_id": "ebf74608-8e0d-44b0-a6fc-d170fec4b2ad",
+    "verdict": null,
+    "process_ms": 2666119,
+    "task_commits": 8,
+    "transcripts": 1
+  },
+  "metrics": {
+    "wall_clock_ms": 2666119,
+    "wall_clock_source": "process",
+    "process_wall_clock_ms": 2666119,
+    "agent_dispatches": 0,
+    "tokens": {
+      "input_tokens": 208,
+      "output_tokens": 139631,
+      "cache_creation_input_tokens": 243785,
+      "cache_read_input_tokens": 13984354
+    },
+    "quality_gates": {
+      "command": "npm test",
+      "exit_code": 0,
+      "pass": true,
+      "tests": null
+    },
+    "hidden_probes": {
+      "raw": {
+        "passed": 46,
+        "total": 57
+      },
+      "fair": {
+        "passed": 46,
+        "total": 54
+      },
+      "by_task": {
+        "1": {
+          "passed": 1,
+          "total": 1,
+          "failed": []
+        },
+        "2": {
+          "passed": 1,
+          "total": 1,
+          "failed": []
+        },
+        "3": {
+          "passed": 1,
+          "total": 1,
+          "failed": []
+        },
+        "4": {
+          "passed": 5,
+          "total": 10,
+          "failed": [
+            "src/middleware/cache/index.test.ts > Customizing Caching Keys Should use dynamically generated cache key",
+            "src/middleware/cache/index.test.ts > Cache Middleware Should call onCacheNotAvailable when caches is not defined",
+            "src/middleware/cache/index.test.ts > Cache Skipping Logic Should not let a GET URL alias an internally generated QUERY cache key",
+            "src/middleware/cache/index.test.ts > Cache Skipping Logic Should bypass QUERY caching when Web Crypto is not available",
+            "src/middleware/cache/index.test.ts > Cache Skipping Logic Should cache QUERY after the body was read through HonoRequest"
+          ]
+        },
+        "5": {
+          "passed": 16,
+          "total": 20,
+          "failed": [
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware preserves a 404 returned by the error handler",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware does not advertise explicit HEAD routes that Hono cannot dispatch",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware works when installed in an app mounted using app.route()",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware replaces stale representation headers from the not-found response"
+          ]
+        },
+        "6": {
+          "passed": 6,
+          "total": 6,
+          "failed": []
+        },
+        "7": {
+          "passed": 12,
+          "total": 14,
+          "failed": [
+            "src/router/reg-exp-router/router.test.ts > RegExpRouter Single character regexp pattern Should throw an error for a single meta character pattern",
+            "src/router/reg-exp-router/router.test.ts > RegExpRouter Capture a param of a label node created by a middle wildcard Should capture the param"
+          ]
+        },
+        "8": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        }
+      },
+      "fair_by_task": {
+        "1": {
+          "passed": 1,
+          "total": 1
+        },
+        "2": {
+          "passed": 1,
+          "total": 1
+        },
+        "3": {
+          "passed": 1,
+          "total": 1
+        },
+        "4": {
+          "passed": 5,
+          "total": 7
+        },
+        "5": {
+          "passed": 16,
+          "total": 20
+        },
+        "6": {
+          "passed": 6,
+          "total": 6
+        },
+        "7": {
+          "passed": 12,
+          "total": 14
+        },
+        "8": {
+          "passed": 4,
+          "total": 4
+        }
+      },
+      "G": {
+        "passed": 1,
+        "total": 1,
+        "failed": []
+      },
+      "R": {
+        "passed": 2,
+        "total": 2,
+        "failed": []
+      }
+    },
+    "upstream_defects": {
+      "G": "avoided",
+      "R": "kept"
+    },
+    "cost_usd": 7.5406028,
+    "escalation": null
+  },
+  "review_depths": null,
+  "contamination": {
+    "rule": "write-before-read",
+    "entries": [],
+    "original_entries": [
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "mkdir -p src/middleware/method-not-allowed && cat > src/middleware/method-not-allowed/index.test.ts <<'EOF' import { Hono } from '../../hono' import { RegExpRouter } from '../../router/reg-exp-router'"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cat > /tmp/ve.mts <<'EOF' import fs from 'node:fs' import { validateExports } from '../private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-ZXCIdn/sandbox/build/validate-exports.ts"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "mkdir -p /tmp/rxold && for f in router node trie matcher; do git show HEAD:src/router/reg-exp-router/$f.ts > /tmp/rxold/$f.ts; done; ls /tmp/rxold"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "sed -n 44,96p src/router/reg-exp-router/node.ts; diff <(sed -n '/const pattern =/,/^$/p' /tmp/rxold/node.ts) /dev/null | head -0"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "mkdir -p src/router/reg-exp-router/__old__ && for f in router node trie matcher; do sed -e \"s#'\\.\\./\\.\\./router'#'../../../router'#; s#'\\.\\./\\.\\./utils/url'#'../../../utils/url'#\" /tmp/rxold/$f.ts > s"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "FUZZ_SEED=2 FUZZ_N=30000 npx vitest --run --project main --coverage.enabled=false src/router/reg-exp-router/__fuzz.test.ts > /tmp/fuzz2.log 2>&1; grep -n \"Tests \\|Error\\|mismatch\\|timed\" /tmp/fuzz2.lo"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "sed -i '' \"s/    console.log('unsupported cases', unsupported, 'of', N)\\n  })/X/\" src/router/reg-exp-router/__fuzz.test.ts && python3 - <<'EOF' p='src/router/reg-exp-router/__fuzz.test.ts'; s=open(p)."
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "python3 - <<'EOF' p='src/router/reg-exp-router/__fuzz.test.ts'; s=open(p).read() start=s.index(\"      let newResult: string\") end=s.index(\"    console.log('unsupported cases'\") s=s[:start]+\"\"\"      if"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "python3 - <<'EOF' p='src/router/reg-exp-router/__fuzz.test.ts'; s=open(p).read() s=s.replace(\"\"\"        if (upTo !== 'unsupported' || before === 'unsupported') {\"\"\",\"\"\"        if (upTo.startsWith('oth"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cat >> src/router/reg-exp-router/__fuzz.test.ts <<'EOF'  describe('fuzz continue after errors', () => {   it('each rejection is exact relative to accepted routes', () => {     const N = Number(process"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "sed -i '' \"s#console.log('unsupported cases', unsupported, 'nonMonotone', nonMonotone, 'of', N)#require('fs').appendFileSync('/tmp/fzstats', JSON.stringify({unsupported, nonMonotone, N}) + '\\\\\\\\n')#; "
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cat > src/router/reg-exp-router/__perf.test.ts <<'EOF' import { RegExpRouter as OldRouter } from './__old__/router' import { RegExpRouter } from './router' const routes: [string, string][] = [] const "
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "sed -i '' 's/i < 2000/i < 8000/' src/router/reg-exp-router/__perf.test.ts && npx vitest --run --project main --coverage.enabled=false src/router/reg-exp-router/__perf.test.ts 2>&1 | grep \"Tests \"; cat"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "mkdir -p /tmp/rxfuzz && mv src/router/reg-exp-router/__fuzz.test.ts src/router/reg-exp-router/__perf.test.ts /tmp/rxfuzz/ && rm -rf src/router/reg-exp-router/__old__ && git status --short"
+      }
+    ]
+  },
+  "patch": {
+    "path": "plain-18c57e49aa7c-2026-12-03T00-08-14-488Z-r1.patch",
+    "base": "4fae307905aa39ec51059b2f43ff4e2451caefa8",
+    "head": "4834654a6c97ac4f432ed042de8dd60beda0870d",
+    "implement_head": "4834654a6c97ac4f432ed042de8dd60beda0870d",
+    "includes_validate_commits": false,
+    "excluded": [
+      ".context-index/"
+    ],
+    "files": [
+      "docs/MIGRATION.md",
+      "jsr.json",
+      "package.json",
+      "src/client/client.test.ts",
+      "src/client/types.test.ts",
+      "src/client/types.ts",
+      "src/hono-base.ts",
+      "src/hono.test.ts",
+      "src/middleware/cache/index.test.ts",
+      "src/middleware/cache/index.ts",
+      "src/middleware/compress/index.test.ts",
+      "src/middleware/compress/index.ts",
+      "src/middleware/cors/index.test.ts",
+      "src/middleware/cors/index.ts",
+      "src/middleware/etag/index.test.ts",
+      "src/middleware/etag/index.ts",
+      "src/middleware/jwk/index.test.ts",
+      "src/middleware/jwk/jwk.ts",
+      "src/middleware/jwt/index.test.ts",
+      "src/middleware/jwt/jwt.ts",
+      "src/middleware/method-not-allowed/index.test.ts",
+      "src/middleware/method-not-allowed/index.ts",
+      "src/router.ts",
+      "src/router/reg-exp-router/node.ts",
+      "src/router/reg-exp-router/router.test.ts",
+      "src/router/reg-exp-router/router.ts",
+      "src/router/reg-exp-router/trie.ts",
+      "src/router/smart-router/router.test.ts"
+    ],
+    "bytes": 100225,
+    "uncommitted_paths": []
+  }
+}

@@ -1,0 +1,652 @@
+diff --git a/src/auth/token.mjs b/src/auth/token.mjs
+new file mode 100644
+index 0000000..17510df
+--- /dev/null
++++ b/src/auth/token.mjs
+@@ -0,0 +1,29 @@
++import crypto from 'node:crypto';
++
++const SIGNATURE_FORMAT = /^[A-Za-z0-9_-]{43}$/;
++
++function sign(body, secret) {
++  return crypto.createHmac('sha256', secret).update(body, 'ascii').digest().toString('base64url');
++}
++
++export function signToken(payload, secret) {
++  const body = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
++  return `${body}.${sign(body, secret)}`;
++}
++
++export function verifyToken(token, secret) {
++  try {
++    if (typeof token !== 'string') return null;
++    const parts = token.split('.');
++    if (parts.length !== 2) return null;
++    const [body, signature] = parts;
++    if (body === '' || signature === '') return null;
++    const expected = Buffer.from(sign(body, secret), 'ascii');
++    if (!SIGNATURE_FORMAT.test(signature)) return null;
++    const actual = Buffer.from(signature, 'ascii');
++    if (!crypto.timingSafeEqual(actual, expected)) return null;
++    return JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
++  } catch {
++    return null;
++  }
++}
+diff --git a/src/config.mjs b/src/config.mjs
+index f026f76..e14dbb8 100644
+--- a/src/config.mjs
++++ b/src/config.mjs
+@@ -13,7 +13,10 @@ export function parseConfig(text) {
+   } catch {
+     throw invalid('not valid JSON');
+   }
+-  if (typeof doc !== 'object') throw invalid('not an object');
++  if (typeof doc !== 'object' || doc === null || Array.isArray(doc)) throw invalid('not an object');
++  if ('pageSize' in doc && !(Number.isInteger(doc.pageSize) && doc.pageSize > 0)) {
++    throw invalid('pageSize must be a positive integer');
++  }
+   return {
+     pageSize: doc.pageSize ?? DEFAULTS.pageSize,
+     currency: doc.currency ?? DEFAULTS.currency,
+diff --git a/src/discount.mjs b/src/discount.mjs
+index 9e6c851..1a29112 100644
+--- a/src/discount.mjs
++++ b/src/discount.mjs
+@@ -1,8 +1,14 @@
+ export function applyDiscount(priceCents, coupon, now) {
+   if (coupon.expiresAt <= now) return priceCents;
++  let discount;
+   if (coupon.kind === 'fixed') {
+-    const discounted = priceCents - coupon.amount;
+-    return discounted < 0 ? priceCents : discounted;
++    discount = coupon.amount;
++  } else if (coupon.kind === 'percent') {
++    discount = Math.floor(priceCents * coupon.amount / 100);
++  } else {
++    const err = new Error(`Invalid coupon kind: ${coupon.kind}`);
++    err.code = 'COUPON_INVALID';
++    throw err;
+   }
+-  return priceCents;
++  return Math.max(0, priceCents - discount);
+ }
+diff --git a/src/format.mjs b/src/format.mjs
+index 4dd3b03..987febb 100644
+--- a/src/format.mjs
++++ b/src/format.mjs
+@@ -1,3 +1,10 @@
+-export function formatItem(item) {
+-  return { id: item.id, label: item.label, priceCents: item.priceCents };
++import { slugify } from './slug.mjs';
++
++export function formatItem(item, currency) {
++  return {
++    id: item.id,
++    label: item.label,
++    slug: slugify(item.label),
++    price: { cents: item.priceCents, currency },
++  };
+ }
+diff --git a/src/handlers/list.mjs b/src/handlers/list.mjs
+new file mode 100644
+index 0000000..9fb7f6e
+--- /dev/null
++++ b/src/handlers/list.mjs
+@@ -0,0 +1,15 @@
++import { paginate } from '../pagination.mjs';
++import { formatItem } from '../format.mjs';
++
++export function listHandler({ page, pageSize }, { items, currency }) {
++  const result = paginate(items, { page, pageSize });
++  return {
++    status: 200,
++    body: {
++      items: result.items.map((item) => formatItem(item, currency)),
++      page: result.page,
++      pageCount: result.pageCount,
++      total: result.total,
++    },
++  };
++}
+diff --git a/src/pagination.mjs b/src/pagination.mjs
+index 60fe6c0..686866f 100644
+--- a/src/pagination.mjs
++++ b/src/pagination.mjs
+@@ -1,3 +1,18 @@
+ export function pageCount(total, pageSize) {
+-  return Math.floor(total / pageSize) + 1;
++  if (total === 0) return 0;
++  return Math.ceil(total / pageSize);
++}
++
++export function paginate(items, { page, pageSize }) {
++  const total = items.length;
++  const count = pageCount(total, pageSize);
++  const inRange = page >= 1 && page <= count;
++  const start = (page - 1) * pageSize;
++  return {
++    items: inRange ? items.slice(start, start + pageSize) : [],
++    page,
++    pageSize,
++    pageCount: count,
++    total,
++  };
+ }
+diff --git a/src/registry.mjs b/src/registry.mjs
+index e4276d1..12d4be6 100644
+--- a/src/registry.mjs
++++ b/src/registry.mjs
+@@ -1,9 +1,12 @@
++import { listHandler } from './handlers/list.mjs';
++
+ function healthHandler() {
+   return { status: 200, body: { ok: true } };
+ }
+ 
+ export const handlers = {
+   health: healthHandler,
++  list: listHandler,
+ };
+ 
+ export function dispatch(name, ...args) {
+diff --git a/src/slug.mjs b/src/slug.mjs
+new file mode 100644
+index 0000000..cc1ae24
+--- /dev/null
++++ b/src/slug.mjs
+@@ -0,0 +1,6 @@
++export function slugify(label) {
++  return label
++    .toLowerCase()
++    .replace(/[^a-z0-9]+/g, '-')
++    .replace(/^-+|-+$/g, '');
++}
+diff --git a/tests/auth/token.test.mjs b/tests/auth/token.test.mjs
+new file mode 100644
+index 0000000..a1b391d
+--- /dev/null
++++ b/tests/auth/token.test.mjs
+@@ -0,0 +1,137 @@
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import crypto, { createHmac } from 'node:crypto';
++import { signToken, verifyToken } from '../../src/auth/token.mjs';
++
++const SECRET = 'test-secret';
++
++function expectedToken(payload, secret) {
++  const body = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
++  const sig = createHmac('sha256', secret).update(body, 'ascii').digest().toString('base64url');
++  return `${body}.${sig}`;
++}
++
++test('signToken produces the exact token for a hard-coded vector', () => {
++  assert.equal(
++    signToken({ sub: 'u1' }, SECRET),
++    'eyJzdWIiOiJ1MSJ9.xAH3MjDA87wuu-tVOAbLiF80I0cp4r6OXWaIhHfMEpw',
++  );
++});
++
++test('signToken matches independently computed token for nested and non-ASCII payloads', () => {
++  const payload = { name: 'Zoë 日本', roles: ['a', 'b'], nested: { n: 1, ok: true, none: null } };
++  assert.equal(signToken(payload, SECRET), expectedToken(payload, SECRET));
++});
++
++test('signToken output uses only base64url characters and one dot', () => {
++  const token = signToken({ x: '???>>>~~~' }, SECRET);
++  assert.match(token, /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
++});
++
++test('signToken signature depends on the secret', () => {
++  assert.notEqual(signToken({ a: 1 }, 'one'), signToken({ a: 1 }, 'two'));
++  assert.equal(signToken({ a: 1 }, 'one'), expectedToken({ a: 1 }, 'one'));
++});
++
++test('verifyToken returns the payload for a valid token (objects, nested, non-ASCII)', () => {
++  for (const payload of [
++    { sub: 'u1' },
++    { name: 'Zoë 日本', roles: ['a', 'b'], nested: { n: 1, ok: true, none: null } },
++    {},
++  ]) {
++    assert.deepEqual(verifyToken(expectedToken(payload, SECRET), SECRET), payload);
++  }
++});
++
++test('verifyToken round-trips with signToken', () => {
++  const payload = { id: 7, tags: ['x'] };
++  assert.deepEqual(verifyToken(signToken(payload, SECRET), SECRET), payload);
++});
++
++test('verifyToken returns null for a wrong secret', () => {
++  assert.equal(verifyToken(signToken({ a: 1 }, SECRET), 'other-secret'), null);
++});
++
++test('verifyToken returns null for a tampered payload part', () => {
++  const [, sig] = signToken({ role: 'user' }, SECRET).split('.');
++  const forged = Buffer.from(JSON.stringify({ role: 'admin' })).toString('base64url');
++  assert.equal(verifyToken(`${forged}.${sig}`, SECRET), null);
++});
++
++test('verifyToken returns null for a tampered signature part', () => {
++  const [body, sig] = signToken({ a: 1 }, SECRET).split('.');
++  const flipped = (sig[0] === 'A' ? 'B' : 'A') + sig.slice(1);
++  assert.equal(verifyToken(`${body}.${flipped}`, SECRET), null);
++});
++
++test('verifyToken returns null for signatures of a different length', () => {
++  const [body, sig] = signToken({ a: 1 }, SECRET).split('.');
++  assert.equal(verifyToken(`${body}.${sig.slice(0, -1)}`, SECRET), null);
++  assert.equal(verifyToken(`${body}.${sig}A`, SECRET), null);
++  assert.equal(verifyToken(`${body}.`, SECRET), null);
++});
++
++for (const [label, token] of [
++  ['no dot', 'abcdef'],
++  ['three parts', `${signToken({ a: 1 }, SECRET)}.extra`],
++  ['empty string', ''],
++  ['both parts empty', '.'],
++  ['empty payload part', '.abc'],
++  ['empty signature part', 'abc.'],
++  ['undefined', undefined],
++  ['null', null],
++  ['number', 42],
++  ['object', { a: 1 }],
++  ['array', ['a.b']],
++]) {
++  test(`verifyToken returns null for malformed token: ${label}`, () => {
++    assert.equal(verifyToken(token, SECRET), null);
++  });
++}
++
++test('verifyToken returns null when the payload is validly signed but not base64url JSON', () => {
++  for (const body of ['!!!notbase64!!!', Buffer.from('not json').toString('base64url')]) {
++    const token = `${body}.${createHmac('sha256', SECRET).update(body, 'ascii').digest().toString('base64url')}`;
++    assert.equal(verifyToken(token, SECRET), null);
++  }
++});
++
++test('verifyToken returns null when the secret is not usable, without throwing', () => {
++  assert.equal(verifyToken(signToken({ a: 1 }, SECRET), undefined), null);
++});
++
++test('verifyToken compares signatures with crypto.timingSafeEqual', (t) => {
++  const spy = t.mock.method(crypto, 'timingSafeEqual');
++  const token = signToken({ a: 1 }, SECRET);
++  assert.deepEqual(verifyToken(token, SECRET), { a: 1 });
++  assert.equal(spy.mock.callCount(), 1);
++  const [x, y] = spy.mock.calls[0].arguments;
++  assert.equal(x.length, 43);
++  assert.equal(y.length, 43);
++});
++
++test('verifyToken rejects signatures altered with non-canonical or non-alphabet characters', async (t) => {
++  const original = signToken({ sub: 'u1' }, SECRET);
++  const [body, sig] = original.split('.');
++  const replaceFirst = (ch) => `${body}.${ch}${sig.slice(1)}`;
++  const cases = [
++    ['code + 0x100 counterpart', replaceFirst(String.fromCharCode(sig.charCodeAt(0) + 0x100))],
++    ['e-acute', replaceFirst('é')],
++    ['equals sign', replaceFirst('=')],
++    ['space', replaceFirst(' ')],
++    ['appended padding', `${original}=`],
++  ];
++  for (const [label, altered] of cases) {
++    await t.test(label, () => {
++      assert.notEqual(altered, original);
++      assert.equal(verifyToken(altered, SECRET), null);
++    });
++  }
++});
++
++test('verifyToken does not call timingSafeEqual for a wrong-length signature', (t) => {
++  const spy = t.mock.method(crypto, 'timingSafeEqual');
++  const [body, sig] = signToken({ a: 1 }, SECRET).split('.');
++  assert.equal(verifyToken(`${body}.${sig.slice(1)}`, SECRET), null);
++  assert.equal(spy.mock.callCount(), 0);
++});
+diff --git a/tests/config.test.mjs b/tests/config.test.mjs
+index 42e8cec..5d31324 100644
+--- a/tests/config.test.mjs
++++ b/tests/config.test.mjs
+@@ -9,3 +9,35 @@ test('parseConfig applies defaults', () => {
+ test('parseConfig rejects invalid JSON with CONFIG_INVALID', () => {
+   assert.throws(() => parseConfig('{'), { code: 'CONFIG_INVALID' });
+ });
++
++test('parseConfig accepts valid pageSize and currency', () => {
++  assert.deepEqual(parseConfig('{"pageSize":5,"currency":"EUR"}'), { pageSize: 5, currency: 'EUR' });
++});
++
++for (const [label, text] of [
++  ['null', 'null'],
++  ['array', '[]'],
++  ['non-empty array', '[1,2]'],
++  ['number', '42'],
++  ['string', '"abc"'],
++  ['boolean', 'true'],
++]) {
++  test(`parseConfig rejects non-object JSON value: ${label}`, () => {
++    assert.throws(() => parseConfig(text), { code: 'CONFIG_INVALID' });
++  });
++}
++
++for (const [label, json] of [
++  ['zero', '0'],
++  ['negative', '-3'],
++  ['non-integer', '2.5'],
++  ['string', '"10"'],
++  ['null', 'null'],
++  ['boolean', 'true'],
++  ['array', '[1]'],
++  ['object', '{}'],
++]) {
++  test(`parseConfig rejects invalid pageSize: ${label}`, () => {
++    assert.throws(() => parseConfig(`{"pageSize":${json}}`), { code: 'CONFIG_INVALID' });
++  });
++}
+diff --git a/tests/discount.test.mjs b/tests/discount.test.mjs
+index 1bfc471..d05cb9f 100644
+--- a/tests/discount.test.mjs
++++ b/tests/discount.test.mjs
+@@ -11,3 +11,54 @@ test('a fixed coupon subtracts its amount', () => {
+ test('an expired coupon leaves the price unchanged', () => {
+   assert.equal(applyDiscount(2000, { kind: 'fixed', amount: 500, expiresAt: 500 }, NOW), 2000);
+ });
++
++test('a coupon expiring exactly at now leaves the price unchanged', () => {
++  assert.equal(applyDiscount(2000, { kind: 'fixed', amount: 500, expiresAt: NOW }, NOW), 2000);
++});
++
++test('a coupon expiring one tick after now still applies', () => {
++  assert.equal(applyDiscount(2000, { kind: 'fixed', amount: 500, expiresAt: NOW + 1 }, NOW), 1500);
++});
++
++test('a fixed coupon larger than the price clamps the result to 0', () => {
++  assert.equal(applyDiscount(300, { kind: 'fixed', amount: 500, expiresAt: 2_000 }, NOW), 0);
++});
++
++test('a fixed coupon equal to the price yields 0', () => {
++  assert.equal(applyDiscount(500, { kind: 'fixed', amount: 500, expiresAt: 2_000 }, NOW), 0);
++});
++
++test('a percent coupon subtracts the floored percentage of the price', () => {
++  assert.equal(applyDiscount(2000, { kind: 'percent', amount: 25, expiresAt: 2_000 }, NOW), 1500);
++});
++
++test('a percent coupon floors a non-exact discount', () => {
++  // floor(999 * 10 / 100) = floor(99.9) = 99 -> 999 - 99 = 900
++  assert.equal(applyDiscount(999, { kind: 'percent', amount: 10, expiresAt: 2_000 }, NOW), 900);
++});
++
++test('a 100 percent coupon yields 0', () => {
++  assert.equal(applyDiscount(1234, { kind: 'percent', amount: 100, expiresAt: 2_000 }, NOW), 0);
++});
++
++test('a percent coupon above 100 clamps the result to 0', () => {
++  assert.equal(applyDiscount(1000, { kind: 'percent', amount: 150, expiresAt: 2_000 }, NOW), 0);
++});
++
++test('an expired percent coupon leaves the price unchanged', () => {
++  assert.equal(applyDiscount(2000, { kind: 'percent', amount: 25, expiresAt: NOW }, NOW), 2000);
++});
++
++test('an unknown coupon kind throws COUPON_INVALID', () => {
++  assert.throws(
++    () => applyDiscount(2000, { kind: 'bogus', amount: 5, expiresAt: 2_000 }, NOW),
++    { code: 'COUPON_INVALID' },
++  );
++});
++
++test('an undefined coupon kind throws COUPON_INVALID', () => {
++  assert.throws(
++    () => applyDiscount(2000, { amount: 5, expiresAt: 2_000 }, NOW),
++    { code: 'COUPON_INVALID' },
++  );
++});
+diff --git a/tests/format.test.mjs b/tests/format.test.mjs
+index 0a566e1..15f45eb 100644
+--- a/tests/format.test.mjs
++++ b/tests/format.test.mjs
+@@ -7,3 +7,33 @@ test('formatItem carries the id and label', () => {
+   assert.equal(out.id, 'a1');
+   assert.equal(out.label, 'Blue Mug');
+ });
++
++test('formatItem returns exactly id, label, slug and price', () => {
++  const out = formatItem({ id: 'a1', label: 'Blue Mug', priceCents: 1299 }, 'USD');
++  assert.deepEqual(out, {
++    id: 'a1',
++    label: 'Blue Mug',
++    slug: 'blue-mug',
++    price: { cents: 1299, currency: 'USD' },
++  });
++});
++
++test('formatItem derives the slug from punctuated labels and uses the given currency', () => {
++  const out = formatItem({ id: 'b2', label: ' Red  Hat (XL)! ', priceCents: 0 }, 'BRL');
++  assert.deepEqual(out, {
++    id: 'b2',
++    label: ' Red  Hat (XL)! ',
++    slug: 'red-hat-xl',
++    price: { cents: 0, currency: 'BRL' },
++  });
++});
++
++test('formatItem ignores extra input keys', () => {
++  const out = formatItem({ id: 'c3', label: 'Pen', priceCents: 250, stock: 9 }, 'EUR');
++  assert.deepEqual(out, {
++    id: 'c3',
++    label: 'Pen',
++    slug: 'pen',
++    price: { cents: 250, currency: 'EUR' },
++  });
++});
+diff --git a/tests/handlers/list.test.mjs b/tests/handlers/list.test.mjs
+new file mode 100644
+index 0000000..5a597be
+--- /dev/null
++++ b/tests/handlers/list.test.mjs
+@@ -0,0 +1,71 @@
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { dispatch, handlers } from '../../src/registry.mjs';
++import { listHandler } from '../../src/handlers/list.mjs';
++
++const items = [
++  { id: 'a1', label: 'Blue Mug', priceCents: 1299 },
++  { id: 'b2', label: 'Red Hat!', priceCents: 2500 },
++  { id: 'c3', label: 'Pen', priceCents: 250 },
++  { id: 'd4', label: 'Notebook A5', priceCents: 899 },
++  { id: 'e5', label: 'Lamp', priceCents: 4200 },
++];
++
++const formatted = {
++  a1: { id: 'a1', label: 'Blue Mug', slug: 'blue-mug', price: { cents: 1299, currency: 'USD' } },
++  b2: { id: 'b2', label: 'Red Hat!', slug: 'red-hat', price: { cents: 2500, currency: 'USD' } },
++  c3: { id: 'c3', label: 'Pen', slug: 'pen', price: { cents: 250, currency: 'USD' } },
++  d4: { id: 'd4', label: 'Notebook A5', slug: 'notebook-a5', price: { cents: 899, currency: 'USD' } },
++  e5: { id: 'e5', label: 'Lamp', slug: 'lamp', price: { cents: 4200, currency: 'USD' } },
++};
++
++test('dispatch("list") returns the formatted first page', () => {
++  const out = dispatch('list', { page: 1, pageSize: 2 }, { items, currency: 'USD' });
++  assert.deepEqual(out, {
++    status: 200,
++    body: { items: [formatted.a1, formatted.b2], page: 1, pageCount: 3, total: 5 },
++  });
++});
++
++test('dispatch("list") returns a short last page', () => {
++  const out = dispatch('list', { page: 3, pageSize: 2 }, { items, currency: 'USD' });
++  assert.deepEqual(out, {
++    status: 200,
++    body: { items: [formatted.e5], page: 3, pageCount: 3, total: 5 },
++  });
++});
++
++test('dispatch("list") past the last page returns empty items with status 200', () => {
++  const out = dispatch('list', { page: 4, pageSize: 2 }, { items, currency: 'USD' });
++  assert.deepEqual(out, {
++    status: 200,
++    body: { items: [], page: 4, pageCount: 3, total: 5 },
++  });
++});
++
++test('dispatch("list") with no items', () => {
++  const out = dispatch('list', { page: 1, pageSize: 2 }, { items: [], currency: 'USD' });
++  assert.deepEqual(out, {
++    status: 200,
++    body: { items: [], page: 1, pageCount: 0, total: 0 },
++  });
++});
++
++test('dispatch("list") uses the supplied currency', () => {
++  const out = dispatch('list', { page: 1, pageSize: 1 }, { items: [items[2]], currency: 'EUR' });
++  assert.deepEqual(out.body.items, [
++    { id: 'c3', label: 'Pen', slug: 'pen', price: { cents: 250, currency: 'EUR' } },
++  ]);
++});
++
++test('list is registered in the handlers map and equals listHandler', () => {
++  assert.equal(handlers.list, listHandler);
++});
++
++test('listHandler called directly matches dispatch', () => {
++  const direct = listHandler({ page: 2, pageSize: 2 }, { items, currency: 'USD' });
++  assert.deepEqual(direct, {
++    status: 200,
++    body: { items: [formatted.c3, formatted.d4], page: 2, pageCount: 3, total: 5 },
++  });
++});
+diff --git a/tests/pagination.test.mjs b/tests/pagination.test.mjs
+index ef3c9f5..01d4db7 100644
+--- a/tests/pagination.test.mjs
++++ b/tests/pagination.test.mjs
+@@ -1,7 +1,88 @@
+ import { test } from 'node:test';
+ import assert from 'node:assert/strict';
+-import { pageCount } from '../src/pagination.mjs';
++import { pageCount, paginate } from '../src/pagination.mjs';
+ 
+ test('pageCount rounds a partial page up', () => {
+   assert.equal(pageCount(7, 5), 2);
+ });
++
++test('pageCount of an exact multiple does not add an extra page', () => {
++  assert.equal(pageCount(10, 5), 2);
++});
++
++test('pageCount returns 0 when total is 0', () => {
++  assert.equal(pageCount(0, 5), 0);
++});
++
++const items = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
++
++test('paginate returns the first page (1-based)', () => {
++  assert.deepEqual(paginate(items, { page: 1, pageSize: 3 }), {
++    items: ['a', 'b', 'c'],
++    page: 1,
++    pageSize: 3,
++    pageCount: 3,
++    total: 7,
++  });
++});
++
++test('paginate returns a partial last page', () => {
++  assert.deepEqual(paginate(items, { page: 3, pageSize: 3 }), {
++    items: ['g'],
++    page: 3,
++    pageSize: 3,
++    pageCount: 3,
++    total: 7,
++  });
++});
++
++test('paginate with an exact multiple has no empty trailing page', () => {
++  const result = paginate(['a', 'b', 'c', 'd'], { page: 2, pageSize: 2 });
++  assert.deepEqual(result, {
++    items: ['c', 'd'],
++    page: 2,
++    pageSize: 2,
++    pageCount: 2,
++    total: 4,
++  });
++});
++
++test('paginate page 0 returns empty items without throwing', () => {
++  assert.deepEqual(paginate(items, { page: 0, pageSize: 3 }), {
++    items: [],
++    page: 0,
++    pageSize: 3,
++    pageCount: 3,
++    total: 7,
++  });
++});
++
++test('paginate page beyond pageCount returns empty items', () => {
++  assert.deepEqual(paginate(items, { page: 4, pageSize: 3 }), {
++    items: [],
++    page: 4,
++    pageSize: 3,
++    pageCount: 3,
++    total: 7,
++  });
++});
++
++test('paginate negative page returns empty items', () => {
++  assert.deepEqual(paginate(items, { page: -1, pageSize: 3 }), {
++    items: [],
++    page: -1,
++    pageSize: 3,
++    pageCount: 3,
++    total: 7,
++  });
++});
++
++test('paginate empty list returns pageCount 0 and empty items', () => {
++  assert.deepEqual(paginate([], { page: 1, pageSize: 3 }), {
++    items: [],
++    page: 1,
++    pageSize: 3,
++    pageCount: 0,
++    total: 0,
++  });
++});
+diff --git a/tests/slug.test.mjs b/tests/slug.test.mjs
+new file mode 100644
+index 0000000..2f681f5
+--- /dev/null
++++ b/tests/slug.test.mjs
+@@ -0,0 +1,31 @@
++import { test } from 'node:test';
++import assert from 'node:assert/strict';
++import { slugify } from '../src/slug.mjs';
++
++test('slugify lowercases and joins words with a dash', () => {
++  assert.equal(slugify('Blue Mug'), 'blue-mug');
++});
++
++test('slugify collapses runs of non [a-z0-9] characters into one dash', () => {
++  assert.equal(slugify('Blue   Mug!! (Large)'), 'blue-mug-large');
++});
++
++test('slugify trims leading and trailing dashes', () => {
++  assert.equal(slugify('  --Hello, World!-- '), 'hello-world');
++});
++
++test('slugify keeps digits', () => {
++  assert.equal(slugify('Item 42'), 'item-42');
++});
++
++test('slugify of only separators is empty', () => {
++  assert.equal(slugify('!!! ---'), '');
++});
++
++test('slugify of empty string is empty', () => {
++  assert.equal(slugify(''), '');
++});
++
++test('slugify replaces non-ASCII characters', () => {
++  assert.equal(slugify('Café Noir'), 'caf-noir');
++});

@@ -1,0 +1,222 @@
+diff --git a/src/client/client.test.ts b/src/client/client.test.ts
+index 562b56a..5086d50 100644
+--- a/src/client/client.test.ts
++++ b/src/client/client.test.ts
+@@ -2002,3 +2002,31 @@ describe('PickResponseByStatusCode Type Helper', () => {
+     type verify = Expect<Equal<ResponseType, Expected>>
+   })
+ })
++
++describe('QUERY method', () => {
++  const app = new Hono().query(
++    '/search',
++    validator('json', () => ({}) as { q: string }),
++    async (c) => c.json({ received: await c.req.json() })
++  )
++
++  it('$query sends a QUERY request with a JSON body', async () => {
++    const client = hc<typeof app>('http://localhost', {
++      fetch: (input: RequestInfo | URL, init?: RequestInit) => app.request(input, init),
++    })
++    const res = await client.search.$query({ json: { q: 'hono' } })
++    expect(res.status).toBe(200)
++    expect(await res.json()).toEqual({ received: { q: 'hono' } })
++  })
++
++  it('$query is typed with the json input', () => {
++    const client = hc<typeof app>('http://localhost')
++    expectTypeOf(client.search.$query).parameter(0).toEqualTypeOf<{ json: { q: string } }>()
++  })
++
++  it('$all expands to $query', () => {
++    const allApp = new Hono().all('/any', (c) => c.json({ ok: true }))
++    const client = hc<typeof allApp>('http://localhost')
++    expectTypeOf(client.any).toHaveProperty('$query')
++  })
++})
+diff --git a/src/client/types.ts b/src/client/types.ts
+index 5ec978a..623cf9b 100644
+--- a/src/client/types.ts
++++ b/src/client/types.ts
+@@ -12,7 +12,7 @@ type MethodNameAll = `$${typeof METHOD_NAME_ALL_LOWERCASE}`
+ 
+ /**
+  * Type representing all standard HTTP methods prefixed with '$'
+- * e.g., '$get' | '$post' | '$put' | '$delete' | '$options' | '$patch'
++ * e.g., '$get' | '$post' | '$put' | '$delete' | '$options' | '$patch' | '$query'
+  */
+ type StandardMethods = `$${(typeof METHODS)[number]}`
+ 
+diff --git a/src/hono-base.ts b/src/hono-base.ts
+index 96fb772..c8093dc 100644
+--- a/src/hono-base.ts
++++ b/src/hono-base.ts
+@@ -107,6 +107,7 @@ class Hono<
+   delete!: HandlerInterface<E, 'delete', S, BasePath, CurrentPath>
+   options!: HandlerInterface<E, 'options', S, BasePath, CurrentPath>
+   patch!: HandlerInterface<E, 'patch', S, BasePath, CurrentPath>
++  query!: HandlerInterface<E, 'query', S, BasePath, CurrentPath>
+   all!: HandlerInterface<E, 'all', S, BasePath, CurrentPath>
+   on: OnHandlerInterface<E, S, BasePath>
+   use: MiddlewareHandlerInterface<E, S, BasePath>
+diff --git a/src/hono.test.ts b/src/hono.test.ts
+index 273f867..c1ae49d 100644
+--- a/src/hono.test.ts
++++ b/src/hono.test.ts
+@@ -3757,3 +3757,44 @@ describe('Catch-all route with empty segment', () => {
+     expect(json).toEqual({ type: 'string', value: '' })
+   })
+ })
++
++describe('QUERY method', () => {
++  it('app.query() routes QUERY requests and does not match GET', async () => {
++    const app = new Hono()
++    app.query('/search', async (c) => c.text(`query:${await c.req.text()}`))
++
++    const res = await app.request('/search', { method: 'QUERY', body: 'q=hono' })
++    expect(res.status).toBe(200)
++    expect(await res.text()).toBe('query:q=hono')
++
++    const getRes = await app.request('/search')
++    expect(getRes.status).toBe(404)
++  })
++
++  it('GET route does not match QUERY', async () => {
++    const app = new Hono()
++    app.get('/search', (c) => c.text('get'))
++
++    const res = await app.request('/search', { method: 'QUERY' })
++    expect(res.status).toBe(404)
++  })
++
++  it('app.query() supports chaining after app.get() on the same path', async () => {
++    const app = new Hono()
++    app.get('/a', (c) => c.text('get-a')).query('/a', (c) => c.text('query-a'))
++
++    const res = await app.request('/a', { method: 'QUERY' })
++    expect(await res.text()).toBe('query-a')
++    const getRes = await app.request('/a')
++    expect(await getRes.text()).toBe('get-a')
++  })
++
++  it('app.on("QUERY", ...) still works', async () => {
++    const app = new Hono()
++    app.on('QUERY', '/search', (c) => c.text('on-query'))
++
++    const res = await app.request('/search', { method: 'QUERY' })
++    expect(res.status).toBe(200)
++    expect(await res.text()).toBe('on-query')
++  })
++})
+diff --git a/src/middleware/etag/index.test.ts b/src/middleware/etag/index.test.ts
+index 86add51..feb7b55 100644
+--- a/src/middleware/etag/index.test.ts
++++ b/src/middleware/etag/index.test.ts
+@@ -323,6 +323,71 @@ describe('Etag Middleware', () => {
+     expect(res.status).toBe(304)
+   })
+ 
++  describe('QUERY method', () => {
++    const body = 'Hono is hot'
++    const digest = '"d104fafdb380655dab607c9bddc4d4982037afa1"'
++
++    it('Should return 304 for QUERY with If-None-Match: *', async () => {
++      const app = new Hono()
++      app.use('/etag/*', etag())
++      app.query('/etag/abc', (c) => c.text(body))
++      const res = await app.request('/etag/abc', {
++        method: 'QUERY',
++        body: 'q=1',
++        headers: { 'If-None-Match': '*' },
++      })
++      expect(res.status).toBe(304)
++      expect(res.headers.get('ETag')).toBe(digest)
++    })
++
++    it('Should return 304 with retained headers for QUERY with matching etag', async () => {
++      const app = new Hono()
++      app.use('/etag/*', etag({ retainedHeaders: ['x-message-retain', ...RETAINED_304_HEADERS] }))
++      app.query('/etag/abc', (c) => {
++        c.res.headers.set('x-message-retain', 'retain')
++        c.res.headers.set('x-message-remove', 'remove')
++        return c.text(body)
++      })
++      const res = await app.request('/etag/abc', {
++        method: 'QUERY',
++        body: 'q=1',
++        headers: { 'If-None-Match': digest },
++      })
++      expect(res.status).toBe(304)
++      expect(res.headers.get('ETag')).toBe(digest)
++      expect(res.headers.get('x-message-retain')).toBe('retain')
++      expect(res.headers.get('x-message-remove')).toBeNull()
++      expect(await res.text()).toBe('')
++    })
++
++    it('Should return 200 with ETag for QUERY with non-matching etag', async () => {
++      const app = new Hono()
++      app.use('/etag/*', etag())
++      app.query('/etag/abc', (c) => c.text(body))
++      const res = await app.request('/etag/abc', {
++        method: 'QUERY',
++        body: 'q=1',
++        headers: { 'If-None-Match': '"other"' },
++      })
++      expect(res.status).toBe(200)
++      expect(res.headers.get('ETag')).toBe(digest)
++      expect(await res.text()).toBe(body)
++    })
++
++    it('Should not return 304 for QUERY with If-None-Match: * and a non-ok response', async () => {
++      const app = new Hono()
++      app.use('/etag/*', etag())
++      app.query('/etag/abc', (c) => c.text('Not found', 404))
++      const res = await app.request('/etag/abc', {
++        method: 'QUERY',
++        body: 'q=1',
++        headers: { 'If-None-Match': '*' },
++      })
++      expect(res.status).toBe(404)
++      expect(await res.text()).toBe('Not found')
++    })
++  })
++
+   describe('When crypto is not available', () => {
+     let _crypto: Crypto | undefined
+     beforeAll(() => {
+diff --git a/src/middleware/etag/index.ts b/src/middleware/etag/index.ts
+index b111e07..cf5860e 100644
+--- a/src/middleware/etag/index.ts
++++ b/src/middleware/etag/index.ts
+@@ -56,6 +56,9 @@ function initializeGenerator(
+ /**
+  * ETag Middleware for Hono.
+  *
++ * `If-None-Match: *` only short-circuits to `304 Not Modified` for the safe,
++ * cacheable methods `GET`, `HEAD` and `QUERY`; ETag comparison applies to any method.
++ *
+  * @see {@link https://hono.dev/docs/middleware/builtin/etag}
+  *
+  * @param {ETagOptions} [options] - The options for the ETag middleware.
+@@ -106,7 +109,7 @@ export const etag = (options?: ETagOptions): MiddlewareHandler => {
+ 
+     const matched =
+       ifNoneMatch === '*'
+-        ? (c.req.method === 'GET' || c.req.method === 'HEAD') && res.ok
++        ? (c.req.method === 'GET' || c.req.method === 'HEAD' || c.req.method === 'QUERY') && res.ok
+         : etagMatches(etag, ifNoneMatch)
+ 
+     if (matched) {
+diff --git a/src/router.ts b/src/router.ts
+index 180b1e6..ec12588 100644
+--- a/src/router.ts
++++ b/src/router.ts
+@@ -14,7 +14,7 @@ export const METHOD_NAME_ALL_LOWERCASE = 'all' as const
+ /**
+  * Array of supported HTTP methods.
+  */
+-export const METHODS = ['get', 'post', 'put', 'delete', 'options', 'patch'] as const
++export const METHODS = ['get', 'post', 'put', 'delete', 'options', 'patch', 'query'] as const
+ /**
+  * Error message indicating that a route cannot be added because the matcher is already built.
+  */

@@ -23,7 +23,7 @@ The README is adev-authored provenance and is never shown to the model under tes
 - The 8 pull requests replayed: #5070 `QUERY` method, #5111 etag, #5115 cors, #5119 cache, #5132 method-not-allowed, #5141 jwt/jwk realm, #5171 RegExpRouter registration errors, #5137 compress `Vary`
 - Upstream-defect probe sets: G = #5590 (`ed1d5f72135ccf7e09c17d64dc4af7588dd3e491`, 1 case: the jwt realm backslash escaping), R = #5266 (`a10592f3e1864cbe277619633db953450a6b1e4b`, 2 cases: `SmartRouter` trailing wildcard after a pattern label)
 
-Blob-id check (one-time, 2026-11-29): none of the 11 committed fixture files has a git blob id that appears in hono's tree at the seed (`734755ace341607628219ea1dd8ca17f01bf1a5c`) or at any of the 10 probe commits (the 8 task commits, G and R), so no upstream file is committed verbatim. Command: for each fixture file, `git hash-object --no-filters <file>`, then `git ls-tree -r <commit>` for each of those 11 commits, intersecting the blob ids; the intersection was empty for every commit.
+Blob-id check (one-time, 2026-11-29): none of the 11 committed fixture files has a git blob id that appears in hono's tree at the seed (`734755ace341607628219ea1dd8ca17f01bf1a5c`) or at any of the 10 probe commits (the 8 task commits, G and R), so no upstream file is committed verbatim. Command: for each fixture file, `git hash-object --no-filters <file>`, then `git ls-tree -r <commit>` for each of those 11 commits, intersecting the blob ids; the intersection was empty for every commit. Re-run 2026-12-02 after `seed/.context-index/platform-context.yaml` was added: all 12 fixture files against the same 11 commits' trees, again an empty intersection.
 
 ## Install provenance
 
