@@ -236,7 +236,8 @@ The candidates are the path-valued fields of tool inputs (`file_path`, `path`, `
 
 A token's first segment must name an existing top-level directory exactly, so on a case-insensitive volume a route literal such as `'/users/hono'` is not read as `/Users/hono`.
 
-- `mkdir -p` also counts as writing each missing parent below the scratch root, never the root itself.
+- `mkdir -p` also counts as writing each missing parent below the scratch root, never the root itself. `cp`, `mv` or `install` into a trailing-slash directory writes each copied file there, and that destination token is not a read. Redirections are never taken for an operand.
+- `cd` into a scratch directory the session did not write stays contamination even when the command reads nothing visible: every relative path after it would resolve inside shared `/tmp`, where the audit cannot follow it.
 
 The residual risk is a name collision: two concurrent runs using the same scratch name, so one reads (or deletes) the other's file. One transcript cannot show it. The re-audit therefore records every scratch write and read with its timestamp, and marks a run contaminated (rule `scratch-interleaved`) when another run wrote a path covering one of its reads after this run's own last covering write and before the read. Paths cover each other when one contains the other. `reaudit-contamination.mjs` applies this rule to recorded results from their kept transcripts, keeping each first verdict as `contamination.original_entries`.
 

@@ -295,6 +295,17 @@ test('a route literal whose first segment differs from a top-level directory onl
   assert.deepEqual(bashRules(`cat /${upper}/x`), ['path-outside-roots']);
 });
 
+test('cp into a trailing-slash scratch dir writes the copied file, while cd into an unwritten scratch dir stays flagged', () => {
+  const scratch = join(tmp, 'scratch');
+  mkdirSync(scratch);
+  const opts = { roots, scratchRoots: [scratch] };
+  const rules = (...cmds) =>
+    auditTranscript(session(...cmds.map((command) => ({ name: 'Bash', input: { command } }))), opts).entries.map((e) => e.rule);
+  assert.deepEqual(rules(`cp src/a.ts ${scratch}/ 2>/dev/null`, `diff ${scratch}/a.ts src/a.ts`), []);
+  assert.deepEqual(bashWriteTargets('cp a/x.ts b/y.ts /tmp/'), ['/tmp/x.ts', '/tmp/y.ts']);
+  assert.deepEqual(rules(`cd ${scratch} && node -e "1"`), ['path-outside-roots']);
+});
+
 test('mkdir -p makes its parents readable, but never the scratch root itself', () => {
   const scratch = join(tmp, 'scratch');
   mkdirSync(scratch);

@@ -140,18 +140,20 @@ export function bashWriteTargets(command, home) {
   const text = expandAssignments(command);
   const raw = [...text.matchAll(WRITE_REDIRECT)].map((m) => m[2]);
   for (const segment of text.split(SEGMENT_SPLIT)) {
-    const words = segment.trim().split(/\s+/).map((w) => w.replace(/^['"]|['"]$/g, ''));
-    let i = 0;
-    while (i < words.length && (PREFIX_WORDS.has(words[i]) || /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i]))) i++;
-    const args = words.slice(i + 1).filter((w) => w && !w.startsWith('-'));
-    if (['tee', 'touch', 'mkdir'].includes(words[i])) raw.push(...args);
+    const { cmd, args, flags } = commandWords(segment);
+    if (['tee', 'touch', 'mkdir'].includes(cmd)) raw.push(...args);
     // `mkdir -p a/b/c` also creates every missing parent.
-    if (words[i] === 'mkdir' && words.slice(i + 1).some((w) => /^-[A-Za-z]*p/.test(w))) {
+    if (cmd === 'mkdir' && flags.some((w) => /^-[A-Za-z]*p/.test(w))) {
       for (const arg of args) {
         for (let parent = dirname(arg); parent !== '/' && parent !== '.' && parent !== arg; parent = dirname(parent)) raw.push(parent);
       }
     }
-    else if (['cp', 'mv', 'install'].includes(words[i]) && args.length >= 2) raw.push(args[args.length - 1]);
+    else if (['cp', 'mv', 'install'].includes(cmd) && args.length >= 2) {
+      const dest = args[args.length - 1];
+      // `cp a b /tmp/` writes /tmp/a and /tmp/b, not the directory itself.
+      if (dest.endsWith('/')) raw.push(...args.slice(0, -1).map((src) => dest + basename(src)));
+      else raw.push(dest);
+    }
   }
   return [...raw, ...codeWriteTargets(command)]
     .filter((p) => /^(?:~|\$HOME|\$\{HOME\})?\//.test(p))
@@ -159,7 +161,43 @@ export function bashWriteTargets(command, home) {
     .filter(Boolean);
 }
 
-const ASSIGNMENT = /(?:^|[\s;&|(])([A-Za-z_][A-Za-z0-9_]*)=((?:~|\$HOME|\$\{HOME\})?\/[^\s;&|()"'`$]+)(?=[\s;&|)]|$)/g;
+/**
+ * Trailing-slash destinations of `cp`, `mv` and `install`. Naming one is a
+ * write into it, not a read of it, so the read scan skips that exact token.
+ */
+function copyDestinationDirs(command) {
+  const out = new Set();
+  for (const segment of command.split(SEGMENT_SPLIT)) {
+    const { cmd, args } = commandWords(segment);
+    if (['cp', 'mv', 'install'].includes(cmd) && args.length >= 2 && args.at(-1).endsWith('/')) out.add(args.at(-1));
+  }
+  return out;
+}
+
+const REDIRECT_WORD = /^[0-9&]*[<>]/;
+
+/**
+ * The command name, operands and flags of one simple command, skipping leading
+ * assignments and prefix words, and dropping redirections (`2>/dev/null`, or
+ * a bare `>` with its target) so they are never taken for an operand.
+ */
+function commandWords(segment) {
+  const words = segment.trim().split(/\s+/).map((w) => w.replace(/^['"]|['"]$/g, ''));
+  let i = 0;
+  while (i < words.length && (PREFIX_WORDS.has(words[i]) || /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i]))) i++;
+  const rest = [];
+  for (let j = i + 1; j < words.length; j++) {
+    const w = words[j];
+    if (REDIRECT_WORD.test(w)) {
+      if (/^[0-9&]*[<>]+&?$/.test(w)) j++;
+      continue;
+    }
+    if (w) rest.push(w);
+  }
+  return { cmd: words[i], args: rest.filter((w) => !w.startsWith('-')), flags: rest.filter((w) => w.startsWith('-')) };
+}
+
+const ASSIGNMENT =/(?:^|[\s;&|(])([A-Za-z_][A-Za-z0-9_]*)=((?:~|\$HOME|\$\{HOME\})?\/[^\s;&|()"'`$]+)(?=[\s;&|)]|$)/g;
 
 /**
  * Substitute `NAME=/abs/path` assignments made earlier in the same command
@@ -289,9 +327,10 @@ function findViolation(block, scope, home) {
 
   if (command !== null) {
     for (const target of bashWriteTargets(command, home)) scope.recordWrite(target);
+    const destDirs = copyDestinationDirs(command);
     for (const match of command.matchAll(ABSOLUTE_TOKEN)) {
       const candidate = bashPathCandidate(match[1], home);
-      if (candidate === null || candidate.startsWith('/dev/')) continue;
+      if (candidate === null || candidate.startsWith('/dev/') || destDirs.has(match[1])) continue;
       if (!scope.allowed(candidate)) return { rule: 'path-outside-roots', text: command };
     }
   }
