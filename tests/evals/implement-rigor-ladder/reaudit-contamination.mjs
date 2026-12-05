@@ -13,6 +13,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { auditTranscript, interleavedScratchReads, sessionDirsFor } from './contamination-audit.mjs';
+import { RATE_LIMITED, rateLimited } from './run-ab-eval.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const AUDIT_RULE = 'write-before-read';
@@ -59,8 +60,8 @@ export function reauditResult(result, { projectsRoot, home = homedir(), tempRoot
   const audit = auditTranscript(rows, { roots: [sandbox, tempRoot, ...sessionDirsFor(paths)], sandbox, home });
   const previous = result.contamination ?? { entries: [] };
   const original = previous.original_entries ?? previous.entries ?? [];
-  const otherReasons = (result.invalid_reasons ?? []).filter((r) => r !== 'contamination');
-  const invalid = [...otherReasons, ...audit.reasons];
+  const otherReasons = (result.invalid_reasons ?? []).filter((r) => r !== 'contamination' && r !== RATE_LIMITED);
+  const invalid = [...otherReasons, ...audit.reasons, ...(rateLimited(rows) ? [RATE_LIMITED] : [])];
   return {
     status: 'reaudited',
     before: original.length,

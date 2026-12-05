@@ -94,6 +94,7 @@ import { checkNodeMajor, checkPrepared, loadReleaseFixture, MARKER, resolveCache
 import { compareReleaseReplay, escalationFromEvents, evaluateReleaseReplay, renderReleaseReplayTable, upstreamDefects } from './release-replay-metrics.mjs';
 import { prepareFixture } from './release-replay-prepare.mjs';
 import { buildReleaseSandbox, removeSandbox, scoreHiddenProbes } from './release-replay-sandbox.mjs';
+import { removeRunScratch, snapshotScratch } from './run-scratch.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '..', '..', '..');
@@ -1083,26 +1084,56 @@ export function reviewDepthsFromEvents(events) {
   return out;
 }
 
+const ANSI = /\u001b\[[0-9;]*m/g;
+const GATE_TAIL_CHARS = 4000;
+
 /**
- * The node:test summary counts in a test command's output, from the spec
- * reporter (`ℹ tests 8`) or TAP (`# tests 8`). The last occurrence wins, so a
- * nested summary printed earlier does not mask the run's own.
+ * The summary counts in a test command's output: node:test's spec reporter
+ * (`ℹ tests 8`) or TAP (`# tests 8`), else vitest's `Tests  6 failed | 41
+ * passed (47)` line (the `Test Files` line counts files, not tests). The last
+ * occurrence wins, so a nested summary printed earlier does not mask the
+ * run's own.
  */
 export function parseTestCounts(output) {
+  const text = String(output ?? '').replace(ANSI, '');
   const counts = {};
-  for (const m of String(output ?? '').matchAll(/^\s*(?:ℹ|#)\s+(tests|pass|fail)\s+(\d+)\s*$/gm)) counts[m[1]] = Number(m[2]);
-  if (!('tests' in counts)) return null;
-  return { total: counts.tests, pass: counts.pass ?? null, fail: counts.fail ?? null };
+  for (const m of text.matchAll(/^\s*(?:ℹ|#)\s+(tests|pass|fail)\s+(\d+)\s*$/gm)) counts[m[1]] = Number(m[2]);
+  if ('tests' in counts) return { total: counts.tests, pass: counts.pass ?? null, fail: counts.fail ?? null };
+  const vitest = [...text.matchAll(/^\s*Tests\s+(.+?)\s*\((\d+)\)\s*$/gm)].at(-1);
+  if (!vitest) return null;
+  const count = (word) => Number(/(\d+) /.exec(vitest[1].split('|').find((p) => p.includes(word)) ?? '0 ')[1]);
+  return { total: Number(vitest[2]), pass: count('passed'), fail: count('failed') };
 }
 
-function runQualityGates(sandbox) {
-  const r = spawnSync(QUALITY_GATE[0], QUALITY_GATE.slice(1), { cwd: sandbox.root, env: sandbox.env, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
-  return {
-    command: QUALITY_GATE.join(' '),
-    exit_code: r.status,
-    pass: r.status === 0,
-    tests: parseTestCounts(`${r.stdout ?? ''}\n${r.stderr ?? ''}`),
-  };
+/**
+ * The quality gate's record. A failing gate keeps the tail of its output: the
+ * failing tests are named there, and without it a failure cannot be told
+ * apart from one caused by the machine the gate ran on.
+ */
+export function gateResult(r) {
+  const output = `${r.stdout ?? ''}\n${r.stderr ?? ''}`;
+  const gate = { command: QUALITY_GATE.join(' '), exit_code: r.status, pass: r.status === 0, tests: parseTestCounts(output) };
+  if (!gate.pass) gate.output_tail = output.replace(ANSI, '').slice(-GATE_TAIL_CHARS);
+  return gate;
+}
+
+export function runQualityGates(sandbox) {
+  return gateResult(spawnSync(QUALITY_GATE[0], QUALITY_GATE.slice(1), { cwd: sandbox.root, env: sandbox.env, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }));
+}
+
+export const RATE_LIMITED = 'rate-limited';
+
+// Every later run would hit the same limit until it resets, and each one
+// would still cost a sandbox and a partial session.
+function stopOnRateLimit(result) {
+  if (!result.invalid_reasons.includes(RATE_LIMITED)) return false;
+  console.log('[ev1] stopping: the account usage limit was reached; re-run the remaining runs after it resets');
+  return true;
+}
+
+/** True when the session stopped on the account's usage limit, which Claude Code records as an API error row. */
+export function rateLimited(rows) {
+  return rows.some((r) => r?.isApiErrorMessage === true && r.error === 'rate_limit');
 }
 
 export function edgeProbeManifest(dir = EDGE_PROBES) {
@@ -1274,6 +1305,10 @@ function liveRun({ arm, pluginRoot, bin, plainBin, model, refSha, refName, runIn
       },
       { requireVerdict: !plain },
     );
+    if (rateLimited(sessionTranscriptPaths(implement.sessionId, sandbox.root).flatMap(readJsonl))) {
+      validity.reasons.push(RATE_LIMITED);
+      validity.valid = false;
+    }
     const qualityGates = runQualityGates(sandbox);
     const touched = git(sandbox.root, ['diff', '--name-only', sandbox.runBase, 'HEAD']).split('\n').filter(Boolean);
     const implementHead = git(sandbox.root, ['rev-parse', 'HEAD']);
@@ -1376,7 +1411,8 @@ export function finalizeReleaseReplayRun({
 }) {
   const plain = arm.adev === false;
   const usage = transcriptUsage(transcriptPaths);
-  const audit = auditTranscript(transcriptPaths.flatMap(readJsonl), {
+  const rows = transcriptPaths.flatMap(readJsonl);
+  const audit = auditTranscript(rows, {
     roots: [sandbox.root, roots.pluginRoot, roots.shimBin, roots.plainBin, sandbox.tempRoot, ...sessionDirsFor(transcriptPaths)],
     home,
   });
@@ -1386,7 +1422,7 @@ export function finalizeReleaseReplayRun({
     { exitCode: implement.exitCode, verdict, taskCommits, sessionId: implement.sessionId, transcripts: usage.transcripts },
     { requireVerdict: !plain },
   );
-  const reasons = [...validity.reasons, ...audit.reasons];
+  const reasons = [...validity.reasons, ...audit.reasons, ...(rateLimited(rows) ? [RATE_LIMITED] : [])];
   const qualityGates = qualityGate(sandbox);
   const implementHead = git(sandbox.root, ['rev-parse', 'HEAD']);
 
@@ -1447,7 +1483,8 @@ export function finalizeReleaseReplayRun({
       uncommitted_paths: patch.uncommitted,
     },
   };
-  return { result, patchText: patch.text };
+  const scratchWrites = audit.scratchEvents.filter((e) => e.kind === 'write').map((e) => e.path);
+  return { result, patchText: patch.text, scratchWrites };
 }
 
 function liveReleaseRun({ arm, pluginRoot, shimBin, plainBin, model, refSha, refName, runIndex, fixtureData, cache, deps }) {
@@ -1463,6 +1500,10 @@ function liveReleaseRun({ arm, pluginRoot, shimBin, plainBin, model, refSha, ref
     const env = plain
       ? plainTrialEnv({ plainBin, cwd: sandbox.root })
       : trialEnv({ pluginRoot, bin: shimBin, cwd: sandbox.root });
+    // Inside runDir, which the audit already allows and removeSandbox deletes.
+    env.TMPDIR = join(sandbox.runDir, 'tmp');
+    mkdirSync(env.TMPDIR, { recursive: true });
+    const scratchBefore = (deps.snapshotScratch ?? snapshotScratch)();
     const implement = (deps.runClaude ?? runClaude)(sandbox, pluginRoot, armPrompt(arm, RELEASE_REPLAY_FIXTURE), {
       adev: !plain,
       env,
@@ -1470,7 +1511,7 @@ function liveReleaseRun({ arm, pluginRoot, shimBin, plainBin, model, refSha, ref
       disallowedTools: OFFLINE_DISALLOWED_TOOLS,
     });
     const transcriptPaths = (deps.transcriptPaths ?? awaitTranscripts)(implement.sessionId, sandbox.root);
-    return finalizeReleaseReplayRun({
+    const finalized = finalizeReleaseReplayRun({
       arm,
       fixture: fixtureData,
       sandbox,
@@ -1488,6 +1529,10 @@ function liveReleaseRun({ arm, pluginRoot, shimBin, plainBin, model, refSha, ref
       scorer: deps.scorer,
       qualityGate: deps.qualityGate,
     });
+    // After the audit, which reads the transcript, not the files: the removal
+    // only keeps the next run from finding them.
+    finalized.result.scratch_removed = (deps.removeRunScratch ?? removeRunScratch)(finalized.scratchWrites, scratchBefore);
+    return finalized;
   } finally {
     removeSandbox(sandbox);
   }
@@ -1534,6 +1579,7 @@ async function runReleaseReplayLive(opts, deps) {
         const status = result.valid ? 'valid' : `INVALID (${result.invalid_reasons.join(', ')})`;
         console.log(`[ev1] wrote ${relative(REPO_ROOT, out)}: ${status}, quality gates ${result.metrics.quality_gates.pass ? 'pass' : 'FAIL'}`);
         if (result.invalid_reasons.some((r) => [...PROBE_INVALID_REASONS.values()].includes(r))) break;
+        if (stopOnRateLimit(result)) break;
       }
     });
   } finally {
@@ -2029,6 +2075,7 @@ export async function runLive(opts, deps = {}) {
         files.push(relative(opts.resultsDir, out));
         const status = result.valid ? 'valid' : `INVALID (${result.invalid_reasons.join(', ')})`;
         console.log(`[ev1] wrote ${relative(REPO_ROOT, out)}: ${status}, quality gates ${result.metrics.quality_gates.pass ? 'pass' : 'FAIL'}`);
+        if (stopOnRateLimit(result)) break;
       }
     });
   } finally {

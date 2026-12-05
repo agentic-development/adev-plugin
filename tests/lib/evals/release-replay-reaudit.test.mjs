@@ -73,3 +73,20 @@ test('an interleaved scratch read invalidates the run with a scratch-interleaved
   assert.deepEqual(a.result.contamination.entries.map((e) => e.rule), ['scratch-interleaved']);
   assert.equal(b.result.valid, true);
 });
+
+test('a re-audit marks a run the usage limit stopped as rate-limited, once', () => {
+  const limit = {
+    type: 'assistant',
+    timestamp: '2026-12-02T10:02:00Z',
+    cwd: sandbox,
+    isApiErrorMessage: true,
+    error: 'rate_limit',
+    message: { content: [{ type: 'text', text: "You've hit your 5-hour limit" }] },
+  };
+  writeSession('s2', [bash('2026-12-02T10:00:00Z', 'ls'), limit]);
+  const before = { valid: false, invalid_reasons: ['implement-exit-nonzero'], implement: { session_id: 's2' }, contamination: { entries: [] } };
+  const out = reauditResult(before, { projectsRoot: projects, tempRoot: sandbox });
+  assert.deepEqual(out.result.invalid_reasons, ['implement-exit-nonzero', 'rate-limited']);
+  const again = reauditResult(out.result, { projectsRoot: projects, tempRoot: sandbox });
+  assert.deepEqual(again.result.invalid_reasons, ['implement-exit-nonzero', 'rate-limited']);
+});
