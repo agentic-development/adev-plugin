@@ -348,7 +348,9 @@
     }
   },
   "contamination": {
-    "entries": []
+    "rule": "write-before-read",
+    "entries": [],
+    "original_entries": []
   },
   "patch": {
     "path": "full-18c57e49aa7c-2026-12-04T03-12-14-273Z-r1.patch",

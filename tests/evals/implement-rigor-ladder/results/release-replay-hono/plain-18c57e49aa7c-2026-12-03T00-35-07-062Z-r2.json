@@ -34,9 +34,21 @@
     },
     "quality_gates": {
       "command": "npm test",
-      "exit_code": 1,
-      "pass": false,
-      "tests": null
+      "exit_code": 0,
+      "pass": true,
+      "tests": {
+        "total": 3799,
+        "pass": 3771,
+        "fail": 0
+      },
+      "rule": "regate-isolated",
+      "regated_at": "2026-12-05T18:51:00.720Z",
+      "original": {
+        "command": "npm test",
+        "exit_code": 1,
+        "pass": false,
+        "tests": null
+      }
     },
     "hidden_probes": {
       "raw": {

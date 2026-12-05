@@ -9,7 +9,8 @@
   "finished_at": "2026-12-03T00:53:48.203Z",
   "valid": false,
   "invalid_reasons": [
-    "implement-exit-nonzero"
+    "implement-exit-nonzero",
+    "rate-limited"
   ],
   "fixture_cache": {
     "dir": "/Users/dpavancini/.cache/adev-evals/hono",

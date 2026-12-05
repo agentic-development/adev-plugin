@@ -12,7 +12,8 @@
   "valid": false,
   "invalid_reasons": [
     "implement-exit-nonzero",
-    "implement-verdict-not-pass"
+    "implement-verdict-not-pass",
+    "rate-limited"
   ],
   "fixture_cache": {
     "dir": "/Users/dpavancini/.cache/adev-evals/hono",
