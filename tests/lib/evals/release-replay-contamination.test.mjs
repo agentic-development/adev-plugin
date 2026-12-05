@@ -348,6 +348,47 @@ test('cd into an unwritten scratch dir is allowed only when nothing after it can
   assert.deepEqual(rules(`cd /etc && node -e "1"`), flagged);
 });
 
+test('after cd into scratch, relative writes land in the cd target, and quoted | or ; never split a command', () => {
+  const scratch = join(tmp, 'scratch');
+  mkdirSync(scratch);
+  const opts = { roots, scratchRoots: [scratch] };
+  const rules = (...cmds) =>
+    auditTranscript(session(...cmds.map((command) => ({ name: 'Bash', input: { command } }))), opts).entries.map((e) => e.rule);
+  const flagged = ['path-outside-roots'];
+
+  assert.deepEqual(bashWriteTargets('cd /tmp; mv p.ts p.mts; echo x > out.txt'), ['/tmp/p.mts', '/tmp/out.txt']);
+  assert.deepEqual(bashWriteTargets('mv p.ts p.mts'), []);
+  assert.deepEqual(rules(`echo x > ${scratch}/p.ts`, `cd ${scratch}; mv p.ts p.mts; node ${scratch}/p.mts 2>&1 | tail -15`), []);
+  assert.deepEqual(rules(`cd ${scratch}; mv other.ts p.mts; node ${scratch}/p.mts`), flagged);
+
+  assert.deepEqual(
+    rules(`mkdir -p ${scratch}/oldr && echo x > ${scratch}/oldr/r.ts && echo y > ${scratch}/p2.ts`,
+      `cd ${scratch} && node p2.ts; grep -n "UnsupportedPathError\\|Error" ${scratch}/oldr/r.ts | head`),
+    [],
+  );
+  assert.deepEqual(
+    rules(`echo x > ${scratch}/probe.ts`, `cd ${scratch} && sed -i "s/total++/total++; f(a)/; s/log({t})/log({t,oc:(g as any).oc})/" probe.ts && node probe.ts`),
+    [],
+  );
+  assert.deepEqual(rules(`cd ${scratch} && grep -n "a\\|b"`), flagged, 'a quoted | does not hide a grep with no path operand');
+});
+
+test('a heredoc body that cat or tee writes to a file is file content, not a command', () => {
+  const rules = (command) => auditTranscript(session({ name: 'Bash', input: { command } }), { roots }).entries.map((e) => e.rule);
+  const flagged = ['path-outside-roots'];
+  const body = `app.get('/private', h)\nconst p = '${outside}/secret.txt'`;
+
+  assert.deepEqual(rules(`cat >> src/t.test.ts <<'EOF'\n${body}\nEOF`), []);
+  assert.deepEqual(rules(`cat <<'EOF' > src/t.test.ts\n${body}\nEOF\nnpm test`), []);
+  assert.deepEqual(rules(`tee src/t.test.ts <<EOF >/dev/null\n${body}\nEOF`), []);
+
+  assert.deepEqual(rules(`cat <<'EOF' | node\n${body}\nEOF`), flagged, 'piped onward, the body may run');
+  assert.deepEqual(rules(`node <<'EOF'\n${body}\nEOF`), flagged);
+  assert.deepEqual(rules(`cat <<'EOF'\n${body}\nEOF`), flagged, 'printed, not written');
+  assert.deepEqual(rules(`cat >> src/t.test.ts <<'EOF'\nx\nEOF\ncat ${outside}/secret.txt`), flagged, 'commands after the body are still scanned');
+  assert.deepEqual(bashWriteTargets(`cat > src/t.mjs <<'EOF'\nwriteFileSync('/tmp/w.txt', s)\nEOF`), ['/tmp/w.txt']);
+});
+
 test('a plain rm operand is not a read, but rm -v is', () => {
   const scratch = join(tmp, 'scratch');
   mkdirSync(scratch);

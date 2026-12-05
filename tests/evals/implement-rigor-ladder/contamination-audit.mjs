@@ -141,34 +141,89 @@ function bashPathCandidate(token, home) {
 export const DEFAULT_SCRATCH_ROOTS = ['/tmp', '/var/tmp'];
 
 const WRITE_REDIRECT = /(?:^|[^<>&0-9])(?:[0-9]?>>?|&>>?)\s*(['"]?)((?:~|\$HOME|\$\{HOME\})?\/[^\s"'`;|&<>()]+)\1/g;
-const SEGMENT_SPLIT = /&&|\|\||[;|\n]/;
+const RELATIVE_REDIRECT = /(?:^|[^<>&0-9])(?:[0-9]?>>?|&>>?)\s*(['"]?)([A-Za-z0-9_.][^\s"'`;|&<>()]*)\1/g;
 const PREFIX_WORDS = new Set(['sudo', 'env', 'time', 'then', 'do', 'else']);
 
+const HEREDOC = /<<-?\s*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\1[^\n]*\n([\s\S]*?)\n[ \t]*\2[ \t]*(?=\n|$)/g;
+
+/** The command with each heredoc reduced to its opening line: a body is input, not commands. */
+function withoutHeredocBodies(command) {
+  return command.replace(HEREDOC, (whole) => whole.slice(0, whole.indexOf('\n')));
+}
+
 /**
- * Absolute paths a Bash command writes: redirect targets, `tee`, `touch` and
- * `mkdir` operands, and the destination of `cp`, `mv` and `install`. It errs
- * toward missing a write, which can only flag more reads, never fewer.
+ * Simple commands split on `&&`, `||`, `;`, `|` and newlines outside quotes,
+ * so a quoted `grep "a\|b"` pattern or a multi-expression sed script stays one
+ * command. Heredoc bodies are dropped first: an apostrophe in one would open a
+ * quote that never closes.
+ */
+function commandSegments(command) {
+  const text = withoutHeredocBodies(command);
+  const out = [];
+  let cur = '';
+  let quote = null;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quote) {
+      cur += c;
+      if (c === '\\' && quote === '"' && i + 1 < text.length) cur += text[++i];
+      else if (c === quote) quote = null;
+      continue;
+    }
+    if (c === "'" || c === '"') {
+      quote = c;
+      cur += c;
+    } else if (c === '\\' && i + 1 < text.length) {
+      cur += c + text[++i];
+    } else if ((c === '&' || c === '|') && text[i + 1] === c) {
+      out.push(cur);
+      cur = '';
+      i++;
+    } else if (c === ';' || c === '|' || c === '\n') {
+      out.push(cur);
+      cur = '';
+    } else {
+      cur += c;
+    }
+  }
+  out.push(cur);
+  return out;
+}
+
+/**
+ * Paths a Bash command writes: redirect targets, `tee`, `touch` and `mkdir`
+ * operands, and the destination of `cp`, `mv` and `install`. A relative target
+ * after `cd /abs` in the same command resolves against that directory; other
+ * relative targets are left out. It errs toward missing a write, which can
+ * only flag more reads, never fewer.
  */
 export function bashWriteTargets(command, home) {
   const text = expandAssignments(command);
-  const raw = [...text.matchAll(WRITE_REDIRECT)].map((m) => m[2]);
-  for (const segment of text.split(SEGMENT_SPLIT)) {
+  const raw = [...withoutHeredocBodies(text).matchAll(WRITE_REDIRECT)].map((m) => m[2]);
+  let cwd = null;
+  for (const segment of commandSegments(text)) {
     const { cmd, args, flags } = commandWords(segment);
-    if (['tee', 'touch', 'mkdir'].includes(cmd)) raw.push(...args);
+    if (cmd === 'cd') {
+      cwd = args.length === 1 && args[0].startsWith('/') ? args[0] : null;
+      continue;
+    }
+    const at = (p) => (cwd !== null && /^[A-Za-z0-9_.]/.test(p) ? join(cwd, p) : p);
+    if (cwd !== null) raw.push(...[...segment.matchAll(RELATIVE_REDIRECT)].map((m) => at(m[2])));
+    if (['tee', 'touch', 'mkdir'].includes(cmd)) raw.push(...args.map(at));
     // `mkdir -p a/b/c` also creates every missing parent.
     if (cmd === 'mkdir' && flags.some((w) => /^-[A-Za-z]*p/.test(w))) {
-      for (const arg of args) {
+      for (const arg of args.map(at)) {
         for (let parent = dirname(arg); parent !== '/' && parent !== '.' && parent !== arg; parent = dirname(parent)) raw.push(parent);
       }
     }
     else if (['cp', 'mv', 'install'].includes(cmd) && args.length >= 2) {
-      const dest = args[args.length - 1];
+      const dest = at(args[args.length - 1]);
       // `cp a b /tmp/` writes /tmp/a and /tmp/b, not the directory itself.
       if (dest.endsWith('/')) raw.push(...args.slice(0, -1).map((src) => dest + basename(src)));
       else raw.push(dest);
     }
   }
-  return [...raw, ...codeWriteTargets(command)]
+  return [...new Set(raw), ...codeWriteTargets(command)]
     .filter((p) => /^(?:~|\$HOME|\$\{HOME\})?\//.test(p))
     .map((p) => bashPathCandidate(p, home))
     .filter(Boolean);
@@ -180,7 +235,7 @@ export function bashWriteTargets(command, home) {
  */
 function copyDestinationDirs(command) {
   const out = new Set();
-  for (const segment of command.split(SEGMENT_SPLIT)) {
+  for (const segment of commandSegments(command)) {
     const { cmd, args } = commandWords(segment);
     if (['cp', 'mv', 'install'].includes(cmd) && args.length >= 2 && args.at(-1).endsWith('/')) out.add(args.at(-1));
   }
@@ -199,7 +254,26 @@ function withoutSubstitutions(command) {
   return command.replace(QUOTED_SUBSTITUTION, ' ');
 }
 
-const HEREDOC = /<<-?\s*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\1[^\n]*\n([\s\S]*?)\n[ \t]*\2[ \t]*(?=\n|$)/g;
+const OPENING_LINE_HEREDOC = /(^|\n)([^\n]*?)<<-?\s*(['"]?)([A-Za-z_][A-Za-z0-9_]*)\3([^\n]*)\n([\s\S]*?)\n[ \t]*\4[ \t]*(?=\n|$)/g;
+const TO_FILE = /(?:^|[^<>&0-9])[0-9]?>>?\s*[^\s&]/;
+
+/**
+ * The command without the bodies of heredocs that `cat` or `tee` writes to a
+ * file, for the read scan only. Such a body is file content, which the audit
+ * already leaves unscanned when it arrives through the `Write` tool. A body
+ * piped onward, printed, or fed to an interpreter is still scanned, and code
+ * writes in any body are still recorded.
+ */
+function withoutDataHeredocs(command) {
+  return command.replace(OPENING_LINE_HEREDOC, (whole, lead, head, _q, _tag, tail) => {
+    if (tail.includes('|')) return whole;
+    const segment = `${commandSegments(head).at(-1)} ${tail}`;
+    const { cmd, args } = commandWords(segment);
+    const toFile = (cmd === 'cat' && TO_FILE.test(segment)) || (cmd === 'tee' && args.length > 0);
+    return toFile ? whole.slice(0, whole.indexOf('\n', lead.length)) : whole;
+  });
+}
+
 const QUOTED = /'[^']*'|"(?:[^"\\]|\\.)*"/g;
 const CWD_READERS = new Set(['ls', 'find', 'grep', 'egrep', 'fgrep', 'rg', 'ag', 'tree', 'du', 'git', 'tar', 'zip', 'rsync']);
 const RELATIVE_IMPORT = /(?:require|import)\s*\(\s*['"`]\.{1,2}\/|\bfrom\s+['"`]\.{1,2}\//;
@@ -219,13 +293,9 @@ const looksLikePath = (a) => a === '.' || a === '..' || a.includes('/') || /\.[A
  * @returns {Map<string, string[]>}
  */
 function inertCdTargets(command) {
-  const bodies = [];
-  const text = command.replace(HEREDOC, (whole, _q, _tag, body) => {
-    bodies.push(body);
-    return whole.slice(0, whole.indexOf('\n'));
-  });
+  const bodies = [...command.matchAll(HEREDOC)].map((m) => m[3]);
   const out = new Map();
-  const segments = text.split(SEGMENT_SPLIT);
+  const segments = commandSegments(command);
   segments.forEach((segment, index) => {
     const { cmd, args } = commandWords(segment.replace(QUOTED, ' '));
     if (cmd !== 'cd' || args.length !== 1) return;
@@ -255,7 +325,7 @@ function inertCdTargets(command) {
  */
 function removedOperands(command) {
   const out = new Set();
-  for (const segment of command.split(SEGMENT_SPLIT)) {
+  for (const segment of commandSegments(command)) {
     const { cmd, args, flags } = commandWords(segment);
     if (cmd !== 'rm' || flags.some((f) => /^-[A-Za-z]*v/.test(f) || f === '--verbose')) continue;
     for (const a of args) out.add(a);
@@ -427,7 +497,7 @@ function findViolation(block, scope, home) {
     const destDirs = copyDestinationDirs(command);
     const inertCds = inertCdTargets(command);
     const removed = removedOperands(command);
-    for (const match of withoutSubstitutions(command).matchAll(ABSOLUTE_TOKEN)) {
+    for (const match of withoutSubstitutions(withoutDataHeredocs(command)).matchAll(ABSOLUTE_TOKEN)) {
       const candidate = bashPathCandidate(match[1], home);
       if (candidate === null || candidate.startsWith('/dev/') || destDirs.has(match[1]) || removed.has(match[1])) continue;
       if (inertCds.has(match[1]) && scope.inScratch(candidate)) {
