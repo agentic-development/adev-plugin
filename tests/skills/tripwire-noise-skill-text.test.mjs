@@ -59,3 +59,15 @@ test("the sidecar-commit predicate matches each forbidden phrasing", () => {
   }
   assert.doesNotMatch("The routing sidecar is read at `run_base`.", SIDECAR_COMMIT_RE);
 });
+
+test("plan step 5 runs check-declared after adev partial commit and states the declaration guidance", () => {
+  const step5 = read("skills/plan/references/steps/step-5-write-the-plan.md");
+  const commit = step5.indexOf("adev partial commit");
+  const check = step5.indexOf("adev plan check-declared");
+  assert.ok(commit > 0, "step 5 must commit the plan with `adev partial commit`");
+  assert.ok(check > commit, "`adev plan check-declared` must follow `adev partial commit`");
+  const guidance = step5.slice(step5.indexOf("**Declare governance edits.**")).split("\n")[0];
+  for (const term of ["own spec", "charter", "ADR", "another spec", "`manifest.yaml`", "`governance/`", "`**Files:**`"]) {
+    assert.ok(guidance.includes(term), `the declaration guidance must name ${term}`);
+  }
+});

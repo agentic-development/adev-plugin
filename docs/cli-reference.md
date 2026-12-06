@@ -47,6 +47,7 @@ This file is the CLI counterpart to [`skill-reference.md`](skill-reference.md) (
 | `build-state` | Read/create/record/next over build-orchestrator state | `lib/cli/build-state.mjs` |
 | `context` | Load spec context and/or plan progress in one call | `lib/cli/context.mjs` |
 | `partial` | Detect/inspect/discard partial-write artifacts | `lib/cli/partial.mjs` |
+| `plan` | List the governance and sensitive paths a plan task names but does not declare (`check-declared`) | `lib/cli/plan.mjs` |
 | `artifact` | Atomically commit lifecycle artifacts into place | `lib/cli/artifact.mjs` |
 | `route` | Emit/render the plan routing sidecar | `lib/cli/route.mjs` |
 | `implement` | `/adev:implement` helpers: validate tier flags and capture the run base (`check-flags`), read a task's routing entry (`read-routing`), form batches (`batches`), resolve review depth (`resolve-depth`), start a task in a `lite`-authorized run (`task-begin`), snapshot the worktree (`snapshot-base`), list tasks run without per-task review or under the lite cap (`lite-report`) | `lib/cli/implement.mjs` |
@@ -599,6 +600,25 @@ adev partial detect --root .context-index/specs
 ```
 
 **Implementation:** `lib/cli/partial.mjs`. **Called by:** `/adev:build`, `/adev:implement`, `/adev:plan`, `/adev:specify`.
+
+### `plan`
+
+**Purpose:** Before the plan review, list for each task the governance and sensitive paths its body names but its `**Files:**` block does not declare, so the planner declares the ones the task will edit. A declared file is settled at `/adev:implement`'s provisional pass; an undeclared one surfaces only when the `lite` tripwire escalates the finished task.
+
+**Signature:** `plan check-declared --plan <plan-path> [--json]`
+
+**What it reports.** Backticked tokens in a task's region (from its `Task <n>` heading to the next task heading, `Task <n> Context` headings and fenced blocks excepted) that have no whitespace and contain a `/` or end in a file extension, after stripping a trailing `:<line>` or `:<from>-<to>` and a leading `./`. A token is reported when it is not in the task's declared set (the `**Files:**` block and `**Tests:**` line, read by `readTaskFiles` in `lib/test-strategies/task-files.mjs`) and either has a segment lowercasing to `.context-index` with something under it, outside the repository-root `tests/` and that context index's `research/`, `hygiene/blockers/` and `hygiene/recoveries/`, or matches the effective sensitive-path set. Tokens that are malformed paths or contain `|`, a backtick, `<`, `>`, `[`, `]` or `, ` are never reported.
+
+**Output.** With `--json`, `{ "tasks": [{ "task_id": "<n>", "paths": [<sorted paths>] }] }`, listing only tasks with at least one path. Without it, one line per such task: `<task_id>: <path>, <path>`.
+
+**Exit codes.** `0` whatever it finds (the check is advisory and never blocks the plan step); `1` for an argument error or `PLAN_NOT_FOUND: <path>` when the plan does not exist or cannot be read.
+
+**Example:**
+```
+adev plan check-declared --plan .context-index/specs/features/auth/login.plan.md --json
+```
+
+**Implementation:** `lib/cli/plan.mjs`. **Called by:** `/adev:plan` (Step 5, after `adev partial commit`).
 
 ### `artifact`
 

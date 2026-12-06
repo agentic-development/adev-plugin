@@ -30,3 +30,12 @@ test("the plan reviewer's Task Sizing check flags every rule step 5 states", () 
   assert.match(row, /\*\*Why not split:\*\*/);
   assert.match(row, /\*\*Fixture platform:\*\*/);
 });
+
+test("both file-count limits leave .context-index/ paths uncounted", () => {
+  const section = STEP5.slice(STEP5.indexOf("### Task Sizing"));
+  const limit = section.split("\n").find((l) => /more than 5 non-test files/.test(l));
+  assert.ok(limit, "step 5 must state the file-count limit");
+  assert.match(limit, /Paths under `\.context-index\/` are not counted/);
+  const row = REVIEWER.split("\n").find((l) => l.startsWith("| **Task Sizing** |"));
+  assert.match(row, /more than 5 non-test files[^|]*paths under `\.context-index\/` are not counted/);
+});

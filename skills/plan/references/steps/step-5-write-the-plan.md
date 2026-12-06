@@ -27,6 +27,14 @@ adev partial commit --artifact <plan-path>.partial    # atomic rename to <plan-p
 
 `.plan.md` carries no frontmatter contract, so `commit` skips the frontmatter guard for this kind and only performs the rename plus lock cleanup. A non-zero exit means the rename did not happen — the `.partial` is left in place for inspection.
 
+**Undeclared governance paths.** Right after the commit, list the governance and sensitive paths each task's body names but its `**Files:**` block does not declare:
+
+```bash
+adev plan check-declared --plan <plan-path> --json
+```
+
+It prints `{ tasks: [{ task_id, paths }] }` and always exits 0; it is advisory. For each reported path, edit the committed plan to add it to that task's `**Files:**` block when the task will edit it, and leave it when the body names it only as a reference. Do not re-run the check; Step 6 reviews the plan as edited. A declared file is settled at implement's provisional pass, while an undeclared one surfaces only when the `lite` tripwire escalates the finished task.
+
 Lock coordination: acquire `<plan-path>.partial.lock` via `adev partial inspect` first (lock_exists must be false OR the lock must be owned by this process). On a stale lock (dead-owner, age > `lifecycle.partial_stale_seconds`), the helper auto-steals — see the spec's Behavior 6 for the full contract.
 
 If `/adev:plan` is interrupted mid-section, the next invocation enters Step 0 Resume Detection and picks up from the last coherent H2 boundary.
@@ -199,10 +207,12 @@ This table is always emitted, regardless of project complexity or strategy confi
 
 Size each task before writing it. Split it when either holds:
 
-- **Its `**Files:**` block lists more than 5 non-test files.** The plan reviewer flags the same limit.
+- **Its `**Files:**` block lists more than 5 non-test files.** Paths under `.context-index/` are not counted, so declaring a governance file never pushes a task over the limit. The plan reviewer flags the same limit.
 - **It changes behavior that more than 8 existing tests assert.** Each of those tests must be updated in the same task, so the suite stays green at that task's commit, and that update is work of its own size. In one measured plan, a task that reordered validation checks had to update about 15 existing tests and took as long as the other five tasks combined. Before writing the task, search the test tree for the function, message, or error code it changes to estimate the count. Split the behavior change itself into steps that each break fewer tests. Do not split off the test updates into a later task: that leaves the suite red at the first task's commit.
 
 A task labelled `large` that meets neither condition carries a `**Why not split:**` line saying what keeps it whole. If no reason holds, split it.
+
+**Declare governance edits.** A task that updates its own spec, a charter, an ADR, another spec, `manifest.yaml` or any file under `governance/` declares that file in its `**Files:**` block. A closing task that brings the spec in line with the code is the usual case.
 
 **Machine-dependent fixtures.** Some tests compare against a recorded value that depends on the machine: computed styles, font metrics, screenshots or visual snapshots, OS-specific paths or line endings, locale, or timezone. A task with such tests carries a `**Fixture platform:**` line naming where the fixture is recorded (the CI Linux container unless the project names another), and its steps record the fixture there from the start. A fixture first recorded on the author's machine fails on CI and has to be recorded a second time.
 
