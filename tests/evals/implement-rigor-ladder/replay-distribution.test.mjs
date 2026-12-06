@@ -46,13 +46,13 @@ function task(n, files) {
 // Seven tasks with known outcomes, all replayed with `lite` authorized on a
 // medium-risk spec, so the lite cap holds:
 //   1 lite; history touches only declared, exempt and bookkeeping paths -> lite
-//   2 lite; history touches an undeclared source file -> quick (scope-mismatch)
+//   2 lite; history touches an undeclared source file -> lite, the path listed
 //   3 lite; history touches a sensitive path -> quick (sensitive-path, capped)
 //   4 lite; no history -> the corpus trip rate
 //   5 assisted-agent -> lite; history touches only declared files -> lite
 //   6 declares a sensitive path -> quick at the provisional pass (capped); its
 //     history touches that path, which must not count as a trip from lite
-//   7 lite; history adds an undeclared symlink under tests/ -> quick
+//   7 lite; history adds an undeclared symlink under tests/ -> quick (special-entry)
 function seedDemoRepo() {
   const root = createTempGitRepo();
   write(root, SPEC, '---\nrisk_level: medium\n---\n\n# Demo\n');
@@ -130,19 +130,19 @@ const SKILL_TEXT = (name) => `---\nname: ${name}\ndescription: "Does ${name} thi
 
 // Five tasks touching provider mirrors, all lite at the provisional pass:
 //   1 declares skills/alpha/SKILL.md; both mirrors are exact regenerations -> lite
-//   2 declares skills/beta/SKILL.md; its codex mirror is stale -> quick
+//   2 declares skills/beta/SKILL.md; its codex mirror is stale -> lite, listed
 //   3 declares src/x.mjs and touches an exact alpha mirror whose canonical it
-//     neither declares nor touches -> quick
+//     neither declares nor touches -> lite, listed
 //   4 declares skills/gamma/SKILL.md; adds an exact-bytes mirror as 100755
-//     beside a 100644 canonical -> quick (mode)
+//     beside a 100644 canonical -> lite, listed (mode)
 //   5 declares skills/delta/SKILL.md; regenerates an existing mirror's bytes
 //     exactly but flips it 100644 -> 100755 while the canonical stays
-//     100644 -> quick (mode)
+//     100644 -> lite, listed (mode)
 //   6 declares skills/eps/SKILL.md, whose canonical is 100755; chmods its
 //     drifted 100644 mirror back to 100755, bytes unchanged -> lite
 //   7 declares skills/zeta/SKILL.md; its first commit regenerates the mirror
 //     exactly, its second edits the canonical again without regenerating it.
-//     The task's end state has a stale mirror -> quick
+//     The task's end state has a stale mirror -> lite, listed
 function seedMirrorRepo() {
   const root = createTempGitRepo();
   const spec = '.context-index/specs/features/mirror/mirror.spec.md';
@@ -233,7 +233,7 @@ test('trip computation applies the BEH-7 exemption to trailer-matched commits', 
       Object.fromEntries(Object.entries(t).map(([id, x]) => [id, [x.provisional.depth, x.history?.outcome ?? null, x.final_basis]])),
       {
         1: ['lite', 'lite', 'history'],
-        2: ['lite', 'quick', 'history'],
+        2: ['lite', 'lite', 'history'],
         3: ['lite', 'quick', 'history'],
         4: ['lite', null, 'corpus-rate'],
         5: ['lite', 'lite', 'history'],
@@ -241,16 +241,20 @@ test('trip computation applies the BEH-7 exemption to trailer-matched commits', 
         7: ['lite', 'quick', 'history'],
       },
     );
-    assert.deepEqual(t[2].history.legs, ['scope-mismatch']);
+    assert.deepEqual(t[2].history.legs, []);
+    assert.deepEqual(t[2].history.advisory, [{ path: 'src/other.mjs', cause: 'src', listed: true }]);
     assert.deepEqual(t[3].history.legs, ['sensitive-path']);
-    assert.deepEqual(t[7].history.legs, ['scope-mismatch']);
+    assert.deepEqual(t[7].history.legs, ['special-entry']);
+    assert.deepEqual(t[7].history.offending, [{ path: 'tests/g.test.mjs', cause: 'special-entry' }]);
+    assert.deepEqual(t[1].history.advisory, []);
     assert.equal(t[1].history.commits, 1);
     assert.deepEqual(t[6].history.legs, ['sensitive-path']);
     // Only provisionally-lite tasks (1, 2, 3, 5, 7) define the trip rate; task
     // 6's sensitive history is not an escalation from lite. Under the cap no
     // trip reaches full.
-    assert.deepEqual(result.trip_rate, { matched_tasks: 5, quick: 0.6, full: 0 });
-    assert.deepEqual(t[4].final, { lite: 0.4, quick: 0.6, full: 0 });
+    assert.deepEqual(result.trip_rate, { matched_tasks: 5, quick: 0.4, full: 0 });
+    assert.deepEqual(t[4].final, { lite: 0.6, quick: 0.4, full: 0 });
+    assert.equal(result.advisory, 1);
     assert.deepEqual(t[5].final, { lite: 1, quick: 0, full: 0 });
     assert.deepEqual(t[6].final, { lite: 0, quick: 1, full: 0 });
     assert.equal(t[6].provisional.depth, 'quick');
@@ -262,9 +266,13 @@ test('trip computation applies the BEH-7 exemption to trailer-matched commits', 
   }
 });
 
-test('distribution.json has per-task, per-plan tables and floor-leg tally; a missed target exits 1', () => {
+test('distribution.json has per-task, per-plan tables, trip causes by leg and an advisory tally; a missed target exits 1', () => {
   const root = seedDemoRepo();
   try {
+    // Task 2 also edits an ADR, a governance artifact, so it trips and the
+    // target is missed.
+    write(root, '.context-index/adrs/0001-x.md', '# ADR\n');
+    commit(root, 'task 2, part 2', [`Spec: ${SPEC}`, 'Plan-task: 2']);
     const out = join(root, 'out', 'distribution.json');
     const r = spawnSync('node', [REPLAY, '--project-root', root, '--out', out], { encoding: 'utf8' });
     assert.equal(r.status, 1);
@@ -284,52 +292,59 @@ test('distribution.json has per-task, per-plan tables and floor-leg tally; a mis
     ]);
     assert.deepEqual(d.provisional_shares, { lite: 0.8571, quick: 0.1429, full: 0 });
     assert.deepEqual(d.shares, { lite: 0.3429, quick: 0.6571, full: 0 });
-    assert.deepEqual(d.floor_legs, { provisional: { 'sensitive-path': 1 }, tripwire: { 'scope-mismatch': 2, 'sensitive-path': 1 } });
+    assert.deepEqual(d.floor_legs, {
+      provisional: { 'sensitive-path': 1 },
+      tripwire: { 'governance-artifact': 1, 'sensitive-path': 1, 'special-entry': 1 },
+    });
     assert.deepEqual(d.lite_denied, { 'floor:sensitive-path': 1 });
     assert.deepEqual(d.target, { lite_min: 0.45, full_max: 0.2, met: false });
-    assert.deepEqual(d.trip_causes, { src: 1, symlink: 1 });
+    assert.deepEqual(d.trip_causes, { 'governance-artifact': 1, 'sensitive-path': 1, 'special-entry': 1 });
+    assert.equal(typeof d.advisory, 'number');
+    assert.equal(d.advisory, 0, 'task 2 tripped, so its undeclared src/other.mjs is not an advisory');
+    assert.equal(JSON.stringify(d).includes('scope-mismatch'), false);
   } finally {
     cleanupTempDir(root);
   }
 });
 
-test('an exact regenerated provider mirror of a task-scoped skill file is not a trip', async () => {
+test('an exact regenerated provider mirror of a task-scoped skill file is exempt; any other mirror is listed, not a trip', async () => {
   const root = seedMirrorRepo();
   try {
     const t = byTask(await runReplay({ projectRoot: root }));
-    assert.deepEqual([t[1].history.outcome, t[2].history.outcome, t[3].history.outcome], ['lite', 'quick', 'quick']);
-    assert.deepEqual(t[1].history.offending, []);
-    assert.deepEqual(t[2].history.offending, [{ path: 'providers/codex/skills/beta/SKILL.md', cause: 'provider-mirror-not-exact' }]);
-    assert.deepEqual(t[3].history.offending, [
-      { path: 'providers/codex/skills/alpha/SKILL.md', cause: 'provider-mirror-canonical-out-of-scope' },
+    assert.deepEqual([t[1].history.outcome, t[2].history.outcome, t[3].history.outcome], ['lite', 'lite', 'lite']);
+    assert.deepEqual(t[1].history.advisory, []);
+    assert.deepEqual(t[2].history.advisory, [{ path: 'providers/codex/skills/beta/SKILL.md', cause: 'provider-mirror-not-exact', listed: true }]);
+    assert.deepEqual(t[3].history.advisory, [
+      { path: 'providers/codex/skills/alpha/SKILL.md', cause: 'provider-mirror-canonical-out-of-scope', listed: true },
     ]);
+    for (const id of ['1', '2', '3']) assert.deepEqual(t[id].history.offending, [], id);
   } finally {
     cleanupTempDir(root);
   }
 });
 
-test('a provider mirror whose git mode moves away from the canonical\'s is a trip; one brought back to it is not', async () => {
+test('a provider mirror whose git mode moves away from the canonical\'s is listed; one brought back to it is exempt', async () => {
   const root = seedMirrorRepo();
   try {
     const t = byTask(await runReplay({ projectRoot: root }));
-    assert.deepEqual(t[4].history.offending, [{ path: 'providers/codex/skills/gamma/SKILL.md', cause: 'provider-mirror-mode' }]);
-    assert.deepEqual(t[5].history.offending, [{ path: 'providers/codex/skills/delta/SKILL.md', cause: 'provider-mirror-mode' }]);
-    assert.equal(t[4].history.outcome, 'quick');
-    assert.equal(t[5].history.outcome, 'quick');
-    assert.deepEqual(t[6].history.offending, []);
+    assert.deepEqual(t[4].history.advisory, [{ path: 'providers/codex/skills/gamma/SKILL.md', cause: 'provider-mirror-mode', listed: true }]);
+    assert.deepEqual(t[5].history.advisory, [{ path: 'providers/codex/skills/delta/SKILL.md', cause: 'provider-mirror-mode', listed: true }]);
+    assert.equal(t[4].history.outcome, 'lite');
+    assert.equal(t[5].history.outcome, 'lite');
+    assert.deepEqual(t[6].history.advisory, []);
     assert.equal(t[6].history.outcome, 'lite');
   } finally {
     cleanupTempDir(root);
   }
 });
 
-test('a mirror is judged against the task\'s newest commit, so a later canonical edit without regeneration trips', async () => {
+test('a mirror is judged against the task\'s newest commit, so a later canonical edit without regeneration is listed', async () => {
   const root = seedMirrorRepo();
   try {
     const t = byTask(await runReplay({ projectRoot: root }));
     assert.equal(t[7].history.commits, 2);
-    assert.deepEqual(t[7].history.offending, [{ path: 'providers/codex/skills/zeta/SKILL.md', cause: 'provider-mirror-not-exact' }]);
-    assert.equal(t[7].history.outcome, 'quick');
+    assert.deepEqual(t[7].history.advisory, [{ path: 'providers/codex/skills/zeta/SKILL.md', cause: 'provider-mirror-not-exact', listed: true }]);
+    assert.equal(t[7].history.outcome, 'lite');
   } finally {
     cleanupTempDir(root);
   }
@@ -348,4 +363,16 @@ test('the replay reads plans, specs and sidecars at the ref, never the working t
   } finally {
     cleanupTempDir(root);
   }
+});
+
+// WR-2: the committed distribution carries the informational advisory tally,
+// trip causes keyed only by tripwire leg, and no retired leg name.
+test('the committed results/distribution.json has a numeric advisory tally and trip causes by leg', () => {
+  const d = JSON.parse(readFileSync(join(import.meta.dirname, 'results', 'distribution.json'), 'utf8'));
+  assert.equal(typeof d.advisory, 'number');
+  assert.ok(Number.isInteger(d.advisory) && d.advisory >= 0, String(d.advisory));
+  const legs = new Set(['sensitive-path', 'boundary', 'governance-artifact', 'special-entry']);
+  assert.deepEqual(Object.keys(d.trip_causes).filter((k) => !legs.has(k)), []);
+  assert.equal(JSON.stringify(d).includes('scope-mismatch'), false);
+  assert.equal(d.target.met, true);
 });
