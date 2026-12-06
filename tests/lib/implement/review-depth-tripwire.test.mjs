@@ -14,6 +14,7 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync, mkdirSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import {
+  isDeclaredGovernancePath,
   isTripwireExempt,
   listIgnoredWrittenSince,
   resolveImplementReviewDepth,
@@ -559,4 +560,126 @@ test("no resolution in this suite ever carries a scope-mismatch leg", () => {
       assert.equal(JSON.stringify(r).includes("scope-mismatch"), false, JSON.stringify(r));
     });
   }
+});
+
+// ── declared governance records: leg declared-governance ────────────────────
+
+const ADR_A = ".context-index/adrs/0001-a.md";
+const ADR_B = ".context-index/adrs/0002-b.md";
+const OWN_CHARTER = ".context-index/specs/features/m/charter.md";
+const ownSpecText = (status, extra = "", body = "# Own\n\nBody.\n") => `---\ntitle: Own\nrevision: 2\nstatus: ${status}\n${extra}---\n${body}`;
+const charterTable = (s) => `---\nmodule: m\n---\n# Charter\n\n| Capability | Status |\n|---|---|\n| A | ${s} |\n`;
+const declaring = (...paths) => ({ task: { id: "7", declared_files: paths }, targetPaths: paths });
+
+test("isDeclaredGovernancePath: context-index paths outside the repo-root tests/, the plan and its sidecar", () => {
+  for (const [p, plan] of [
+    [".context-index/x", null],
+    ["a/.Context-Index/y", null],
+    ["plans/run.plan.md", "plans/run.plan.md"],
+    ["plans/run.routing.json", "plans/run.plan.md"],
+  ]) assert.equal(isDeclaredGovernancePath(p, plan), true, p);
+  for (const [p, plan] of [
+    ["tests/.context-index/x", null],
+    ["lib/x.mjs", null],
+    ["lib/x.mjs", "plans/run.plan.md"],
+    ["plans/run.plan.md", null],
+    ["docs/context-index/x.md", null],
+  ]) assert.equal(isDeclaredGovernancePath(p, plan), false, p);
+});
+
+test("a declared ADR, manifest.yaml or implemented spec changed beyond bookkeeping escalates to quick with declared-governance", () => {
+  const cases = [
+    [ADR_A, "# ADR\n", "# ADR\n\nChanged.\n"],
+    [".context-index/manifest.yaml", "a: 1\n", "a: 2\n"],
+    [SPEC_PATH, ownSpecText("review-passed"), ownSpecText("review-passed", "", "# Own\n\nNew body.\n")],
+  ];
+  for (const [path, before, after] of cases) {
+    withRepo({ [path]: before }, (dir) => {
+      const base = snapshotWorkingTree(dir);
+      write(dir, path, after);
+      const r = finalPass(dir, base, declaring(path));
+      assert.deepEqual(outcome(r), escalated("quick", ["declared-governance"]), path);
+      assert.equal(r.undeclared_count, undefined, path);
+    });
+  }
+});
+
+test("declared bookkeeping on the implemented spec or its charter stays lite and is not counted", () => {
+  withRepo({ [SPEC_PATH]: ownSpecText("review-passed") }, (dir) => {
+    const base = snapshotWorkingTree(dir);
+    write(dir, SPEC_PATH, ownSpecText("implemented", "updated: 2026-12-06\n"));
+    const r = finalPass(dir, base, declaring(SPEC_PATH));
+    assert.deepEqual(outcome(r), STAYS_LITE);
+    assert.equal(r.undeclared_count, undefined);
+  });
+  withRepo({ [OWN_CHARTER]: charterTable("—") }, (dir) => {
+    const base = snapshotWorkingTree(dir);
+    write(dir, OWN_CHARTER, charterTable("implementing"));
+    const r = finalPass(dir, base, declaring(OWN_CHARTER));
+    assert.deepEqual(outcome(r), STAYS_LITE);
+    assert.equal(r.undeclared_count, undefined);
+  });
+});
+
+test("a declared, added research note stays lite and is neither counted nor listed", () => {
+  withRepo({}, (dir) => {
+    const base = snapshotWorkingTree(dir);
+    write(dir, ".context-index/research/note.md");
+    const r = finalPass(dir, base, declaring(".context-index/research/note.md"));
+    assert.deepEqual(outcome(r), STAYS_LITE);
+    assert.equal(r.undeclared_count, undefined);
+    assert.equal(r.undeclared_paths, undefined);
+    assert.equal(r.warnings.some((w) => w.code === "LITE_UNDECLARED_PATHS"), false);
+  });
+});
+
+test("the run's plan file, declared and modified, escalates with declared-governance", () => {
+  withRepo({ "plans/run.plan.md": "# v1\n" }, (dir) => {
+    const base = snapshotWorkingTree(dir);
+    write(dir, "plans/run.plan.md", "# v2\n");
+    const r = finalPass(dir, base, { ...declaring("plans/run.plan.md"), plan: { planPath: "plans/run.plan.md" } });
+    assert.deepEqual(outcome(r), escalated("quick", ["declared-governance"]));
+  });
+});
+
+test("a declared and an undeclared ADR both trip, in the touched records' order", () => {
+  withRepo({ [ADR_A]: "# A\n", [ADR_B]: "# B\n" }, (dir) => {
+    const base = snapshotWorkingTree(dir);
+    write(dir, ADR_A, "# A2\n");
+    write(dir, ADR_B, "# B2\n");
+    assert.deepEqual(outcome(finalPass(dir, base, declaring(ADR_A))), escalated("quick", ["declared-governance", "governance-artifact"]));
+  });
+});
+
+test("a declared sensitive path with the two ADR legs is capped at quick, sensitive-path first", () => {
+  withRepo({ [ADR_A]: "# A\n", [ADR_B]: "# B\n", "lib/auth/x.mjs": "export {};\n" }, (dir) => {
+    const base = snapshotWorkingTree(dir);
+    write(dir, ADR_A, "# A2\n");
+    write(dir, ADR_B, "# B2\n");
+    write(dir, "lib/auth/x.mjs", "export const y = 1;\n");
+    const r = finalPass(dir, base, declaring(ADR_A, "lib/auth/x.mjs"));
+    assert.deepEqual(outcome(r), capped(["sensitive-path", "declared-governance", "governance-artifact"]));
+  });
+});
+
+test("declared paths outside the governance territory add no leg", () => {
+  const fixture = "tests/fixtures/.context-index/specs/x.spec.md";
+  withRepo({ [fixture]: "# x\n" }, (dir) => {
+    const base = snapshotWorkingTree(dir);
+    write(dir, "lib/x.mjs", "export const x = 2;\n");
+    write(dir, fixture, "# y\n");
+    assert.deepEqual(outcome(finalPass(dir, base, declaring("lib/x.mjs", fixture))), STAYS_LITE);
+  });
+});
+
+test("a task whose provisional pass resolved quick is unaffected by a declared ADR edit", () => {
+  withRepo({ [ADR_A]: "# A\n" }, (dir) => {
+    const base = snapshotWorkingTree(dir);
+    write(dir, ADR_A, "# A2\n");
+    const r = finalPass(dir, base, { ...declaring(ADR_A), provisionalDepth: "quick" });
+    assert.equal(r.depth, "quick");
+    assert.notEqual(r.source, "lite-tripwire");
+    assert.equal(r.floor_legs.includes("declared-governance"), false);
+    assert.equal(r.warnings.some((w) => w.code === "LITE_TRIPWIRE_ESCALATED"), false);
+  });
 });

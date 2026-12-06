@@ -445,6 +445,26 @@ describe("adev implement resolve-depth: the rigor ladder", () => {
     assert.deepEqual(finals[0].floor_legs, ["governance-artifact"]);
   });
 
+  it("final pass: a declared ADR edited beyond bookkeeping escalates with leg declared-governance", (t) => {
+    const ADR = ".context-index/adrs/0001-x.md";
+    const { dir } = makeFixture(t, { declared: ADR });
+    write(dir, ADR, "# ADR 0001\n\nDecision.\n");
+    const head = commitAll(dir);
+    const { snap } = dispatchTask(dir, head, ["--lite"]);
+    write(dir, ADR, "# ADR 0001\n\nDecision, revised.\n");
+    const out = okJson(run(dir, ...IDS, "--pass", "final", "--run-base", head, "--base-sha", snap, "--lite"));
+    assert.equal(out.depth, "quick");
+    assert.equal(out.source, "lite-tripwire");
+    assert.deepEqual(out.floor_legs, ["declared-governance"]);
+    const tripped = out.warnings.filter((w) => w.code === "LITE_TRIPWIRE_ESCALATED");
+    assert.equal(tripped.length, 1, JSON.stringify(out.warnings));
+    assert.ok(tripped[0].legs.includes("declared-governance"));
+
+    const finals = readLog(dir).filter((e) => e.event === "review_depth_resolved" && e.pass === "final");
+    assert.equal(finals.length, 1);
+    assert.deepEqual(finals[0].floor_legs, ["declared-governance"]);
+  });
+
   it("final pass: an undeclared lib/x.mjs keeps a lite task lite and lists it with LITE_UNDECLARED_PATHS", (t) => {
     const { dir, head } = makeFixture(t, { declared: "lib/a.mjs" });
     const { snap } = dispatchTask(dir, head, ["--lite"]);
