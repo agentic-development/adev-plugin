@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 
 import { mirrorFileContent } from '../../../lib/sync/provider-skills.mjs';
 import { createTempGitRepo, cleanupTempDir } from '../../helpers.mjs';
-import { bookkeepingFilter, classifierContext, landingSet, runReplay, tripSource } from './replay-distribution.mjs';
+import { bookkeepingFilter, classifierContext, landingSet, runReplay, tripOutcome, tripSource } from './replay-distribution.mjs';
 
 const REPLAY = join(import.meta.dirname, 'replay-distribution.mjs');
 const SPEC = '.context-index/specs/features/demo/demo.spec.md';
@@ -370,7 +370,7 @@ test('the committed results/distribution.json has a numeric advisory tally and t
   const d = JSON.parse(readFileSync(join(import.meta.dirname, 'results', 'distribution.json'), 'utf8'));
   assert.equal(typeof d.advisory, 'number');
   assert.ok(Number.isInteger(d.advisory) && d.advisory >= 0, String(d.advisory));
-  const legs = new Set(['sensitive-path', 'boundary', 'governance-artifact', 'special-entry']);
+  const legs = new Set(['sensitive-path', 'boundary', 'governance-artifact', 'special-entry', 'declared-governance']);
   assert.deepEqual(Object.keys(d.trip_causes).filter((k) => !legs.has(k)), []);
   assert.equal(JSON.stringify(d).includes('scope-mismatch'), false);
   assert.equal(d.target.met, true);
@@ -425,6 +425,7 @@ test('an added own log and a plan-file edit reach the classifier and trip; a mod
     assert.equal(result.trip_sources['other-context-index'], 1);
     assert.deepEqual(Object.keys(result.trip_sources), [
       'figures-spec', 'own-lifecycle-add', 'special-entry', 'implemented-spec-body', 'governance-config', 'other-context-index',
+      'declared-governance',
     ]);
   } finally {
     cleanupTempDir(root);
@@ -461,6 +462,64 @@ test('a task matching both figures-spec and governance-config is attributed to f
   assert.equal(tripSource(trippedTask(['.context-index/adrs/0001-x.md'], [FIGURES])), 'figures-spec');
 });
 
+test('tripSource attributes a task whose only offending entries are declared to declared-governance', () => {
+  const declaredAdr = ['.context-index/adrs/0001-x.md', 'declared-governance'];
+  assert.equal(tripSource(trippedTask(declaredAdr)), 'declared-governance');
+  assert.equal(tripSource(trippedTask(declaredAdr, [SPEC, 'declared-governance'])), 'declared-governance');
+});
+
+test('a declared-governance entry beside an undeclared governance artifact keeps the rev-7 attribution', () => {
+  assert.equal(
+    tripSource(trippedTask(['.context-index/adrs/0001-x.md', 'declared-governance'], ['.context-index/manifest.yaml'])),
+    'governance-config',
+  );
+});
+
+// tripOutcome on hand-built records: a declared ADR whose body changed trips
+// with declared-governance; a declared charter whose only change is a forward
+// Status cell is bookkeeping and stays lite.
+test('tripOutcome classifies declared governance records by content', () => {
+  const ADR = '.context-index/adrs/0001-x.md';
+  const CHARTER = '.context-index/specs/features/demo/charter.md';
+  const charter = (s) => `---\nmodule: demo\n---\n# Charter\n\n| Capability | Description | Status |\n|---|---|---|\n| A | thing | ${s} |\n`;
+  const root = createTempGitRepo();
+  try {
+    write(root, ADR, '# ADR 0001\n\nDecision.\n');
+    write(root, CHARTER, charter('—'));
+    commit(root, 'base', []);
+    write(root, ADR, '# ADR 0001\n\nDecision, revised.\n');
+    write(root, CHARTER, charter('implementing'));
+    commit(root, 'edit', []);
+    const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+    const base = git('rev-parse', 'HEAD~1');
+    const record = (path) => ({ path, status: 'M', mode: '100644', src_mode: '100644', dst_sha: git('rev-parse', `HEAD:${path}`), base });
+    const opts = (declared) => ({
+      declared,
+      isBookkeeping: () => false,
+      governance: { boundaryCheck: () => false },
+      sensitive: [],
+      tree: null,
+      endSha: null,
+      liteCap: true,
+      projectRoot: root,
+      specPath: SPEC,
+      planPath: PLAN,
+    });
+
+    const adr = tripOutcome([record(ADR)], opts([ADR]));
+    assert.equal(adr.outcome, 'quick');
+    assert.deepEqual(adr.legs, ['declared-governance']);
+    assert.deepEqual(adr.offending, [{ path: ADR, cause: 'declared-governance', status: 'M' }]);
+
+    const statusOnly = tripOutcome([record(CHARTER)], opts([CHARTER]));
+    assert.equal(statusOnly.outcome, 'lite');
+    assert.deepEqual(statusOnly.offending, []);
+    assert.deepEqual(statusOnly.advisory, []);
+  } finally {
+    cleanupTempDir(root);
+  }
+});
+
 test('the landing set includes an amendment\'s base spec log', () => {
   const amendment = '.context-index/specs/features/demo/demo-rev-2.spec.md';
   const set = landingSet(amendment, PLAN, `---\namends: ${SPEC}\n---\n# x\n`);
@@ -469,10 +528,11 @@ test('the landing set includes an amendment\'s base spec log', () => {
   assert.ok(set.has('.context-index/specs/features/demo/demo.routing.json'));
 });
 
-test('the committed results/distribution.json has trip_sources with the six keys', () => {
+test('the committed results/distribution.json has trip_sources with the seven keys', () => {
   const d = JSON.parse(readFileSync(join(import.meta.dirname, 'results', 'distribution.json'), 'utf8'));
   assert.deepEqual(Object.keys(d.trip_sources), [
     'figures-spec', 'own-lifecycle-add', 'special-entry', 'implemented-spec-body', 'governance-config', 'other-context-index',
+    'declared-governance',
   ]);
   for (const v of Object.values(d.trip_sources)) assert.ok(Number.isInteger(v) && v >= 0, String(v));
   assert.ok(d.shares.lite >= 0.45 && d.shares.full <= 0.2, JSON.stringify(d.shares));

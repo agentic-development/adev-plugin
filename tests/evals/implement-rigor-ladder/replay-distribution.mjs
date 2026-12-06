@@ -25,11 +25,17 @@
 // rise to `full` at the final pass that way, which its own history (or the
 // rate of that over `quick` tasks with history) decides.
 //
+// A declared path in the governance territory (isDeclaredGovernancePath(), the
+// predicate the live tripwire uses) is classified the same way, and an
+// escalating class is the trip leg `declared-governance`.
+//
 // `trip_causes` counts tripped tasks by leg. `trip_sources` attributes each
-// provisionally-`lite` task that tripped on an undeclared governance artifact
-// or special entry to one noise source, the first tripSource() matches. Its
-// reader is ADR 0020's revision-7 section, which quotes the figures; no
-// threshold or test reads its values. `advisory` counts the undeclared
+// provisionally-`lite` task that tripped on a governance artifact or special
+// entry to one noise source, the first tripSource() matches. Its readers are
+// ADR 0020's revision-7 and revision-8 sections, which quote the figures; no
+// threshold or test reads its values. Its seventh source,
+// `declared-governance`, counts the tasks whose only offending edits were
+// declared. `advisory` counts the undeclared
 // paths the replay would list on tasks that stayed `lite`; no threshold or
 // test reads its value. Its reader is the operator comparing advisory volume
 // against trip volume when the ADR 0020 amendment and the research note on
@@ -47,7 +53,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { parseFrontmatterFields } from '../../../lib/amendment-graph.mjs';
-import { classifyUndeclaredPath, isNeverExempt, resolveImplementReviewDepth } from '../../../lib/implement/review-depth.mjs';
+import { classifyUndeclaredPath, isDeclaredGovernancePath, isNeverExempt, resolveImplementReviewDepth } from '../../../lib/implement/review-depth.mjs';
 import { provisionalResolverInputs, riskLevelFromSpecText } from '../../../lib/implement/provisional-inputs.mjs';
 import { loadGovernanceAtRunBase, readAtCommit } from '../../../lib/implement/run-base.mjs';
 import { slugFromSpec } from '../../../lib/lifecycle-state.mjs';
@@ -95,6 +101,7 @@ const TRIP_SOURCES = [
   'implemented-spec-body',
   'governance-config',
   'other-context-index',
+  'declared-governance',
 ];
 
 function git(cwd, args, { encoding = 'utf8' } = {}) {
@@ -231,15 +238,21 @@ function isGovernanceConfig(path) {
 }
 
 /**
- * The noise source a tripped task is attributed to: the first of
- * TRIP_SOURCES its offending records match, or null when it has none.
+ * The noise source a tripped task is attributed to, or null when it has no
+ * offending records. A task whose every offending record is a declared
+ * governance edit is `declared-governance`; otherwise the first of the other
+ * sources, in TRIP_SOURCES order, that its undeclared offending records match.
+ * The declared records are filtered out first because the path checks below
+ * ignore the cause, and the last source matches unconditionally.
  *
  * @param {{ spec: string, landing: Set<string>, history: { offending: { path: string, cause: string, status: string }[] }|null }} task
  * @returns {string|null}
  */
 export function tripSource(task) {
-  const offending = task.history?.offending ?? [];
-  if (offending.length === 0) return null;
+  const all = task.history?.offending ?? [];
+  if (all.length === 0) return null;
+  const offending = all.filter((o) => o.cause !== 'declared-governance');
+  if (offending.length === 0) return 'declared-governance';
   if (offending.some((o) => o.path === FIGURES_SPEC)) return 'figures-spec';
   if (offending.some((o) => o.status === 'A' && task.landing.has(o.path))) return 'own-lifecycle-add';
   if (offending.some((o) => o.cause === 'special-entry')) return 'special-entry';
@@ -312,12 +325,15 @@ function advisoryCause(path) {
  * leg order: a boundary or sensitive touched path gives `quick` under
  * `liteCap` and `full` otherwise; every undeclared path is then classified by
  * classifyUndeclaredPath(), whose `governance-artifact` and `special-entry`
- * classes are legs that give `quick`. Each path's status is its newest touch
+ * classes are legs that give `quick`; a declared path that
+ * isDeclaredGovernancePath() accepts is classified too, and either escalating
+ * class gives it the leg `declared-governance`, while its other classes add
+ * nothing. Each path's status is its newest touch
  * across the task's commits, judged against that commit's parent; mirrors are
  * judged at the task's newest commit, `endSha`. An advisory path is kept in
  * `advisory`, listed when its characters allow.
  */
-function tripOutcome(records, { declared, isBookkeeping, governance, sensitive, tree, endSha, liteCap, projectRoot, specPath, planPath }) {
+export function tripOutcome(records, { declared, isBookkeeping, governance, sensitive, tree, endSha, liteCap, projectRoot, specPath, planPath }) {
   const touched = new Map();
   for (const r of records) if (!touched.has(r.path)) touched.set(r.path, r);
   for (const [path, r] of touched) if (isBookkeeping(r)) touched.delete(path);
@@ -332,7 +348,15 @@ function tripOutcome(records, { declared, isBookkeeping, governance, sensitive, 
   const offending = [];
   const advisory = [];
   for (const r of kept) {
-    if (declaredSet.has(r.path)) continue;
+    if (declaredSet.has(r.path)) {
+      if (!isDeclaredGovernancePath(r.path, planPath)) continue;
+      const { class: cls } = classifyUndeclaredPath(r, classifierContext(r, { projectRoot, specPath, planPath }));
+      if (cls === 'governance-artifact' || cls === 'special-entry') {
+        offending.push({ path: r.path, cause: 'declared-governance', status: r.status });
+        if (!legs.includes('declared-governance')) legs.push('declared-governance');
+      }
+      continue;
+    }
     const { class: cls, listable } = classifyUndeclaredPath(r, classifierContext(r, { projectRoot, specPath, planPath }));
     if (cls === 'governance-artifact' || cls === 'special-entry') {
       offending.push({ path: r.path, cause: cls, status: r.status });

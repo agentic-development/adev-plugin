@@ -1,11 +1,11 @@
 {
   "resolverModule": "lib/implement/review-depth.mjs",
-  "head": "db9619a5a3e6b6b3579ff0c310002e82a20870b9",
+  "head": "4fd2cb647f21187d822beb0b9a4bdc7f207b7976",
   "corpus": {
-    "plans": 76,
-    "tasks": 667,
-    "trailer_commits": 1050,
-    "matched_commits": 673
+    "plans": 77,
+    "tasks": 670,
+    "trailer_commits": 1053,
+    "matched_commits": 676
   },
   "invalid_sidecars": [
     {
@@ -19,8 +19,8 @@
     ".context-index/sessions/**"
   ],
   "trip_rate": {
-    "matched_tasks": 390,
-    "quick": 0.0769,
+    "matched_tasks": 392,
+    "quick": 0.1454,
     "full": 0
   },
   "quick_floor_rate": {
@@ -28,14 +28,14 @@
     "full": 0.0233
   },
   "provisional_shares": {
-    "lite": 0.7541,
-    "quick": 0.1424,
-    "full": 0.1034
+    "lite": 0.7552,
+    "quick": 0.1418,
+    "full": 0.103
   },
   "shares": {
-    "lite": 0.6961,
-    "quick": 0.1971,
-    "full": 0.1068
+    "lite": 0.6454,
+    "quick": 0.2483,
+    "full": 0.1063
   },
   "target": {
     "lite_min": 0.45,
@@ -49,12 +49,14 @@
       "routing": 4
     },
     "tripwire": {
+      "declared-governance": 29,
       "governance-artifact": 25,
       "sensitive-path": 4,
       "special-entry": 3
     }
   },
   "trip_causes": {
+    "declared-governance": 29,
     "governance-artifact": 25,
     "sensitive-path": 4,
     "special-entry": 3
@@ -65,9 +67,10 @@
     "special-entry": 3,
     "implemented-spec-body": 2,
     "governance-config": 4,
-    "other-context-index": 4
+    "other-context-index": 4,
+    "declared-governance": 27
   },
-  "advisory": 136,
+  "advisory": 135,
   "lite_denied": {
     "floor:sensitive-path": 56,
     "high-risk": 105,
@@ -85,8 +88,8 @@
         "full": 0
       },
       "final": {
-        "lite": 6,
-        "quick": 12,
+        "lite": 5,
+        "quick": 13,
         "full": 0
       }
     },
@@ -117,8 +120,8 @@
         "full": 0
       },
       "final": {
-        "lite": 9,
-        "quick": 1,
+        "lite": 6,
+        "quick": 4,
         "full": 0
       }
     },
@@ -165,8 +168,8 @@
         "full": 0
       },
       "final": {
-        "lite": 8,
-        "quick": 4,
+        "lite": 7,
+        "quick": 5,
         "full": 0
       }
     },
@@ -197,8 +200,8 @@
         "full": 0
       },
       "final": {
-        "lite": 7,
-        "quick": 1,
+        "lite": 6,
+        "quick": 2,
         "full": 0
       }
     },
@@ -309,8 +312,8 @@
         "full": 0
       },
       "final": {
-        "lite": 15.9231,
-        "quick": 0.0769,
+        "lite": 15.8546,
+        "quick": 0.1454,
         "full": 0
       }
     },
@@ -325,8 +328,8 @@
         "full": 0
       },
       "final": {
-        "lite": 11,
-        "quick": 0,
+        "lite": 10,
+        "quick": 1,
         "full": 0
       }
     },
@@ -341,8 +344,8 @@
         "full": 0
       },
       "final": {
-        "lite": 6.9231,
-        "quick": 0.0769,
+        "lite": 6.8546,
+        "quick": 0.1454,
         "full": 0
       }
     },
@@ -373,8 +376,8 @@
         "full": 0
       },
       "final": {
-        "lite": 13,
-        "quick": 0,
+        "lite": 12,
+        "quick": 1,
         "full": 0
       }
     },
@@ -421,8 +424,8 @@
         "full": 0
       },
       "final": {
-        "lite": 5,
-        "quick": 0,
+        "lite": 4,
+        "quick": 1,
         "full": 0
       }
     },
@@ -453,8 +456,8 @@
         "full": 0
       },
       "final": {
-        "lite": 5.9231,
-        "quick": 0.0769,
+        "lite": 5.8546,
+        "quick": 0.1454,
         "full": 0
       }
     },
@@ -485,8 +488,8 @@
         "full": 0
       },
       "final": {
-        "lite": 5.9231,
-        "quick": 0.0769,
+        "lite": 4.8546,
+        "quick": 1.1454,
         "full": 0
       }
     },
@@ -501,8 +504,8 @@
         "full": 0
       },
       "final": {
-        "lite": 11.0772,
-        "quick": 0.9228,
+        "lite": 10.2552,
+        "quick": 1.7448,
         "full": 0
       }
     },
@@ -533,8 +536,8 @@
         "full": 0
       },
       "final": {
-        "lite": 11.3079,
-        "quick": 0.6921,
+        "lite": 9.6914,
+        "quick": 2.3086,
         "full": 0
       }
     },
@@ -549,8 +552,8 @@
         "full": 0
       },
       "final": {
-        "lite": 5.5386,
-        "quick": 0.4614,
+        "lite": 5.1276,
+        "quick": 0.8724,
         "full": 0
       }
     },
@@ -565,8 +568,8 @@
         "full": 0
       },
       "final": {
-        "lite": 14.7696,
-        "quick": 2.2071,
+        "lite": 13.6736,
+        "quick": 3.3031,
         "full": 0.0233
       }
     },
@@ -581,8 +584,8 @@
         "full": 0
       },
       "final": {
-        "lite": 6.4617,
-        "quick": 0.5383,
+        "lite": 5.9822,
+        "quick": 1.0178,
         "full": 0
       }
     },
@@ -597,8 +600,8 @@
         "full": 0
       },
       "final": {
-        "lite": 8,
-        "quick": 1,
+        "lite": 7,
+        "quick": 2,
         "full": 0
       }
     },
@@ -629,8 +632,8 @@
         "full": 0
       },
       "final": {
-        "lite": 6,
-        "quick": 0,
+        "lite": 5,
+        "quick": 1,
         "full": 0
       }
     },
@@ -645,8 +648,8 @@
         "full": 0
       },
       "final": {
-        "lite": 9.231,
-        "quick": 2.7224,
+        "lite": 8.546,
+        "quick": 3.4074,
         "full": 0.0466
       }
     },
@@ -661,8 +664,8 @@
         "full": 0
       },
       "final": {
-        "lite": 10.1541,
-        "quick": 0.8459,
+        "lite": 9.4006,
+        "quick": 1.5994,
         "full": 0
       }
     },
@@ -677,8 +680,8 @@
         "full": 0
       },
       "final": {
-        "lite": 5.9231,
-        "quick": 3.0769,
+        "lite": 5.8546,
+        "quick": 3.1454,
         "full": 0
       }
     },
@@ -693,8 +696,8 @@
         "full": 0
       },
       "final": {
-        "lite": 11.0772,
-        "quick": 0.9228,
+        "lite": 10.2552,
+        "quick": 1.7448,
         "full": 0
       }
     },
@@ -709,8 +712,8 @@
         "full": 0
       },
       "final": {
-        "lite": 4.9231,
-        "quick": 0.0769,
+        "lite": 4.8546,
+        "quick": 0.1454,
         "full": 0
       }
     },
@@ -821,8 +824,8 @@
         "full": 0
       },
       "final": {
-        "lite": 10,
-        "quick": 3,
+        "lite": 9,
+        "quick": 4,
         "full": 0
       }
     },
@@ -837,8 +840,24 @@
         "full": 0
       },
       "final": {
-        "lite": 5.9231,
-        "quick": 0.0769,
+        "lite": 4,
+        "quick": 2,
+        "full": 0
+      }
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-8-declared-governance-review.plan.md",
+      "spec": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-8-declared-governance-review.spec.md",
+      "risk_level": "medium",
+      "tasks": 3,
+      "provisional": {
+        "lite": 3,
+        "quick": 0,
+        "full": 0
+      },
+      "final": {
+        "lite": 2.7092,
+        "quick": 0.2908,
         "full": 0
       }
     },
@@ -869,8 +888,8 @@
         "full": 0
       },
       "final": {
-        "lite": 6,
-        "quick": 2,
+        "lite": 5,
+        "quick": 3,
         "full": 0
       }
     },
@@ -885,8 +904,8 @@
         "full": 0
       },
       "final": {
-        "lite": 7.3848,
-        "quick": 0.6152,
+        "lite": 6.8368,
+        "quick": 1.1632,
         "full": 0
       }
     },
@@ -901,8 +920,8 @@
         "full": 0
       },
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       }
     },
@@ -917,8 +936,8 @@
         "full": 0
       },
       "final": {
-        "lite": 8,
-        "quick": 0,
+        "lite": 7,
+        "quick": 1,
         "full": 0
       }
     },
@@ -933,8 +952,8 @@
         "full": 0
       },
       "final": {
-        "lite": 7.3848,
-        "quick": 0.6152,
+        "lite": 6.8368,
+        "quick": 1.1632,
         "full": 0
       }
     },
@@ -965,8 +984,8 @@
         "full": 0
       },
       "final": {
-        "lite": 3.8462,
-        "quick": 0.1538,
+        "lite": 3.7092,
+        "quick": 0.2908,
         "full": 0
       }
     },
@@ -997,8 +1016,8 @@
         "full": 0
       },
       "final": {
-        "lite": 1.8462,
-        "quick": 5.0373,
+        "lite": 1.7092,
+        "quick": 5.1743,
         "full": 0.1165
       }
     },
@@ -1013,8 +1032,8 @@
         "full": 2
       },
       "final": {
-        "lite": 2.9231,
-        "quick": 9.0536,
+        "lite": 2.8546,
+        "quick": 9.1221,
         "full": 2.0233
       }
     },
@@ -1045,8 +1064,8 @@
         "full": 0
       },
       "final": {
-        "lite": 5,
-        "quick": 1,
+        "lite": 3,
+        "quick": 3,
         "full": 0
       }
     },
@@ -1061,8 +1080,8 @@
         "full": 0
       },
       "final": {
-        "lite": 5,
-        "quick": 0,
+        "lite": 4,
+        "quick": 1,
         "full": 0
       }
     },
@@ -1077,8 +1096,8 @@
         "full": 0
       },
       "final": {
-        "lite": 5,
-        "quick": 2,
+        "lite": 4,
+        "quick": 3,
         "full": 0
       }
     },
@@ -1093,8 +1112,8 @@
         "full": 0
       },
       "final": {
-        "lite": 5.9231,
-        "quick": 0.0769,
+        "lite": 5.8546,
+        "quick": 0.1454,
         "full": 0
       }
     },
@@ -1157,8 +1176,8 @@
         "full": 0
       },
       "final": {
-        "lite": 9,
-        "quick": 0,
+        "lite": 8,
+        "quick": 1,
         "full": 0
       }
     },
@@ -1237,8 +1256,8 @@
         "full": 0
       },
       "final": {
-        "lite": 10,
-        "quick": 9,
+        "lite": 9,
+        "quick": 10,
         "full": 0
       }
     },
@@ -1269,8 +1288,8 @@
         "full": 0
       },
       "final": {
-        "lite": 10,
-        "quick": 4,
+        "lite": 9,
+        "quick": 5,
         "full": 0
       }
     },
@@ -1285,8 +1304,8 @@
         "full": 0
       },
       "final": {
-        "lite": 9,
-        "quick": 2,
+        "lite": 7,
+        "quick": 4,
         "full": 0
       }
     }
@@ -1304,14 +1323,27 @@
       },
       "history": {
         "commits": 2,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/specs/cross-cutting/explicit-governance-registries.spec.md",
+            "cause": "declared-governance",
+            "status": "M"
+          },
+          {
+            "path": ".context-index/specs/features/agent-reliable-state-artifacts/lifecycle-event-log.spec.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
-        "lite": 1,
-        "quick": 0,
+        "lite": 0,
+        "quick": 1,
         "full": 0
       },
       "final_basis": "history"
@@ -1446,9 +1478,16 @@
         "commits": 2,
         "outcome": "quick",
         "legs": [
-          "sensitive-path"
+          "sensitive-path",
+          "declared-governance"
         ],
-        "offending": [],
+        "offending": [
+          {
+            "path": ".context-index/governance/boundaries.yaml",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
@@ -1474,9 +1513,16 @@
         "commits": 1,
         "outcome": "quick",
         "legs": [
-          "sensitive-path"
+          "sensitive-path",
+          "declared-governance"
         ],
-        "offending": [],
+        "offending": [
+          {
+            "path": ".context-index/governance/gates.yaml",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
@@ -1566,13 +1612,19 @@
         "outcome": "quick",
         "legs": [
           "sensitive-path",
-          "governance-artifact"
+          "governance-artifact",
+          "declared-governance"
         ],
         "offending": [
           {
             "path": ".context-index/specs/cross-cutting/explicit-governance-registries.routing.json",
             "cause": "governance-artifact",
             "status": "A"
+          },
+          {
+            "path": ".context-index/governance/validate.yaml",
+            "cause": "declared-governance",
+            "status": "M"
           }
         ],
         "advisory": []
@@ -1600,9 +1652,16 @@
         "commits": 2,
         "outcome": "quick",
         "legs": [
-          "sensitive-path"
+          "sensitive-path",
+          "declared-governance"
         ],
-        "offending": [],
+        "offending": [
+          {
+            "path": ".context-index/governance/gates.yaml",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
@@ -1722,9 +1781,16 @@
         "commits": 2,
         "outcome": "quick",
         "legs": [
-          "sensitive-path"
+          "sensitive-path",
+          "declared-governance"
         ],
-        "offending": [],
+        "offending": [
+          {
+            "path": ".context-index/governance/validate.yaml",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
@@ -1807,7 +1873,8 @@
         "outcome": "quick",
         "legs": [
           "sensitive-path",
-          "governance-artifact"
+          "governance-artifact",
+          "declared-governance"
         ],
         "offending": [
           {
@@ -1823,6 +1890,11 @@
           {
             "path": ".context-index/governance/diagnostics.yaml",
             "cause": "governance-artifact",
+            "status": "M"
+          },
+          {
+            "path": ".context-index/governance/review.yaml",
+            "cause": "declared-governance",
             "status": "M"
           }
         ],
@@ -1849,9 +1921,17 @@
       },
       "history": {
         "commits": 2,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/specs/cross-cutting/extension-governance-merge-hardening.spec.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
@@ -2180,14 +2260,22 @@
       },
       "history": {
         "commits": 2,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/specs/cross-cutting/governance-opt-in-dispatch.spec.md",
+            "cause": "declared-governance",
+            "status": "A"
+          }
+        ],
         "advisory": []
       },
       "final": {
-        "lite": 1,
-        "quick": 0,
+        "lite": 0,
+        "quick": 1,
         "full": 0
       },
       "final_basis": "history"
@@ -2376,14 +2464,22 @@
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/specs/features/review/charter.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
-        "lite": 1,
-        "quick": 0,
+        "lite": 0,
+        "quick": 1,
         "full": 0
       },
       "final_basis": "history"
@@ -2400,14 +2496,22 @@
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/specs/features/setup/risk-tier-bundles.spec.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
-        "lite": 1,
-        "quick": 0,
+        "lite": 0,
+        "quick": 1,
         "full": 0
       },
       "final_basis": "history"
@@ -2884,9 +2988,16 @@
         "commits": 1,
         "outcome": "full",
         "legs": [
-          "sensitive-path"
+          "sensitive-path",
+          "declared-governance"
         ],
-        "offending": [],
+        "offending": [
+          {
+            "path": ".context-index/governance/diagnostics.yaml",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
@@ -3034,14 +3145,22 @@
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/adrs/0012-plan-adjacent-sidecar-artifacts.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
-        "lite": 1,
-        "quick": 0,
+        "lite": 0,
+        "quick": 1,
         "full": 0
       },
       "final_basis": "history"
@@ -3596,9 +3715,17 @@
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/specs/features/strategic-planning/adev-build-skill.spec.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
@@ -3700,9 +3827,17 @@
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/specs/features/agent-reliable-state-artifacts/charter.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
@@ -3894,14 +4029,22 @@
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/adrs/0009-lifecycle-artifact-taxonomy.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
-        "lite": 1,
-        "quick": 0,
+        "lite": 0,
+        "quick": 1,
         "full": 0
       },
       "final_basis": "history"
@@ -5034,8 +5177,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -5357,14 +5500,22 @@
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/adrs/0015-lifecycle-state-dual-format-coexistence.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
-        "lite": 1,
-        "quick": 0,
+        "lite": 0,
+        "quick": 1,
         "full": 0
       },
       "final_basis": "history"
@@ -5573,8 +5724,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -5717,9 +5868,17 @@
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/adrs/0015-lifecycle-state-dual-format-coexistence.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
@@ -5843,14 +6002,22 @@
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/adrs/0015-lifecycle-state-dual-format-coexistence.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
-        "lite": 1,
-        "quick": 0,
+        "lite": 0,
+        "quick": 1,
         "full": 0
       },
       "final_basis": "history"
@@ -6493,14 +6660,22 @@
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/specs/features/cli/charter.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
-        "lite": 1,
-        "quick": 0,
+        "lite": 0,
+        "quick": 1,
         "full": 0
       },
       "final_basis": "history"
@@ -6841,8 +7016,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7033,8 +7208,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7051,14 +7226,22 @@
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/specs/features/cursor-provider/charter.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
-        "lite": 1,
-        "quick": 0,
+        "lite": 0,
+        "quick": 1,
         "full": 0
       },
       "final_basis": "history"
@@ -7075,8 +7258,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7093,8 +7276,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7111,8 +7294,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7129,8 +7312,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7147,8 +7330,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7165,8 +7348,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7183,8 +7366,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7201,8 +7384,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7219,8 +7402,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7237,8 +7420,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7255,8 +7438,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7273,8 +7456,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7339,8 +7522,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7357,8 +7540,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7375,8 +7558,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7393,8 +7576,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7411,8 +7594,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7429,8 +7612,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7447,8 +7630,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7465,8 +7648,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7483,8 +7666,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7565,14 +7748,22 @@
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/specs/features/domain-extensions/charter.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
-        "lite": 1,
-        "quick": 0,
+        "lite": 0,
+        "quick": 1,
         "full": 0
       },
       "final_basis": "history"
@@ -7589,8 +7780,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7607,8 +7798,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7625,8 +7816,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7643,8 +7834,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7661,8 +7852,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7679,8 +7870,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7697,8 +7888,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7715,8 +7906,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7733,8 +7924,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7751,8 +7942,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7769,8 +7960,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7787,8 +7978,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7805,8 +7996,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7823,8 +8014,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7841,8 +8032,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7859,8 +8050,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7877,8 +8068,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7895,8 +8086,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7913,8 +8104,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7931,8 +8122,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7969,8 +8160,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7987,8 +8178,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8005,8 +8196,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8023,8 +8214,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8041,8 +8232,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8059,8 +8250,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8077,8 +8268,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8095,8 +8286,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8113,8 +8304,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8332,14 +8523,22 @@
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/manifest.yaml",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
-        "lite": 1,
-        "quick": 0,
+        "lite": 0,
+        "quick": 1,
         "full": 0
       },
       "final_basis": "history"
@@ -8756,20 +8955,22 @@
       },
       "history": {
         "commits": 3,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
-        "advisory": [
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
           {
-            "path": "lib/evals/score.mjs",
-            "cause": "lib",
-            "listed": true
+            "path": ".context-index/specs/features/eval-harness/scoring-engine.spec.md",
+            "cause": "declared-governance",
+            "status": "M"
           }
-        ]
+        ],
+        "advisory": []
       },
       "final": {
-        "lite": 1,
-        "quick": 0,
+        "lite": 0,
+        "quick": 1,
         "full": 0
       },
       "final_basis": "history"
@@ -8786,8 +8987,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8804,8 +9005,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8822,8 +9023,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8840,8 +9041,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8858,8 +9059,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8876,8 +9077,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8894,8 +9095,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8912,8 +9113,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8950,8 +9151,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8968,8 +9169,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9006,8 +9207,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9024,8 +9225,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9042,8 +9243,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9060,8 +9261,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9078,8 +9279,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9096,8 +9297,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9114,8 +9315,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9132,8 +9333,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9150,8 +9351,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9168,8 +9369,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9186,8 +9387,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9420,8 +9621,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9438,8 +9639,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9456,8 +9657,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9474,8 +9675,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9492,8 +9693,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9510,8 +9711,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9528,8 +9729,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9546,8 +9747,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9564,8 +9765,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9582,8 +9783,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9600,8 +9801,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9618,8 +9819,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9636,8 +9837,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9702,8 +9903,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9951,9 +10152,17 @@
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/specs/features/cli-driver-surface/inline-node-extraction-sweep.spec.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
@@ -10184,9 +10393,17 @@
       },
       "history": {
         "commits": 2,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/memory/heuristics/_format.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
@@ -10544,9 +10761,17 @@
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/manifest.yaml",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
@@ -10794,9 +11019,16 @@
         "commits": 1,
         "outcome": "full",
         "legs": [
-          "sensitive-path"
+          "sensitive-path",
+          "declared-governance"
         ],
-        "offending": [],
+        "offending": [
+          {
+            "path": ".context-index/governance/risk-policies.yaml",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
@@ -11335,9 +11567,16 @@
         "commits": 1,
         "outcome": "quick",
         "legs": [
-          "sensitive-path"
+          "sensitive-path",
+          "declared-governance"
         ],
-        "offending": [],
+        "offending": [
+          {
+            "path": ".context-index/governance/sensitive-paths.yaml",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
@@ -11431,14 +11670,32 @@
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/adrs/0020-implement-rigor-ladder.md",
+            "cause": "declared-governance",
+            "status": "M"
+          },
+          {
+            "path": ".context-index/specs/features/agent-reliable-state-artifacts/lifecycle-event-log.spec.md",
+            "cause": "declared-governance",
+            "status": "M"
+          },
+          {
+            "path": ".context-index/specs/features/test-strategies/test-depth-policy.spec.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
-        "lite": 1,
-        "quick": 0,
+        "lite": 0,
+        "quick": 1,
         "full": 0
       },
       "final_basis": "history"
@@ -11659,14 +11916,22 @@
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/specs/cross-cutting/skill-body-progressive-disclosure.spec.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
-        "lite": 1,
-        "quick": 0,
+        "lite": 0,
+        "quick": 1,
         "full": 0
       },
       "final_basis": "history"
@@ -11777,10 +12042,89 @@
         "floor_legs": [],
         "lite_denied": null
       },
+      "history": {
+        "commits": 2,
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/adrs/0020-implement-rigor-ladder.md",
+            "cause": "declared-governance",
+            "status": "M"
+          },
+          {
+            "path": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-7-tripwire-noise-sources.spec.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
+        "advisory": []
+      },
+      "final": {
+        "lite": 0,
+        "quick": 1,
+        "full": 0
+      },
+      "final_basis": "history"
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-8-declared-governance-review.plan.md",
+      "task_id": "t1",
+      "selected_agent": "auto-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": {
+        "commits": 1,
+        "outcome": "lite",
+        "legs": [],
+        "offending": [],
+        "advisory": []
+      },
+      "final": {
+        "lite": 1,
+        "quick": 0,
+        "full": 0
+      },
+      "final_basis": "history"
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-8-declared-governance-review.plan.md",
+      "task_id": "t2",
+      "selected_agent": "assisted-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-8-declared-governance-review.plan.md",
+      "task_id": "t3",
+      "selected_agent": "auto-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": null,
+      "final": {
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -11969,9 +12313,16 @@
         "commits": 1,
         "outcome": "quick",
         "legs": [
-          "sensitive-path"
+          "sensitive-path",
+          "declared-governance"
         ],
-        "offending": [],
+        "offending": [
+          {
+            "path": ".context-index/governance/risk-policies.yaml",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
@@ -12091,9 +12442,15 @@
         "commits": 2,
         "outcome": "quick",
         "legs": [
+          "declared-governance",
           "governance-artifact"
         ],
         "offending": [
+          {
+            "path": ".context-index/adrs/0020-implement-rigor-ladder.md",
+            "cause": "declared-governance",
+            "status": "M"
+          },
           {
             "path": ".context-index/lifecycle-state/batched-task-dispatch-rev-2-resolved-depth.jsonl",
             "cause": "governance-artifact",
@@ -12521,7 +12878,8 @@
         "commits": 5,
         "outcome": "quick",
         "legs": [
-          "governance-artifact"
+          "governance-artifact",
+          "declared-governance"
         ],
         "offending": [
           {
@@ -12537,6 +12895,16 @@
           {
             "path": ".context-index/specs/features/implementation/implement-rigor-ladder.spec.md",
             "cause": "governance-artifact",
+            "status": "M"
+          },
+          {
+            "path": ".context-index/specs/cross-cutting/graduated-rigor-tiers-rev-4-lite-tier.spec.md",
+            "cause": "declared-governance",
+            "status": "M"
+          },
+          {
+            "path": ".context-index/specs/features/implementation/graduated-review-depth-rev-13-rigor-ladder.spec.md",
+            "cause": "declared-governance",
             "status": "M"
           }
         ],
@@ -12775,14 +13143,27 @@
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/specs/features/agent-reliable-state-artifacts/lifecycle-event-log.spec.md",
+            "cause": "declared-governance",
+            "status": "M"
+          },
+          {
+            "path": ".context-index/specs/features/agent-reliable-state-artifacts/plan-task-events.spec.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
-        "lite": 1,
-        "quick": 0,
+        "lite": 0,
+        "quick": 1,
         "full": 0
       },
       "final_basis": "history"
@@ -12973,8 +13354,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -12991,8 +13372,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13009,8 +13390,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13027,8 +13408,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13045,8 +13426,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13063,8 +13444,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13081,8 +13462,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13099,8 +13480,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13117,8 +13498,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13344,14 +13725,22 @@
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/specs/features/output-personas/charter.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
-        "lite": 1,
-        "quick": 0,
+        "lite": 0,
+        "quick": 1,
         "full": 0
       },
       "final_basis": "history"
@@ -13368,8 +13757,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13386,8 +13775,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13404,8 +13793,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13422,8 +13811,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13440,8 +13829,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13458,8 +13847,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13476,8 +13865,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13494,8 +13883,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13656,8 +14045,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13674,8 +14063,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13892,8 +14281,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13930,8 +14319,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -14285,8 +14674,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -14471,14 +14860,22 @@
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/prompts/referent-integrity.md",
+            "cause": "declared-governance",
+            "status": "A"
+          }
+        ],
         "advisory": []
       },
       "final": {
-        "lite": 1,
-        "quick": 0,
+        "lite": 0,
+        "quick": 1,
         "full": 0
       },
       "final_basis": "history"
@@ -14499,9 +14896,16 @@
         "commits": 1,
         "outcome": "quick",
         "legs": [
-          "sensitive-path"
+          "sensitive-path",
+          "declared-governance"
         ],
-        "offending": [],
+        "offending": [
+          {
+            "path": ".context-index/governance/review.yaml",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
@@ -14592,14 +14996,22 @@
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/specs/features/reviewer-domain-fit/charter.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
-        "lite": 1,
-        "quick": 0,
+        "lite": 0,
+        "quick": 1,
         "full": 0
       },
       "final_basis": "history"
@@ -14744,14 +15156,22 @@
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/specs/features/reviewer-domain-fit/charter.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
-        "lite": 1,
-        "quick": 0,
+        "lite": 0,
+        "quick": 1,
         "full": 0
       },
       "final_basis": "history"
@@ -14892,14 +15312,22 @@
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/specs/features/agent-reliable-state-artifacts/lifecycle-event-log.spec.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
-        "lite": 1,
-        "quick": 0,
+        "lite": 0,
+        "quick": 1,
         "full": 0
       },
       "final_basis": "history"
@@ -15068,8 +15496,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.9231,
-        "quick": 0.0769,
+        "lite": 0.8546,
+        "quick": 0.1454,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -15482,14 +15910,22 @@
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/adrs/0014-backend-migration-stderr-policy.md",
+            "cause": "declared-governance",
+            "status": "A"
+          }
+        ],
         "advisory": []
       },
       "final": {
-        "lite": 1,
-        "quick": 0,
+        "lite": 0,
+        "quick": 1,
         "full": 0
       },
       "final_basis": "history"
@@ -16231,21 +16667,18 @@
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
-        "advisory": [
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
           {
-            "path": "lib/issues/github/mutations.mjs",
-            "cause": "lib",
-            "listed": true
-          },
-          {
-            "path": "lib/issues/github/preflight.mjs",
-            "cause": "lib",
-            "listed": true
+            "path": ".context-index/specs/features/task-management/charter.md",
+            "cause": "declared-governance",
+            "status": "M"
           }
-        ]
+        ],
+        "advisory": []
       },
       "final": {
         "lite": 0,
@@ -16873,14 +17306,27 @@
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/specs/features/test-strategies/charter.md",
+            "cause": "declared-governance",
+            "status": "M"
+          },
+          {
+            "path": ".context-index/specs/features/test-strategies/test-depth-policy.spec.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
-        "lite": 1,
-        "quick": 0,
+        "lite": 0,
+        "quick": 1,
         "full": 0
       },
       "final_basis": "history"
@@ -17115,9 +17561,16 @@
         "commits": 2,
         "outcome": "quick",
         "legs": [
-          "sensitive-path"
+          "sensitive-path",
+          "declared-governance"
         ],
-        "offending": [],
+        "offending": [
+          {
+            "path": ".context-index/governance/sensitive-paths.yaml",
+            "cause": "declared-governance",
+            "status": "A"
+          }
+        ],
         "advisory": []
       },
       "final": {
@@ -17255,9 +17708,16 @@
         "commits": 1,
         "outcome": "quick",
         "legs": [
-          "sensitive-path"
+          "sensitive-path",
+          "declared-governance"
         ],
-        "offending": [],
+        "offending": [
+          {
+            "path": ".context-index/governance/risk-policies.yaml",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
@@ -17683,14 +18143,22 @@
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/specs/features/validation/charter.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
-        "lite": 1,
-        "quick": 0,
+        "lite": 0,
+        "quick": 1,
         "full": 0
       },
       "final_basis": "history"
@@ -17819,9 +18287,16 @@
         "commits": 1,
         "outcome": "quick",
         "legs": [
-          "sensitive-path"
+          "sensitive-path",
+          "declared-governance"
         ],
-        "offending": [],
+        "offending": [
+          {
+            "path": ".context-index/governance/validate.yaml",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
@@ -17979,14 +18454,22 @@
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/specs/features/validation/charter.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
-        "lite": 1,
-        "quick": 0,
+        "lite": 0,
+        "quick": 1,
         "full": 0
       },
       "final_basis": "history"
@@ -18205,14 +18688,27 @@
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/adrs/0003-configurable-review-registry.md",
+            "cause": "declared-governance",
+            "status": "M"
+          },
+          {
+            "path": ".context-index/specs/features/validation/configurable-checks.spec.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
         "advisory": []
       },
       "final": {
-        "lite": 1,
-        "quick": 0,
+        "lite": 0,
+        "quick": 1,
         "full": 0
       },
       "final_basis": "history"
