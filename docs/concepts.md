@@ -90,8 +90,10 @@ Both skills also accept `--tier lite` and run it as `quick`, printing one line s
 | Level | How the task runs | Per-task review | Reached when |
 |---|---|---|---|
 | `full` | Fresh implementer subagent | Stage 1 spec compliance, then Stage 2 code quality | `--tier full` (absolute), or a floor leg holds (under the lite cap, a sensitive path or boundary gives `quick` instead) |
-| `quick` (default) | Fresh implementer subagent | One synthesized reviewer | No floor leg holds and the task is not granted `lite` |
-| `lite` | Inline in the orchestrator, no subagent | None; a post-task tripwire can escalate it | Operator authorization plus every grant condition below |
+| `quick` | Fresh implementer subagent | One synthesized reviewer | No floor leg holds and the task is not granted `lite`; the value for `high` and the fallback when no policy value exists |
+| `lite` | Inline in the orchestrator, no subagent | None; a post-task tripwire can escalate it | Authorization (the default policy for `medium` and `low` on new `standard` and `prototype` projects, or the operator's flag) plus every grant condition below |
+
+Whatever depth each task resolves, every full-plan run ends with one final review of the whole run against the spec's acceptance criteria.
 
 **Baseline.** `--tier quick` or `--tier full` sets it for the run; otherwise the spec's risk level's `implement_mode` in `risk-policies.yaml` does; otherwise it is `quick`.
 

@@ -1,11 +1,11 @@
 ---
 name: adev:implement
-description: "Execute implementation plans using specialist-routed subagents, the project's test discipline (TDD by default, per implementation_mode), and depth-graded review per task (one synthesized reviewer by default, two-stage when a floor leg applies or under `--tier full`). Use after planning to begin development."
+description: "Execute implementation plans using specialist-routed subagents, the project's test discipline (TDD by default, per implementation_mode), depth-graded review per task at the depth the project's policy sets (`lite`, `quick` or `full`; new projects default to `lite` for medium and low), and one final review at the end of every full-plan run. Use after planning to begin development."
 ---
 
 # Implement Plan
 
-Execute an implementation plan by dispatching a fresh subagent per task (a task that resolves `lite` runs inline in your own context instead), routing to domain specialists when applicable, applying the test discipline of the project's `implementation_mode` (TDD by default), and running a depth-graded review after each task (one synthesized reviewer by default, full two-stage review — spec compliance then code quality — when a floor leg applies or under `--tier full`).
+Execute an implementation plan by dispatching a fresh subagent per task (a task that resolves `lite` runs inline in your own context instead), routing to domain specialists when applicable, applying the test discipline of the project's `implementation_mode` (TDD by default), and running a depth-graded review after each task at the depth the project's policy sets: `lite` (no per-task reviewer, behind a tripwire; new projects default to it for `medium` and `low`), `quick` (one synthesized reviewer; the value for `high` and the fallback when no policy value exists) or `full` (two-stage review — spec compliance then code quality — when a floor leg applies or under `--tier full`). Every full-plan run ends with one final review.
 
 ### Dispatch Turn Discipline
 

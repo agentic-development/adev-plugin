@@ -194,7 +194,9 @@ test("implement reference headers carry no extraction narration", () => {
 test("governance's standard tier row states the standard preset's implement_mode", () => {
   const row = read("docs/governance.md").split("\n").find((l) => l.startsWith("| `standard` (default) |"));
   assert.ok(row, "standard tier row");
-  assert.match(row, /`implement_mode: quick` at every level/);
+  assert.match(row, /`implement_mode: lite` for `medium` and `low`/);
+  assert.match(row, /`quick` for `high`/);
+  assert.doesNotMatch(row, /`implement_mode: quick` at every level/);
   assert.doesNotMatch(row, /unchanged since before tiers existed/);
 });
 
