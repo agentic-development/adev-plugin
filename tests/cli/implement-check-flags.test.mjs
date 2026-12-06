@@ -83,12 +83,6 @@ const POLICY_CASES = [
     code: "INVALID_TIER",
     detail: /does not parse/,
   },
-  {
-    label: "high.implement_mode: lite",
-    body: "policies:\n  high:\n    implement_mode: lite\n",
-    code: "LITE_NOT_ALLOWED_FOR_HIGH",
-    detail: /high\.implement_mode/,
-  },
 ];
 
 for (const { label, body, code, detail } of POLICY_CASES) {
@@ -104,6 +98,12 @@ for (const { label, body, code, detail } of POLICY_CASES) {
     assert.equal(existsSync(join(repo, LIFECYCLE_DIR)), false);
   });
 }
+
+test("a committed high.implement_mode: lite policy exits 0", (t) => {
+  const repo = fixtureRepo(t, { policies: "policies:\n  high:\n    implement_mode: lite\n" });
+  const r = checkFlags(repo, "--spec", SPEC);
+  assert.equal(r.status, 0, `stdout: ${r.stdout}\nstderr: ${r.stderr}`);
+});
 
 test("valid input prints { lite_authorized, lite_source, tier, run_base, warnings } with run_base = HEAD", (t) => {
   const repo = fixtureRepo(t);
@@ -198,7 +198,6 @@ test("--parallel without lite authorization adds no warning", (t) => {
 for (const { label, body, code } of [
   { label: "an out-of-set implement_mode", body: "policies:\n  medium:\n    implement_mode: bogus\n", code: "INVALID_TIER" },
   { label: "an unparseable file", body: "policies:\n  medium:\n    review_mode: full\n  : bad\n", code: "INVALID_TIER" },
-  { label: "high.implement_mode: lite", body: "policies:\n  high:\n    implement_mode: lite\n", code: "LITE_NOT_ALLOWED_FOR_HIGH" },
 ]) {
   test(`an uncommitted working-tree policy with ${label} exits 1 with ${code}, naming the working-tree file`, (t) => {
     const repo = fixtureRepo(t, { policies: "policies:\n  medium:\n    implement_mode: lite\n" });

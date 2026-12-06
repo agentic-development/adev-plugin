@@ -245,7 +245,7 @@ test("implement falls back to quick; review-specs and validate still fall back t
   assert.equal(resolveRigorMode({ skill: "validate", riskLevel: "medium", policies: null }), "full");
 });
 
-test("loadRigorPolicies rejects bad mode values, unparseable files, and high lite", (t) => {
+test("loadRigorPolicies rejects bad mode values and unparseable files; high.implement_mode lite is accepted", (t) => {
   const root = createTempDir(); t.after(() => cleanupTempDir(root));
   const write = (body) => writeFixture(root, POLICY_FILE, body);
   write("policies:\n  medium:\n    implement_mode: bogus\n");
@@ -253,7 +253,7 @@ test("loadRigorPolicies rejects bad mode values, unparseable files, and high lit
   write("policies:\n  medium:\n    review_mode: [\n");
   assert.throws(() => loadRigorPolicies(root), { code: "INVALID_TIER" });
   write("policies:\n  high:\n    implement_mode: lite\n");
-  assert.throws(() => loadRigorPolicies(root), { code: "LITE_NOT_ALLOWED_FOR_HIGH" });
+  assert.equal(loadRigorPolicies(root).high.implement_mode, "lite");
   write("policies:\n  medium:\n    implement_mode: lite\n  low:\n    implement_mode: lite\n");
   assert.equal(loadRigorPolicies(root).medium.implement_mode, "lite");
 });
@@ -293,11 +293,8 @@ test("a non-mapping policies value is rejected as unparseable", () => {
   );
 });
 
-test("LITE_NOT_ALLOWED_FOR_HIGH names the file; lite stays legal for review_mode/validate_mode at high", () => {
-  assert.throws(
-    () => parseRigorPolicies("policies:\n  high:\n    implement_mode: lite\n", "run-base:123"),
-    (e) => e.code === "LITE_NOT_ALLOWED_FOR_HIGH" && /run-base:123/.test(e.message) && /high/.test(e.message),
-  );
+test("lite is legal for every mode field at high", () => {
+  assert.equal(parseRigorPolicies("policies:\n  high:\n    implement_mode: lite\n", "run-base:123").high.implement_mode, "lite");
   const policies = parseRigorPolicies("policies:\n  high:\n    review_mode: lite\n    validate_mode: lite\n    implement_mode: full\n", "p");
   assert.equal(policies.high.review_mode, "lite");
   assert.equal(policies.high.validate_mode, "lite");

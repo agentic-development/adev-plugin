@@ -460,7 +460,6 @@ describe("adev implement batches --lite --run-base", () => {
   it("a malformed risk-policies.yaml committed at run_base exits 1", (t) => {
     const cases = [
       ["policies:\n  medium:\n    implement_mode: bogus\n", /INVALID_TIER/],
-      ["policies:\n  high:\n    implement_mode: lite\n", /LITE_NOT_ALLOWED_FOR_HIGH/],
     ];
     for (const [policies, code] of cases) {
       const { dir, head } = fixtureRepo(t, { policies });
