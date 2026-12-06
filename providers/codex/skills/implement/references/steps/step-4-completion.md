@@ -38,6 +38,7 @@ Tasks: N/N completed
 Specialist routing: [list which specialists were used and for which tasks]
 Review cycles: [total across all tasks, highlight any task that needed 3+]
 Concerns noted: [list any DONE_WITH_CONCERNS items]
+Final review: <passes> pass(es), <verdict>[, fix commit <sha>][; Minor: <count or list>]
 
 Next step: run /adev:validate for full post-implementation validation.
 ```

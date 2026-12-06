@@ -540,9 +540,52 @@ test("integration gate: the lite pass runs even when no post-implement gate is s
   assert.match(g, /failure-path-exit-event\.md/);
 });
 
-test("Step 3 skipped only when every task resolved lite", () => {
-  assert.match(finalReview, /only when every task in the run resolved `lite`/);
-  assert.match(finalReview, /otherwise it runs/i);
+// The final-review halt is skill-driven: no code in lib/ or cli/ knows
+// LOOP_BUDGET_EXHAUSTED, so these assertions are its only `npm test` check.
+// The guard verb's own behaviour is checked by tests/cli/implement-guard-paths.test.mjs.
+test("BEH-20: Step 3 always runs and reviews the run against the acceptance criteria", () => {
+  assert.doesNotMatch(finalReview, /only when every task in the run resolved `lite`/);
+  assert.doesNotMatch(finalReview, /single pass with no review loop/);
+  assert.doesNotMatch(finalReview, /final reviewer was skipped/);
+  assert.match(finalReview, /Acceptance Criteria/);
+  assert.match(finalReview, /adev implement lite-report/);
+  assert.match(finalReview, /`task_ids`/);
+  assert.match(finalReview, /`undeclared`/);
+  assert.doesNotMatch(finalReview, /undeclared_paths/);
+});
+
+test("BEH-20: the 2-pass bound, the fix commit and the final-review halt", () => {
+  for (const re of [
+    /at most 2 passes/i, /per Step 3 invocation/, /fresh allowance/,
+    /fix\(<module>\): address final-review findings \(pass 1\)/, /Spec: /, /git commit -F/,
+    /once, fail-fast/, /QUALITY_GATES_FAILED/, /LOOP_BUDGET_EXHAUSTED/, /final-review/,
+    /status: BLOCKED/, /blocked/, /\^cq-\[1-9\]\[0-9\]\*\$/,
+  ]) {
+    assert.match(finalReview, re);
+  }
+});
+
+test("BEH-20: the paragraph naming the guard unstages, commits nothing and halts, also on a guard failure", () => {
+  const para = finalReview.split(/\n\s*\n/).find((p) => p.includes("adev implement guard-paths") && !p.startsWith("```"));
+  assert.ok(para, "no prose paragraph names adev implement guard-paths");
+  assert.match(para, /git restore --staged/);
+  assert.match(para, /commits nothing/);
+  assert.match(para, /final-review halt/);
+  assert.match(para, /exits non-zero|non-zero exit/);
+});
+
+test("BEH-20: a dispatch that never returns is bounded by the harness", () => {
+  const failed = paragraph(finalReview, "Failed dispatch.");
+  assert.ok(failed, "no Failed dispatch paragraph");
+  assert.match(failed, /never ends|timeout/);
+});
+
+test("BEH-20: Step 4 reports the final review; the failure table and lite-mode §6 name it", () => {
+  const done = readRef("steps", "step-4-completion.md");
+  assert.match(done, /Final review:/);
+  assert.doesNotMatch(done, /final review (was )?skipped/i);
+  assert.match(readRef("failure-path-exit-event.md"), /\| Step 3 \|[^\n]*final-review/);
+  assert.match(readRef("lite-mode.md"), /always runs on a full-plan run/);
 });
 
 test("failure table gains QUALITY_GATES_FAILED; the do-not-double-emit line is unchanged (CON-1)", () => {

@@ -78,7 +78,7 @@ Copy these into the run summary verbatim:
 
 ## 6. End of run
 
-When any task in the run resolved `lite`, the end-of-run gates change. Read `<ADEV_ROOT>/skills/implement/references/integration-gate.md` for the whole-run quality-gate pass, and `<ADEV_ROOT>/skills/implement/references/steps/step-3-final-review.md` for when Step 3's final reviewer runs.
+When any task in the run resolved `lite`, the end-of-run gates change. Read `<ADEV_ROOT>/skills/implement/references/integration-gate.md` for the whole-run quality-gate pass, and `<ADEV_ROOT>/skills/implement/references/steps/step-3-final-review.md` for Step 3's final reviewer, which always runs on a full-plan run, and what it reviews.
 
 ## 7. The halt for an escalated task
 
