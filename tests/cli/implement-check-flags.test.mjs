@@ -152,12 +152,42 @@ test("policy authorization: no flag, medium implement_mode lite → lite_source 
   assert.equal(out.tier, null);
 });
 
-test("policy authorization follows the spec's risk level", (t) => {
-  const policies = "policies:\n  medium:\n    implement_mode: quick\n  low:\n    implement_mode: lite\n";
-  const low = fixtureRepo(t, { riskLevel: "low", policies });
-  assert.equal(okJson(checkFlags(low, "--spec", SPEC), low).lite_source, "policy");
-  const medium = fixtureRepo(t, { riskLevel: "medium", policies });
-  assert.equal(okJson(checkFlags(medium, "--spec", SPEC), medium).lite_authorized, false);
+test("policy authorization reads the project-wide row", (t) => {
+  const policies =
+    "policies:\n  high:\n    implement_mode: full\n  medium:\n    implement_mode: lite\n  low:\n    implement_mode: quick\n";
+  for (const riskLevel of ["high", "medium", "low"]) {
+    const repo = fixtureRepo(t, { riskLevel, policies });
+    const out = okJson(checkFlags(repo, "--spec", SPEC), repo);
+    assert.equal(out.lite_authorized, true, riskLevel);
+    assert.equal(out.lite_source, "policy", riskLevel);
+    assert.deepEqual(
+      out.warnings.map((w) => w.code),
+      ["IMPLEMENT_MODE_IGNORED", "IMPLEMENT_MODE_IGNORED"],
+      riskLevel,
+    );
+    assert.equal(
+      out.warnings[0].message,
+      "IMPLEMENT_MODE_IGNORED: policies.high.implement_mode is 'full' but /adev:implement reads only " +
+        "policies.medium.implement_mode ('lite'); set medium, or pass --tier full for a run",
+    );
+    assert.equal(
+      out.warnings[1].message,
+      "IMPLEMENT_MODE_IGNORED: policies.low.implement_mode is 'quick' but /adev:implement reads only " +
+        "policies.medium.implement_mode ('lite'); set medium, or pass --tier quick for a run",
+    );
+  }
+});
+
+test("a low or high implement_mode lite without a medium row authorizes nothing", (t) => {
+  const policies = "policies:\n  medium:\n    review_mode: full\n  low:\n    implement_mode: lite\n";
+  for (const riskLevel of ["high", "medium", "low"]) {
+    const repo = fixtureRepo(t, { riskLevel, policies });
+    const out = okJson(checkFlags(repo, "--spec", SPEC), repo);
+    assert.equal(out.lite_authorized, false, riskLevel);
+    assert.equal(out.lite_source, null, riskLevel);
+    assert.deepEqual(out.warnings.map((w) => w.code), ["IMPLEMENT_MODE_IGNORED"], riskLevel);
+    assert.match(out.warnings[0].message, /policies\.medium\.implement_mode \('\(unset\)'\)/);
+  }
 });
 
 for (const tier of ["quick", "full"]) {
