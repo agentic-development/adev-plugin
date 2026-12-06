@@ -461,6 +461,25 @@ describe("adev implement resolve-depth: the rigor ladder", () => {
     assert.equal(advisories[0].task_id, "t1");
     assert.equal(advisories[0].count, 1);
     assert.equal(out.warnings.some((w) => w.code === "LITE_TRIPWIRE_ESCALATED"), false);
+
+    const finals = readLog(dir).filter((e) => e.event === "review_depth_resolved" && e.pass === "final");
+    assert.equal(finals.length, 1);
+    assert.equal(finals[0].undeclared_count, 1);
+    assert.deepEqual(finals[0].undeclared_paths, ["lib/x.mjs"]);
+    const allowed = new Set([...CONTRACT_KEYS, "event", "ts", "undeclared_count", "undeclared_paths"]);
+    assert.deepEqual(Object.keys(finals[0]).filter((k) => !allowed.has(k)), []);
+  });
+
+  it("final pass: the undeclared keys are written only for a lite task with an advisory path", (t) => {
+    const { dir, head } = makeFixture(t, { declared: "lib/a.mjs" });
+    const { snap } = dispatchTask(dir, head, ["--lite"]);
+    write(dir, "lib/a.mjs", "export const a = 1;\n");
+    write(dir, "tests/a.test.mjs", "// t\n");
+    const out = okJson(run(dir, ...IDS, "--pass", "final", "--run-base", head, "--base-sha", snap, "--lite"));
+    assert.equal(out.depth, "lite");
+    const [final] = readLog(dir).filter((e) => e.event === "review_depth_resolved" && e.pass === "final");
+    assert.equal("undeclared_count" in final, false);
+    assert.equal("undeclared_paths" in final, false);
   });
 
   it("flag-sourced lite: a final pass WITHOUT --lite still runs the tripwire and escalates", (t) => {
