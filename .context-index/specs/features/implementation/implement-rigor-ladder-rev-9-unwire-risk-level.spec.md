@@ -1,9 +1,9 @@
 ---
 charter: implementation
 kind: behavioral
-status: review-pending
+status: review-passed
 risk_level: medium
-revision: 1
+revision: 2
 charter-revision: 1
 amends: .context-index/specs/features/implementation/implement-rigor-ladder.spec.md
 target-revision: 9
@@ -91,8 +91,8 @@ An `assisted-agent` task granted `lite` keeps its human checkpoint, as before. O
 Authorization is now a project-wide fact, so `adev implement batches` no longer needs the plan's spec to decide it:
 - **`--run-base` requirement.** `--run-base` is required whenever `--lite` / `--tier lite` is passed, or, with no `--tier`, the project-wide `implement_mode` is `lite` in the working tree or committed at `HEAD`. The "at the spec's risk level (any level when the spec cannot be resolved)" qualifier is removed.
 - **`LITE_AUTHORIZATION_ASSUMED` is retired.** `liteGrantedAtRunBase()` computes authorization from the flags and the policy at `run_base`, whether or not the plan header resolves a spec. An eligible task is then `granted` or not, and the `assumed` set, the `lite-assumed` solo reason and the advisory are removed.
-- **Unresolvable spec.** If the plan's spec path cannot be read, `provisionalResolverInputs()` still fails with `INVALID_SPEC_PATH` wherever it needs the spec for the own-lifecycle-log exclusion. That behaviour is unchanged.
-
+- **Unresolvable spec.** A plan whose header names no spec, or names one that cannot be read, has no effect on `batches`. Nothing in `provisionalResolverInputs()` reads the spec file any more: `spec.specPath` is passed through only as a path string, for the final-pass own-lifecycle-log exclusion, which builds a slug from that string and never opens the file. Each task is granted or denied from the flags, the project-wide policy at `run_base`, its routing entry and its floor legs, exactly as when the spec resolves. `batches` never fails with `INVALID_SPEC_PATH`.
+- **Explicit `--spec` is still validated.** `adev implement check-flags`, `resolve-depth` and `task-begin` take `--spec` explicitly and read it in `lib/cli/implement.mjs`. That read no longer extracts `risk_level`, but it stays as input validation: an unreadable `--spec` still exits 1 with `INVALID_SPEC_PATH`, so the CLI contract of these three verbs is unchanged.
 ### BEH-12 — `/adev:init`'s implement-rigor prompt
 
 What is written is unchanged: the chosen value goes to `medium` and `low`, and `full` also goes to `high`. Only `medium` now drives implement (BEH-2). The other rows are written so files stay uniform for readers that predate this amendment.
@@ -129,7 +129,7 @@ The prompt's closing line, "boundary paths, and high-risk specs never resolve li
 - [ ] **Lite cap on high specs.** With `lite` authorized, a `risk_level: high` task declaring a sensitive path resolves `quick` with `floor_cap: quick` on both passes. With `critical-finding` also holding on the final pass, it resolves `full`.
 - [ ] **One policy row.** With `policies: { high: { implement_mode: full }, medium: { implement_mode: lite }, low: { implement_mode: quick } }` and no `--tier`, a task on a spec of every level gets `lite_source: policy`, and `check-flags` prints `lite_authorized: true` for every level. With `medium` lacking `implement_mode`, the baseline is `default-quick` for every level, even when `high` or `low` set one.
 - [ ] **`LITE_NOT_ALLOWED_FOR_HIGH` gone.** `parseRigorPolicies()` accepts `high.implement_mode: lite`, `check-flags` exits 0 on such a file, and the code string appears nowhere in `lib/`, `skills/`, `templates/` or `docs/` except `docs/release-highlights.md`.
-- [ ] **`batches` without a resolvable spec.** For a plan whose header names no readable spec, under a policy `implement_mode: lite`, `batches --run-base` either grants or denies each task outright, or fails `INVALID_SPEC_PATH`. It never emits `LITE_AUTHORIZATION_ASSUMED` or the `lite-assumed` solo reason, and `--run-base` is required exactly when `--lite` / `--tier lite` or a project-wide `lite` is in effect.
+- [ ] **`batches` without a resolvable spec.** For a plan whose header names no spec, and for one whose header names an unreadable spec, under a policy `implement_mode: lite`, `batches --run-base` grants or denies each task exactly as it does when the spec resolves, from the flags, the policy at `run_base`, the task's routing entry and its floor legs. It never fails `INVALID_SPEC_PATH`, never emits `LITE_AUTHORIZATION_ASSUMED` or the `lite-assumed` solo reason, and `--run-base` is required exactly when `--lite` / `--tier lite` or a project-wide `lite` is in effect. `check-flags`, `resolve-depth` and `task-begin` given an unreadable `--spec` still exit 1 with `INVALID_SPEC_PATH`.
 - [ ] **Other `risk_level` consumers unchanged.** `resolveRigorMode({ skill: "review" | "validate", riskLevel })` still keys on the level. `adev test-policy resolve` still floors a `high` spec to `thorough`. `skills/route/SKILL.md`'s secondary override still names `risk_level: high`. Existing tests for these pass unmodified.
 - [ ] **Init prompt.** `adev init prompt implement-rigor` writes the same rows as before. Its output no longer mentions high-risk specs, and it no longer rewrites an existing `high.implement_mode: lite`.
 - [ ] **Replay.** `tests/evals/implement-rigor-ladder/replay-distribution.mjs` is re-run. `results/distribution.json` is regenerated, and its test is updated to the new distribution, which has no `risk-level` leg and no `high-risk` denials. The before/after `lite` / `quick` / `full` shares go in the PR description.
