@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createTempDir, cleanupTempDir } from "../helpers.mjs";
@@ -160,6 +160,22 @@ test("a rejecting pre-commit hook fails with LAND_ARTIFACTS_FAILED and leaves th
   assert.equal(git(dir, "rev-parse", "HEAD"), before);
   const status = git(dir, "status", "--porcelain", "--untracked-files=all").split("\n").sort();
   assert.deepEqual(status, [LOG, SPEC, PLAN, REVIEW, SIDECAR].sort().map((p) => `?? ${p}`));
+});
+
+test("a rejected commit removes the temporary message directory", (t) => {
+  const dir = repo(t);
+  writeArtifacts(dir);
+  const hook = join(dir, ".git", "hooks", "pre-commit");
+  write(dir, ".git/hooks/pre-commit", "#!/bin/sh\nexit 1\n");
+  chmodSync(hook, 0o755);
+  const tmp = createTempDir();
+  t.after(() => cleanupTempDir(tmp));
+  const r = spawnSync("node", [CLI, "implement", "land-artifacts", "--spec", SPEC, "--plan", PLAN], {
+    cwd: dir, encoding: "utf8", env: { ...ENV, TMPDIR: tmp },
+  });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /^LAND_ARTIFACTS_FAILED: /);
+  assert.deepEqual(readdirSync(tmp).filter((n) => n.startsWith("adev-land-artifacts-")), []);
 });
 
 test("a detached HEAD fails with LAND_ARTIFACTS_FAILED and no commit", (t) => {

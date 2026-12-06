@@ -11,7 +11,7 @@ target-revision: 7
 created: 2026-12-06
 updated: 2026-12-06
 source-manifest:
-  sha: "867bce6"
+  sha: "9c9b13f"
   files:
     - .context-index/adrs/0020-implement-rigor-ladder.md
     - .context-index/specs/cross-cutting/skill-body-progressive-disclosure.spec.md
