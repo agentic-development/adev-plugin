@@ -399,3 +399,145 @@ test("ordinary exempt paths under tests/ and docs/ are exempt", () => {
     assert.deepEqual(classifyAfter((d) => write(d, path, "t\n"), path), EXEMPT, path);
   }
 });
+
+// ── Scrutiny-only lifecycle-log appends ─────────────────────────────────────
+
+const LOG = ".context-index/lifecycle-state/other.jsonl";
+const LOG_BASE = '{"event":"lifecycle_step","step":"specify","status":"started","ts":"2026-12-01T00:00:00.000Z"}\n';
+const TS = "2026-12-06T16:26:19.850Z";
+const amended = (over = {}) => ({
+  event: "spec_amended",
+  amendment_slug: "other-rev-2-x",
+  amendment_path: ".context-index/specs/features/m/other-rev-2-x.spec.md",
+  target_revision: 2,
+  ts: TS,
+  ...over,
+});
+const drift = (over = {}) => ({ event: "code_drift_detected", drift_source: "lib/x.mjs", drift_at: TS, ts: TS, ...over });
+const line = (obj) => `${JSON.stringify(obj)}\n`;
+
+const appendTo = (path, text, base = LOG_BASE) =>
+  classifyAfter((d) => write(d, path, base + text), path, { files: { [path]: base } });
+
+test("an append of valid spec_amended or code_drift_detected lines to another spec's log is exempt", () => {
+  assert.deepEqual(appendTo(LOG, line(amended())), EXEMPT, "spec_amended");
+  assert.deepEqual(appendTo(LOG, line(drift())), EXEMPT, "code_drift_detected");
+  assert.deepEqual(
+    appendTo(LOG, line(drift({ diagnostic_warnings: ["adev/frontmatter-present"] }))),
+    EXEMPT,
+    "with diagnostic_warnings",
+  );
+  assert.deepEqual(appendTo(LOG, line(amended()) + line(drift())), EXEMPT, "two valid lines");
+});
+
+test("an added log whose blob is one valid line is exempt", () => {
+  const added = ".context-index/lifecycle-state/new-spec.jsonl";
+  assert.deepEqual(classifyAfter((d) => write(d, added, line(amended())), added), EXEMPT);
+});
+
+test("appends of other events, or of lines failing the payload check, escalate", () => {
+  const cases = {
+    "lifecycle_step": line({ event: "lifecycle_step", step: "plan", status: "completed", ts: TS }),
+    "code_drift_cleared": line({ event: "code_drift_cleared", ts: TS }),
+    "valid plus review_round": line(amended()) + line({ event: "review_round", ts: TS }),
+    "no trailing newline": JSON.stringify(amended()),
+    "non-JSON": "not json\n",
+    "JSON array": "[1,2]\n",
+    "JSON null": "null\n",
+    "extra key": line(amended({ extra: "x" })),
+    "missing ts": line((({ ts, ...rest }) => rest)(amended())),
+    "target_revision 0": line(amended({ target_revision: 0 })),
+    "target_revision string": line(amended({ target_revision: "1" })),
+    "amendment_path with ..": line(amended({ amendment_path: ".context-index/specs/../other-rev-2-x.spec.md" })),
+    "amendment_path not a spec": line(amended({ amendment_path: ".context-index/specs/other-rev-2-x.md" })),
+    "slug mismatch": line(amended({ amendment_slug: "something-else" })),
+    "bad slug": line(amended({ amendment_slug: "Bad Slug", amendment_path: ".context-index/Bad Slug.spec.md" })),
+    "drift_source with newline": line(drift({ drift_source: "lib/x\n.mjs" })),
+    "string over 512 bytes": line(drift({ drift_source: `lib/${"a".repeat(600)}.mjs` })),
+    "ts not ISO-8601": line(amended({ ts: "yesterday" })),
+    "drift_at not ISO-8601": line(drift({ drift_at: "2026-12-06" })),
+    "diagnostic_warnings not strings": line(drift({ diagnostic_warnings: [1] })),
+    "diagnostic_warnings over 20": line(drift({ diagnostic_warnings: Array(21).fill("w") })),
+    "diagnostic_warnings control char": line(drift({ diagnostic_warnings: ["a\u0007"] })),
+  };
+  for (const [name, text] of Object.entries(cases)) {
+    assert.deepEqual(appendTo(LOG, text), GA, name);
+  }
+});
+
+test("the append caps: 20 lines pass and 21 escalate; 64 KiB of appended bytes bounds the run", () => {
+  assert.deepEqual(appendTo(LOG, line(amended()).repeat(20)), EXEMPT, "20 lines");
+  assert.deepEqual(appendTo(LOG, line(amended()).repeat(21)), GA, "21 lines");
+  const heavy = line(drift({ diagnostic_warnings: Array(20).fill("a".repeat(500)) }));
+  assert.ok(heavy.length * 6 <= 65536 && heavy.length * 7 > 65536, "fixture straddles the byte cap");
+  assert.deepEqual(appendTo(LOG, heavy.repeat(6)), EXEMPT, "under 64 KiB");
+  assert.deepEqual(appendTo(LOG, heavy.repeat(7)), GA, "over 64 KiB");
+});
+
+test("a rewrite, a truncation or a base without a trailing newline escalates", () => {
+  const rewritten = classifyAfter(
+    (d) => write(d, LOG, LOG_BASE.replace("specify", "plan") + line(amended())),
+    LOG,
+    { files: { [LOG]: LOG_BASE } },
+  );
+  assert.deepEqual(rewritten, GA, "rewritten earlier line");
+  const truncated = classifyAfter((d) => write(d, LOG, ""), LOG, { files: { [LOG]: LOG_BASE } });
+  assert.deepEqual(truncated, GA, "truncation");
+  const unterminated = LOG_BASE.slice(0, -1);
+  assert.deepEqual(appendTo(LOG, `\n${line(amended())}`, unterminated), GA, "base without trailing newline");
+});
+
+test("an invalid dst_sha or a failed base read escalates the append", () => {
+  const out = withRepo({ [LOG]: LOG_BASE }, (dir, base) => {
+    write(dir, LOG, LOG_BASE + line(amended()));
+    const records = computeTouchedFiles(dir, base);
+    const record = records.find((r) => r.path === LOG);
+    const failing = () => { throw new Error("read failed"); };
+    return [
+      classifyUndeclaredPath(record, ctxFor(dir, base, records)),
+      classifyUndeclaredPath({ ...record, dst_sha: "not-a-sha" }, ctxFor(dir, base, records)),
+      classifyUndeclaredPath(record, ctxFor(dir, base, records, { gitRunner: failing })),
+    ];
+  });
+  assert.deepEqual(out, [EXEMPT, GA, GA]);
+});
+
+test("a nested, non-.jsonl or non-slug lifecycle-state path is not admitted", () => {
+  for (const path of [
+    ".context-index/lifecycle-state/sub/x.jsonl",
+    ".context-index/lifecycle-state/x.json",
+    ".context-index/lifecycle-state/X Y.jsonl",
+  ]) {
+    assert.deepEqual(appendTo(path, line(amended())), GA, path);
+  }
+});
+
+// ── Charter old value `—` ───────────────────────────────────────────────────
+
+const threeRowCharter = (a, b, c) =>
+  "---\nmodule: m\n---\n# Charter\n\n| Capability | Description | Status |\n|---|---|---|\n"
+  + `| A | thing | ${a} |\n| B | other | ${b} |\n| C | third | ${c} |\n`;
+
+test("charter Status cells moving from — to implementing are exempt", () => {
+  const out = classifyAfter(
+    (d) => write(d, CHARTER, threeRowCharter("implementing", "implementing", "implementing")),
+    CHARTER,
+    { files: { [CHARTER]: threeRowCharter("—", "—", "—") } },
+  );
+  assert.deepEqual(out, EXEMPT);
+});
+
+test("an empty charter Status cell to implementing, and — to validated, escalate", () => {
+  const empty = classifyAfter(
+    (d) => write(d, CHARTER, threeRowCharter("implementing", "specified", "specified")),
+    CHARTER,
+    { files: { [CHARTER]: threeRowCharter(" ", "specified", "specified") } },
+  );
+  assert.deepEqual(empty, GA, "empty -> implementing");
+  const validated = classifyAfter(
+    (d) => write(d, CHARTER, threeRowCharter("validated", "specified", "specified")),
+    CHARTER,
+    { files: { [CHARTER]: threeRowCharter("—", "specified", "specified") } },
+  );
+  assert.deepEqual(validated, GA, "— -> validated");
+});

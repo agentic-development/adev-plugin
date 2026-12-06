@@ -403,6 +403,32 @@ test("own lifecycle-log M touch is excluded before the exemption check (RI-8)", 
   });
 });
 
+test("a lite task whose only undeclared record is a valid spec_amended append to another spec's log stays lite", () => {
+  withRepo({ [OTHER_LOG]: '{"event":"a"}\n' }, (dir) => {
+    const base = snapshotWorkingTree(dir);
+    appendFileSync(join(dir, OTHER_LOG), `${JSON.stringify({
+      event: "spec_amended",
+      amendment_slug: "other-rev-2-x",
+      amendment_path: ".context-index/specs/features/m/other-rev-2-x.spec.md",
+      target_revision: 2,
+      ts: "2026-12-06T16:26:19.850Z",
+    })}\n`);
+    const r = finalPass(dir, base);
+    assert.deepEqual(outcome(r), STAYS_LITE);
+    assert.equal(r.undeclared_count, undefined, "an exempt append is not listed");
+  });
+});
+
+test("a lite task whose only undeclared change is its charter's — -> implementing cell stays lite", () => {
+  const charter = ".context-index/specs/features/m/charter.md";
+  const table = (s) => `---\nmodule: m\n---\n# Charter\n\n| Capability | Status |\n|---|---|\n| A | ${s} |\n`;
+  withRepo({ [charter]: table("—") }, (dir) => {
+    const base = snapshotWorkingTree(dir);
+    write(dir, charter, table("implementing"));
+    assert.deepEqual(outcome(finalPass(dir, base)), STAYS_LITE);
+  });
+});
+
 // ── BD-11: gitignored files written since the task started ──────────────────
 
 test("gitignored .env written after the task started escalates to quick (BD-11, lite cap)", () => {
