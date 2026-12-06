@@ -2,7 +2,7 @@
 partial_schema: implement@1
 charter: implementation
 kind: skill
-status: review-passed
+status: implemented
 risk_level: medium
 revision: 3
 charter-revision: 1
@@ -15,6 +15,36 @@ relates-to:
   - .context-index/research/spec-risk-level-vs-routing-classification.md
   - .context-index/specs/features/implementation/implement-rigor-ladder-rev-5-ev1-release-replay.spec.md
   - .context-index/specs/features/test-strategies/test-depth-policy.spec.md
+source-manifest:
+  sha: "32a7806"
+  files:
+    - .context-index/adrs/0020-implement-rigor-ladder.md
+    - .context-index/governance/sensitive-paths.yaml
+    - .context-index/specs/features/agent-reliable-state-artifacts/lifecycle-event-log.spec.md
+    - .context-index/specs/features/test-strategies/test-depth-policy.spec.md
+    - docs/cli-reference.md
+    - docs/concepts.md
+    - docs/governance.md
+    - lib/cli/implement.mjs
+    - lib/implement/review-depth.mjs
+    - lib/lifecycle-state.mjs
+    - lib/test-strategies/sensitive-paths.mjs
+    - skills/implement/graduated-review-depth.md
+    - skills/implement/references/lite-mode.md
+    - skills/implement/references/steps/step-2-per-task-loop.md
+    - skills/validate/SKILL.md
+    - skills/validate/references/report-format.md
+    - tests/evals/implement-rigor-ladder/fixture-nonconvergent/README.md
+    - tests/evals/implement-rigor-ladder/fixture-nonconvergent/inventory.plan.md
+    - tests/evals/implement-rigor-ladder/fixture-nonconvergent/preseed/task-1/src/auth/sku-allowlist.mjs
+    - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/README.md
+    - tests/evals/implement-rigor-ladder/fixture/README.md
+    - tests/evals/implement-rigor-ladder/release-replay-metrics.mjs
+    - tests/evals/implement-rigor-ladder/replay-distribution.mjs
+    - tests/evals/implement-rigor-ladder/results/distribution.json
+    - tests/evals/implement-rigor-ladder/run-ab-eval.mjs
+    - tests/lib/implement/classify-undeclared-path.test.mjs
+  computed-at: "2026-12-06T16:08:36.685Z"
 ---
 
 # Amendment: Skill Spec: Implement Rigor Ladder (lite / quick / full) (targeting rev 6)
