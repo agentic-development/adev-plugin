@@ -3,7 +3,7 @@
 // The lite grant: liteEligible (an entry routed auto-agent or assisted-agent,
 // scores ignored), liteGrant (the four conditions in order, naming the first
 // that fails), the lite cap (a boundary or sensitive-path floor gives quick
-// under lite authorization on a spec that is not high-risk) and the
+// under lite authorization, on a spec of any risk level) and the
 // resolver's lite_denied / lite_source / escalated_from / floor_cap output
 // fields.
 
@@ -270,11 +270,11 @@ test("lite cap: without authorization a sensitive path or boundary still resolve
   }
 });
 
-test("lite cap: a high-risk spec is never capped", () => {
+test("lite cap: a high-risk spec is capped like any other", () => {
   const r = resolveImplementReviewDepth({ ...base, spec: { ...base.spec, risk_level: "high" }, liteFlag: true, targetPaths: ["src/auth/x.ts"] });
-  assert.equal(r.depth, "full");
+  assert.equal(r.depth, "quick");
   assert.deepEqual(r.floor_legs, ["sensitive-path"]);
-  assert.equal(r.floor_cap, null);
+  assert.equal(r.floor_cap, "quick");
   assert.equal(r.lite_denied, "floor:sensitive-path");
 });
 
