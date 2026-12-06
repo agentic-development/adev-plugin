@@ -783,3 +783,19 @@ test("the implement skill surfaces no longer name the retired leg", () => {
     assert.doesNotMatch(readFileSync(join(SKILL_DIR, file), "utf8"), /scope-mismatch/, file);
   }
 });
+
+// AC "Live surfaces": the retired leg's name appears in no live surface. Scoped
+// to skills/, docs/ and lib/ (`*.md`, `*.mjs`): specs, ADRs and tests keep the
+// leg's history and must not be swept.
+test("no *.md or *.mjs file under skills/, docs/ or lib/ names scope-mismatch", () => {
+  const hits = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.(md|mjs)$/.test(entry.name) && readFileSync(full, "utf8").includes("scope-mismatch")) hits.push(full);
+    }
+  };
+  for (const root of ["skills", "docs", "lib"]) walk(join(PLUGIN_ROOT, root));
+  assert.deepEqual(hits, []);
+});

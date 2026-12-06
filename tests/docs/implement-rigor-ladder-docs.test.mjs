@@ -51,8 +51,10 @@ test("cli-reference documents lite-report: synopsis, output and exit codes", () 
   const help = implementHelp();
   const s = section(cli, "#### `implement lite-report`");
   for (const flag of helpSynopsisFlags(help, "lite-report")) assert.ok(s.includes(flag), `lite-report flag ${flag}`);
-  assert.match(s, /\{ ?count, task_ids, since, capped ?\}/);
+  assert.match(s, /\{ ?count, task_ids, since, capped, undeclared ?\}/);
   assert.ok(s.includes("implemented without per-task review"), "advisory line");
+  assert.ok(s.includes("<task_id> touched <count> undeclared path(s) without per-task review: <paths>"), "undeclared advisory line");
+  assert.ok(s.includes(" (+<n> not listed)"), "unlisted-path suffix");
   assert.ok(s.includes("one reviewer under the lite cap"), "capped advisory line");
   for (const code of helpExitCodes(help, "lite-report")) assert.ok(s.includes(code), `lite-report exit code ${code}`);
 });

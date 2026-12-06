@@ -724,16 +724,17 @@ The JSON output is the resolver's result plus `review_cycles`:
 
 - `depth`: `full`, `quick` or `lite`.
 - `source`: `tier-full-absolute` (`--tier full`, no floor consulted), `policy-baseline` (`--tier quick` or the policy's `implement_mode`), `default-quick` (no policy value), `lite-grant` (a `lite` resolution on either pass), or `lite-tripwire` (a final-pass escalation from `lite`).
-- `floor_applied` and `floor_legs`: the holding floor legs (`risk-level`, `routing`, `boundary`, `sensitive-path`, `critical-finding`, and `scope-mismatch` on a tripwire escalation).
+- `floor_applied` and `floor_legs`: the holding floor legs (`risk-level`, `routing`, `boundary`, `sensitive-path`, `critical-finding`, and `governance-artifact` or `special-entry` on a tripwire escalation).
 - `lite_denied`: on the provisional pass, the first failing grant condition (`not-authorized`, `no-routing-entry`, `high-risk`, `floor:<leg>` or `parallel`), or `null` when `lite` was granted. A missing routing entry is `no-routing-entry`; a `human-only` entry is `floor:routing`. It is always `null` on the final pass.
 - `lite_source`: `flag`, `policy` or `null`.
 - `escalated_from`: `lite` on a tripwire escalation, otherwise `null`.
 - `floor_cap`: `quick` when the lite cap lowered a `full` result to `quick`, otherwise `null`. The cap applies when `lite` is authorized (`lite_source` is not `null`, a `--parallel` run included) and the spec is not `risk_level: high`, and in every tripwire: a floor whose only holding legs are `boundary` and `sensitive-path` gives `quick`. Any other holding leg (`routing`, `critical-finding`) gives `full`, and `--tier full` stays absolute.
-- `warnings`: `REVIEW_DEPTH_FLOOR_APPLIED` naming its legs and the depth the floor gave (`review depth floored to quick (sensitive-path)` under the cap); `ROUTING_SIDECAR_MISSING` when the routing sidecar is not committed at `run_base` (when `lite` is authorized, every task is then denied with `lite_denied: no-routing-entry`); and `LITE_TRIPWIRE_ESCALATED` naming the task and legs when the tripwire escalates a `lite` task.
+- `undeclared_count` and `undeclared_paths`: present only on a tripwire that resolves `lite` with at least one undeclared advisory path. `undeclared_count` counts every such path; `undeclared_paths` lists, byte-wise sorted, at most 20 of them, leaving out any path that contains `|`, a backtick, `<`, `>`, `[`, `]` or `, ` (counted but not listed).
+- `warnings`: `REVIEW_DEPTH_FLOOR_APPLIED` naming its legs and the depth the floor gave (`review depth floored to quick (sensitive-path)` under the cap); `ROUTING_SIDECAR_MISSING` when the routing sidecar is not committed at `run_base` (when `lite` is authorized, every task is then denied with `lite_denied: no-routing-entry`); `LITE_TRIPWIRE_ESCALATED` naming the task and legs when the tripwire escalates a `lite` task; and `LITE_UNDECLARED_PATHS` naming the task and count when a `lite` task stays `lite` with undeclared advisory paths.
 
-`lite_denied`, `lite_source`, `escalated_from` and `floor_cap` are verb output only; the `review_depth_resolved` event's key set is unchanged.
+`lite_denied`, `lite_source`, `escalated_from` and `floor_cap` are verb output only. The `review_depth_resolved` event carries two optional keys beyond its fixed set, `undeclared_count` and `undeclared_paths`, written only when the result carries them; `reportReviewDepthResolved` refuses them (`EVENT_SCHEMA_INVALID`) unless the count is a positive integer at least the number of paths, there are at most 20 paths, and each path is a non-empty, at most 512-byte, relative path with no empty, `.` or `..` segment and none of the characters above or a control character.
 
-A final pass on a task that resolved `lite` provisionally runs the tripwire over every file the task touched against `--base-sha`. A sensitive-path or boundary hit gives `quick` under the lite cap (`floor_cap: quick`); a `routing` or `critical-finding` leg gives `full`. Otherwise an undeclared path that is neither exempt nor an exact provider-mirror regeneration of a canonical skill file in the task's scope gives `quick` (`scope-mismatch`). Otherwise the task stays `lite`. See [Core Concepts → Graduated Rigor Tiers](concepts.md#graduated-rigor-tiers) for the exemptions.
+A final pass on a task that resolved `lite` provisionally runs the tripwire over every file the task touched against `--base-sha`. A sensitive-path or boundary hit gives `quick` under the lite cap (`floor_cap: quick`); a `routing`, `critical-finding` or `risk-level` leg gives `full`. Every touched path outside the declared set is then classified by content: a governance artifact (a context-index change that is not allowed bookkeeping, the run's plan file or its routing sidecar, or a malformed path) gives `quick` with leg `governance-artifact`, and a symlink or gitlink gives `quick` with leg `special-entry`, both with `floor_cap: null`. Any other undeclared path that is neither exempt nor an exact provider-mirror regeneration of a canonical skill file in the task's scope leaves the task `lite` and is reported in `undeclared_count` and `undeclared_paths`. See [Core Concepts → Graduated Rigor Tiers](concepts.md#graduated-rigor-tiers) for the exemptions and the bookkeeping rule.
 
 **Example:**
 ```
@@ -787,7 +788,7 @@ Exit codes: `0` success — tree id on stdout; `1` `SNAPSHOT_FAILED` (not a git 
 
 #### `implement lite-report`
 
-**Purpose:** List the tasks of the latest implement run that were implemented without per-task review, and the tasks the lite cap held to one reviewer. `/adev:validate` calls it on every run and shows the advisory when either list is non-empty; its spec-compliance check then covers the `lite` tasks' commits.
+**Purpose:** List the tasks of the latest implement run that were implemented without per-task review, the undeclared paths each of them touched, and the tasks the lite cap held to one reviewer. `/adev:validate` calls it on every run and shows the advisory when either list is non-empty; its spec-compliance check then covers the `lite` tasks' commits.
 
 **Signature:** `implement lite-report --spec <spec-path> [--json]`
 
@@ -795,8 +796,8 @@ It reads the raw `review_depth_resolved` events in the spec's lifecycle log, not
 
 A task is **capped** when its latest final-pass event in the same window is `depth: quick` with `sensitive-path` or `boundary` in `floor_legs`: without the lite cap those legs give `full`, so the event is the cap's durable record. A capped task is not counted as `lite`.
 
-- `--json` prints `{ count, task_ids, since, capped }`, where `since` is the timestamp of that `started` event, or `null` when there is none, and `capped` lists the capped task ids.
-- Text mode prints `implemented without per-task review: <n> task(s) (<ids>)` when the count is non-zero and `one reviewer under the lite cap: <n> task(s) (<ids>)` when `capped` is non-empty, or nothing.
+- `--json` prints `{ count, task_ids, since, capped, undeclared }`, where `since` is the timestamp of that `started` event, or `null` when there is none, `capped` lists the capped task ids, and `undeclared` holds one `{ task_id, count, paths }` entry for each counted `lite` task whose final-pass event carries `undeclared_count` (`[]` when none). The two keys are read from that same raw event.
+- Text mode prints `implemented without per-task review: <n> task(s) (<ids>)` when the count is non-zero; one line `<task_id> touched <count> undeclared path(s) without per-task review: <paths>` per `undeclared` entry, with the paths joined by `, ` and ` (+<n> not listed)` appended when fewer paths are listed than counted; and `one reviewer under the lite cap: <n> task(s) (<ids>)` when `capped` is non-empty. It prints nothing when all three are empty.
 
 **Example:**
 ```
