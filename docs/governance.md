@@ -231,9 +231,11 @@ already materialized is not yet a supported re-adoption flow — see
 The test-depth floor raises a task's assigned depth to `thorough` when its target paths match
 a sensitive-path pattern. The built-in `DEFAULT_SENSITIVE_PATHS` set (auth, crypto, secrets,
 credentials, `.env*`, key/cert files, this project's own `governance/**` and
-`.github/workflows/**`) always applies. `governance/sensitive-paths.yaml` is optional and can
-only **extend** that set — the effective set is `DEFAULT_SENSITIVE_PATHS ∪ configured`, and
-configuration can never shrink it below the built-in default:
+`.github/workflows/**`, and the hook locations `.githooks/**`, `.husky/**`,
+`.claude/settings*.json` and `.claude/hooks/**`) always applies. A bare `hooks/**` is left to
+project configuration, because it would match application folders such as `src/hooks/`.
+`governance/sensitive-paths.yaml` is optional and can only **extend** that set — the effective
+set is `DEFAULT_SENSITIVE_PATHS ∪ configured`, and configuration can never shrink it below the built-in default:
 
 ```yaml
 # governance/sensitive-paths.yaml — optional, extend-only

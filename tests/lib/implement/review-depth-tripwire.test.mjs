@@ -201,6 +201,14 @@ test("sensitive path escalates to quick under the lite cap, even under docs/", (
   });
 });
 
+test("an undeclared .githooks/pre-commit escalates a lite task to quick under the lite cap", () => {
+  withRepo({}, (dir) => {
+    const base = snapshotWorkingTree(dir);
+    write(dir, ".githooks/pre-commit");
+    assert.deepEqual(outcome(finalPass(dir, base)), capped(["sensitive-path"]));
+  });
+});
+
 test("a sensitive and an undeclared source path together escalate on the floor leg, to quick", () => {
   withRepo({}, (dir) => {
     const base = snapshotWorkingTree(dir);
