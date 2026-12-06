@@ -33,7 +33,8 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { isNeverExempt, isTripwireExempt, resolveImplementReviewDepth } from '../../../lib/implement/review-depth.mjs';
-import { provisionalResolverInputs, riskLevelFromSpecText } from '../../../lib/implement/provisional-inputs.mjs';
+import { provisionalResolverInputs } from '../../../lib/implement/provisional-inputs.mjs';
+import { parseFrontmatterFields } from '../../../lib/amendment-graph.mjs';
 import { loadGovernanceAtRunBase, readAtCommit } from '../../../lib/implement/run-base.mjs';
 import { slugFromSpec } from '../../../lib/lifecycle-state.mjs';
 import { parseRoutingSidecarText } from '../../../lib/plan-routing-sidecar.mjs';
@@ -292,7 +293,8 @@ export async function runReplay({ projectRoot = REPO_ROOT, ref = 'HEAD' } = {}) 
       plans.push(planRel);
       const specRel = specPathForPlan(planText, planRel);
       const specText = readAtCommit(projectRoot, head, specRel);
-      const riskLevel = specText === null ? 'medium' : riskLevelFromSpecText(specText);
+      // Reported metadata only; the resolver does not read the spec's level.
+      const riskLevel = specText === null ? 'medium' : (parseFrontmatterFields(specText).risk_level ?? 'medium');
       const entries = sidecarEntries(
         readAtCommit(projectRoot, head, sidecarRel),
         `${head}:${sidecarRel}`,
@@ -307,7 +309,6 @@ export async function runReplay({ projectRoot = REPO_ROOT, ref = 'HEAD' } = {}) 
         const input = await provisionalResolverInputs({
           projectRoot,
           specPath: specRel,
-          riskLevel,
           planPath: planCopy,
           taskId: entry.task_id,
           governance: { ...governance, routingEntries: entries },

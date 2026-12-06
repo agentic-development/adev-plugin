@@ -514,3 +514,16 @@ describe("adev implement resolve-depth: the rigor ladder", () => {
     assert.doesNotMatch(r.stdout, /depth \(full\|quick\)/);
   });
 });
+
+describe("adev implement resolve-depth: --spec is validated, not read for its level", () => {
+  for (const pass of ["provisional", "final"]) {
+    it(`an unreadable --spec exits 1 with INVALID_SPEC_PATH and writes no event (${pass})`, (t) => {
+      const { dir, head } = makeFixture(t);
+      const r = run(dir, "--spec", "missing.spec.md", "--plan", PLAN, "--task-id", "t1", "--lite", "--pass", pass, "--base-sha", head);
+      assert.equal(r.status, 1, `stdout: ${r.stdout}\nstderr: ${r.stderr}`);
+      assert.match(r.stderr, /INVALID_SPEC_PATH/);
+      assert.equal(r.stdout, "");
+      assert.equal(existsSync(join(dir, LOG)), false);
+    });
+  }
+});
