@@ -209,7 +209,7 @@ Which lifecycle events each check emits, and their payloads.
 
 ## Report Format
 
-The exact structure of the PASS/FAIL report, including the migration-orientation footer. It carries Step 0b's advisory row `implemented without per-task review: <count> (<task_ids>)` only when `count` is non-zero, or its `unknown` form when `lite-report` failed.
+The exact structure of the PASS/FAIL report, including the migration-orientation footer. It carries Step 0b's advisory row `implemented without per-task review: <count> (<task_ids>); covered by the run's final review` only when `count` is non-zero, or its `unknown` form when `lite-report` failed.
 
 > **Conditional loading:** Read `<ADEV_ROOT>/skills/validate/references/report-format.md` for the full instructions. Do not act on this section from the summary above.
 
