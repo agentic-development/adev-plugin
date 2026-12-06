@@ -46,7 +46,15 @@ If the output is not `__NONE__`, incorporate it as additional standing instructi
 
 Before starting, verify all six conditions. If any fails, stop and tell the user what to fix.
 
-1. **Tier flags and risk policies are valid.** Run `check-flags` before anything else, including the plan step gate in condition 5:
+**Landing step.** Once per invocation, in the checkout the skill runs in, before `check-flags` captures `run_base` and before any `--parallel` group worktree exists, land the spec's lifecycle files (spec, review, blockers, plan, routing sidecar, lifecycle logs):
+
+```bash
+adev implement land-artifacts --spec <spec-path> --plan <plan-path>
+```
+
+When its JSON `commit` is non-null, print `landed <n> lifecycle file(s) in <short-sha>: <paths>`. On exit `1` (`LAND_PATH_REJECTED`, `LAND_ARTIFACTS_FAILED`), stop and surface stderr unchanged; no lifecycle event has been written.
+
+1. **Tier flags and risk policies are valid.** Run `check-flags` before anything else except the landing step, including the plan step gate in condition 5:
 
    ```bash
    adev implement check-flags --spec <spec-path> [--lite] [--tier <t>] [--parallel]

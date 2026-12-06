@@ -312,11 +312,12 @@ test("visibility relays (WR-7)", () => {
   assert.match(lite, /other than `not-authorized`/);
 });
 
-test("lite-mode names the routing sidecar that must be committed at run_base", () => {
+test("lite-mode names the routing sidecar read at run_base and the landing step that lands it", () => {
   assert.match(lite, /ROUTING_SIDECAR_MISSING/);
   assert.match(lite, /no-routing-entry/);
   assert.doesNotMatch(lite, /routing-scores/);
-  assert.match(lite, /commit[^\n]*routing\.json|routing\.json[^\n]*commit/i);
+  assert.match(lite, /routing\.json[^\n]*`run_base` commit/);
+  assert.match(lite, /adev implement land-artifacts/);
   assert.match(lite, /\/adev:route/);
 });
 
@@ -654,7 +655,7 @@ test("lite-mode cites resolve-depth for the grant and the lite cap, and keeps th
 // lite-mode.md loads only after a task resolves lite, which an uncommitted
 // sidecar prevents, so the relay for that case must live in Step 2a.
 test("lite-mode defers the uncommitted-sidecar relay to Step 2a and echoes the tripwire's warnings (BEH-5, BEH-7)", () => {
-  const sidecar = paragraph(lite, "The routing sidecar must be committed at `run_base`.");
+  const sidecar = paragraph(lite, "The routing sidecar is read at `run_base`.");
   assert.ok(sidecar, "missing the routing-sidecar paragraph");
   assert.match(sidecar, /Step 2a/);
   assert.match(sidecar, /graduated-review-depth\.md/);
@@ -711,7 +712,7 @@ const SIDECAR_RELAY = [
 test("ROUTING_SIDECAR_MISSING has one relay point, gated on lite authorization (BEH-5)", () => {
   const prov = paragraph(depthContract, "Warning visibility, provisional pass.");
   const step2a = paragraph(loop, "Provisional review depth.");
-  const sidecar = paragraph(lite, "The routing sidecar must be committed at `run_base`.");
+  const sidecar = paragraph(lite, "The routing sidecar is read at `run_base`.");
   for (const [name, text] of [["contract §3", prov], ["Step 2a", step2a], ["lite-mode", sidecar], ["batched-mode", batched]]) {
     assert.ok(text, `${name}: missing text`);
     for (const re of SIDECAR_RELAY) assert.match(text, re, `${name}: ${re}`);
