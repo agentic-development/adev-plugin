@@ -51,11 +51,11 @@ On a `lite` task's final pass (the tripwire, section 5), the `boundary` and
 `in_progress` event. Such a file can never enter the task's commit, but a task
 can still write a secret into one.
 
-`batched-task` and `scope-mismatch` are no longer floor legs. Batch membership
-does not change a task's depth, so a batched task is reviewed at its own
-resolved depth. A touched file outside the declared set no longer raises a
-`quick` task; `scope-mismatch` survives only as the `lite` tripwire
-(section 5).
+`batched-task` is no longer a floor leg, and an undeclared touched path is
+never a floor leg on its own. Batch membership does not change a task's depth, so a batched
+task is reviewed at its own resolved depth. A touched file outside the
+declared set never raises a `quick` task, and in a `lite` task it is
+classified by content in the tripwire (section 5).
 
 ## 3. Provisional pass (Step 2a, before dispatch)
 
@@ -153,20 +153,36 @@ runs it from `lite-mode.md` §3, before its commit. The tripwire only
 escalates, and always under the lite cap:
 
 - a holding floor leg escalates the task. A `sensitive-path` or `boundary` leg gives `quick` with `floor_cap: "quick"`;
-  only a `routing` or `critical-finding` leg gives `full`. `sensitive-path` and
+  only a `routing`, `critical-finding` or `risk-level` leg gives `full`. `sensitive-path` and
   `boundary` are evaluated on the declared and touched paths together, exempt
   or not, plus gitignored paths written since the task's `in_progress` event;
   `risk-level`, `routing` and `critical-finding` are evaluated as on any final pass;
-- otherwise `scope-mismatch` gives `quick`: a touched path is neither
-  declared nor exempt. A path is exempt when it is under `tests/` or `docs/`,
+- every touched (never gitignored) path outside the declared set is
+  classified by content, by the first rule that matches:
+  a symlink or gitlink is a `special-entry` leg; a malformed path (a leading
+  `/`, an empty, `.` or `..` segment, a control character, over 512 bytes) is
+  a `governance-artifact` leg; the run's plan file or its `.routing.json`
+  sidecar, wherever it lives, is a `governance-artifact` leg; a path with a
+  segment lowercasing to `.context-index` (outside the repo-root `tests/`) is
+  exempt when it is an `M` edit that is bookkeeping-only (the implemented
+  spec's `status` going `review-passed` → `implemented`, its `updated` and
+  `source-manifest`, `drift_detected: true` on any spec, a forward `Status`
+  cell in its charter), an advisory under that context index's `research/`,
+  `hygiene/blockers/` or `hygiene/recoveries/`, and otherwise a
+  `governance-artifact` leg; an ordinary exempt path (below) or an exact
+  provider-mirror regeneration is exempt; anything else is an advisory.
+  The two new legs give `quick` with `floor_cap: null` and never `full`;
+  with a floor leg they are recorded in `floor_legs` beside it. Output
+  Contract K's own-lifecycle-log `M` touch is removed before any of this.
+  A path is an ordinary exempt path when it is under `tests/` or `docs/`,
   or when its basename, anywhere in the tree, is `README.md` or
   `*.test.<ext>` / `*.spec.<ext>` for a source extension (`js`, `mjs`, `cjs`,
   `ts`, `tsx`, `jsx`, `py`, `go`, `rb`, `rs`). A provider mirror
   `providers/<p>/skills/<rest>` is also exempt when it is an exact
   regeneration: `<p>` is a provider `scripts/sync-provider-skills.mjs`
   handles, the sync writes that path (never `agents/`, a nested `SKILL.md` or
-  an `adev-*` skill, so a `lite` task that adds a new skill always trips to
-  `quick`), `skills/<rest>` is declared or touched, the mirror is a regular
+  an `adev-*` skill, so a `lite` task that adds a new skill always lists
+  those mirror paths), `skills/<rest>` is declared or touched, the mirror is a regular
   file whose content equals the sync's output for `skills/<rest>` as the diff
   sees it, and its mode equals the canonical file's (the sync gives each
   mirror its canonical file's executable bit). A deleted mirror is exempt only when
@@ -175,20 +191,23 @@ escalates, and always under the lite cap:
   error, or a SHA-256 repository) the mirror is not exempt. The comparison
   uses git's stored blobs, so with `core.autocrlf=true` or `input`, or an
   `eol=crlf` attribute, on CRLF canonical files it also fails closed, and
-  mirror regenerations always trip to `quick` on such a checkout. This exemption
-  covers `scope-mismatch` only: `sensitive-path` and `boundary` still see the
-  mirror path. `*.spec.md` is never exempt,
-  and neither is a path under `.context-index/` (both matched
-  case-insensitively), a path with an empty, `.` or `..` segment, or a
-  symlink;
-- otherwise the task stays `lite`.
+  mirror regenerations are listed as advisories on such a checkout. This
+  exemption covers the undeclared-path classification only: `sensitive-path`
+  and `boundary` still see the mirror path. A special entry or a malformed
+  path is never exempt;
+- otherwise the task stays `lite`. When any path was an advisory, the result
+  carries `undeclared_count` (every advisory path), `undeclared_paths` (those
+  without `|`, a backtick, `<`, `>`, `[`, `]` or `, `, sorted, at most 20)
+  and a `LITE_UNDECLARED_PATHS` warning; the final-pass event records both
+  keys and `/adev:validate` shows them as an advisory row. An escalating task
+  carries neither key.
 
 An escalation returns `escalated_from: lite`, the holding `floor_legs` and a
 `LITE_TRIPWIRE_ESCALATED` warning naming the task and legs. Continue at the
 branch for the returned depth (section 6) without a second final pass.
 `lite-mode.md` §3 has the escalated task's full procedure.
 
-**Warning visibility, final pass.** Echo each warning in the response's `warnings` to the operator-facing transcript, by code, in addition to the persisted event: `REVIEW_DEPTH_FLOOR_APPLIED` naming its legs, and `LITE_TRIPWIRE_ESCALATED` naming the task and legs. A `ROUTING_SIDECAR_MISSING` warning here repeats the one the provisional pass or the `batches` advisory already handled for this `run_base`, so do not echo it. The final pass raises no routing-score warning. Echo by warning code, never from `floor_applied`: a `scope-mismatch` escalation returns `floor_applied: true` and `floor_legs: ["scope-mismatch"]` with only a `LITE_TRIPWIRE_ESCALATED` warning. Never announce a `scope-mismatch` escalation as `REVIEW_DEPTH_FLOOR_APPLIED`. A sensitive-path or boundary escalation carries both warnings, and both are echoed.
+**Warning visibility, final pass.** Echo each warning in the response's `warnings` to the operator-facing transcript, by code, in addition to the persisted event: `REVIEW_DEPTH_FLOOR_APPLIED` naming its legs, and `LITE_TRIPWIRE_ESCALATED` naming the task and legs. A `ROUTING_SIDECAR_MISSING` warning here repeats the one the provisional pass or the `batches` advisory already handled for this `run_base`, so do not echo it. The final pass raises no routing-score warning. Echo by warning code, never from `floor_applied`: a `governance-artifact` or `special-entry` escalation returns `floor_applied: true` and those legs in `floor_legs` with only a `LITE_TRIPWIRE_ESCALATED` warning. Never announce a `governance-artifact` or `special-entry` escalation as `REVIEW_DEPTH_FLOOR_APPLIED`. A sensitive-path or boundary escalation carries both warnings, and both are echoed. A task that stays `lite` with an advisory carries `LITE_UNDECLARED_PATHS`; echo it with the task id and count.
 
 **The `source` field.** Each `review_depth_resolved` event records where its
 depth came from:
@@ -210,8 +229,8 @@ the verb's JSON output, never in the event.
 ### `full`
 
 Reached through `--tier full`, a policy `full` baseline, a floor leg the lite
-cap does not lower, or a `lite` tripwire escalation on a `routing` or
-`critical-finding` leg. Run Step 2f
+cap does not lower, or a `lite` tripwire escalation on a `routing`,
+`critical-finding` or `risk-level` leg. Run Step 2f
 (Stage 1: Spec Compliance) then Step 2g (Stage 2: Code Quality) exactly as
 written in `SKILL.md`. Behavior on this path is byte-identical to the
 pre-graduated flow.
@@ -220,8 +239,8 @@ pre-graduated flow.
 
 The default for a task with no floor leg and no `lite` grant, a task whose
 `boundary` or `sensitive-path` floor the lite cap lowered (`floor_cap:
-"quick"`), and the destination of a `scope-mismatch`, `sensitive-path` or
-`boundary` tripwire escalation. Skip the two-stage path
+"quick"`), and the destination of a `governance-artifact`, `special-entry`,
+`sensitive-path` or `boundary` tripwire escalation. Skip the two-stage path
 and dispatch a **single** fresh reviewer subagent carrying the content of
 `synthesized-reviewer-prompt.md` from this skill directory, plus the union of
 both stages' context:

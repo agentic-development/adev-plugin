@@ -459,7 +459,7 @@ test("depth contract describes the ladder", () => {
   for (const s of ["default-quick", "lite-grant", "lite-tripwire", "lite_denied", "lite_source", "routing"])
     assert.ok(depthContract.includes(s), s);
   assert.doesNotMatch(depthContract, /predicate-grant/);
-  assert.match(depthContract, /`batched-task` and `scope-mismatch` are no longer floor legs/);
+  assert.match(depthContract, /`batched-task` is no longer a floor leg, and an undeclared touched path is\s+never a floor leg on its own/);
 });
 
 test("depth contract: quick is the baseline, every floor leg is named, full is no longer the default", () => {
@@ -475,7 +475,8 @@ test("depth contract: quick is the baseline, every floor leg is named, full is n
 test("depth contract: lite grant conditions, tripwire bound and LITE_TRIPWIRE_ESCALATED echo", () => {
   assert.match(depthContract, /lite-mode\.md/);
   assert.match(depthContract, /LITE_TRIPWIRE_ESCALATED/);
-  assert.match(depthContract, /`scope-mismatch`[^\n]*`quick`/);
+  assert.match(depthContract, /The two new legs give `quick` with `floor_cap: null` and never `full`/);
+  assert.match(depthContract, /only a `routing`, `critical-finding` or `risk-level` leg gives `full`/);
   assert.match(depthContract, /`not-authorized`/);
   assert.match(depthContract, /provisional pass/);
 });
@@ -614,7 +615,7 @@ test("depth contract: the ladder summary, the floor-leg table and the tripwire a
   assert.doesNotMatch(tripSection, /at most two levels/);
   assert.doesNotMatch(tripSection, /any floor leg gives `full`/);
   assert.match(tripSection, /`sensitive-path` or `boundary` leg gives `quick` with `floor_cap: "quick"`/);
-  assert.match(tripSection, /only a `routing` or `critical-finding` leg gives `full`/);
+  assert.match(tripSection, /only a `routing`, `critical-finding` or `risk-level` leg gives `full`/);
 
   const full = subsection(depthContract, "### `full`");
   assert.doesNotMatch(full, /tripwire escalation on a sensitive or boundary path/);
@@ -663,8 +664,8 @@ test("lite-mode defers the uncommitted-sidecar relay to Step 2a and echoes the t
   assert.match(trip, /graduated-review-depth\.md/);
 });
 
-test("a scope-mismatch escalation is echoed as LITE_TRIPWIRE_ESCALATED, never as a floor (BEH-7)", () => {
-  const rule = /[Nn]ever announce a `scope-mismatch` escalation as `REVIEW_DEPTH_FLOOR_APPLIED`/;
+test("a governance-artifact or special-entry escalation is echoed as LITE_TRIPWIRE_ESCALATED, never as a floor (BEH-7)", () => {
+  const rule = /[Nn]ever announce a `governance-artifact` or `special-entry` escalation as `REVIEW_DEPTH_FLOOR_APPLIED`/;
   assert.match(depthContract, rule);
   assert.match(subsection(lite, "## 3."), rule);
   assert.doesNotMatch(depthContract, /`floor_applied` is\s+`true`, echo/);
@@ -680,7 +681,8 @@ test("depth contract: §2 and §5 summaries match the resolver (BEH-4, BEH-7)", 
   assert.match(fin, /`risk-level`, `routing` and `critical-finding`/);
   assert.match(fin, /gitignored paths\s+written since[^.]*`in_progress`/);
   assert.match(fin, /anywhere in the tree/);
-  assert.match(fin, /`\*\.spec\.md` is never exempt/);
+  assert.match(fin, /A special entry or a malformed\s+path is never exempt/);
+  assert.match(fin, /bookkeeping-only/);
 });
 
 test("integration gate: a warning-severity failure still runs the whole-run pass before Step 3 (BEH-9)", () => {
@@ -731,7 +733,7 @@ test("the final pass never relays ROUTING_SIDECAR_MISSING (BEH-5)", () => {
 test("depth contract: the tripwire section number and the empty-segment exemption rule are right (BEH-7)", () => {
   assert.doesNotMatch(depthContract, /\(section 4\)/);
   assert.match(depthContract, /\(section 5\)/);
-  assert.match(subsection(depthContract, "## 5."), /a path with an empty, `\.` or `\.\.` segment/);
+  assert.match(subsection(depthContract, "## 5."), /an empty, `\.` or `\.\.` segment/);
 });
 
 test("no implement skill text tells the agent to choose lite (BEH-13)", () => {
@@ -766,4 +768,18 @@ test("no implement skill text tells the agent to choose lite (BEH-13)", () => {
     }
   }
   assert.ok(seen > 0, "the scan must see the lite flags");
+});
+
+test("lite-mode names LITE_UNDECLARED_PATHS and the undeclared advisory (BEH-10)", () => {
+  const trip = subsection(lite, "## 3.");
+  assert.match(trip, /LITE_UNDECLARED_PATHS/);
+  assert.match(trip, /the task stays `lite`, the result carries `undeclared_count` and `undeclared_paths`/);
+  assert.match(trip, /`governance-artifact`[^\n]*`special-entry`[^\n]*`floor_cap: null`/);
+  assert.match(trip, /Only a `routing`, `critical-finding` or `risk-level` leg gives `full`/);
+});
+
+test("the implement skill surfaces no longer name the retired leg", () => {
+  for (const file of ["graduated-review-depth.md", join("references", "lite-mode.md"), join("references", "steps", "step-2-per-task-loop.md")]) {
+    assert.doesNotMatch(readFileSync(join(SKILL_DIR, file), "utf8"), /scope-mismatch/, file);
+  }
 });
