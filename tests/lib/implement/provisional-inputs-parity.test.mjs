@@ -117,7 +117,7 @@ const SCENARIOS = [
   { name: "--lite on a medium-risk spec", riskLevel: "medium", policies: QUICK_POLICY, flags: ["--lite"], expected: ["1", "3", "4"] },
   { name: "--tier lite on a medium-risk spec", riskLevel: "medium", policies: QUICK_POLICY, flags: ["--tier", "lite"], expected: ["1", "3", "4"] },
   { name: "a policy lite with no flag", riskLevel: "medium", policies: LITE_POLICY, flags: [], expected: ["1", "3", "4"] },
-  { name: "--lite on a high-risk spec", riskLevel: "high", policies: QUICK_POLICY, flags: ["--lite"], expected: [] },
+  { name: "--lite on a high-risk spec", riskLevel: "high", policies: QUICK_POLICY, flags: ["--lite"], expected: ["1", "4"] },
   { name: "--lite with --parallel", riskLevel: "medium", policies: QUICK_POLICY, flags: ["--lite", "--parallel"], expected: [] },
   { name: "--tier quick over a policy lite", riskLevel: "medium", policies: LITE_POLICY, flags: ["--tier", "quick"], expected: [] },
 ];

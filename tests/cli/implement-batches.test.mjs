@@ -406,10 +406,11 @@ describe("adev implement batches --lite --run-base", () => {
     assert.deepEqual(out.batches, ALL_FOUR);
   });
 
-  it("--lite on a high-risk spec grants nothing", (t) => {
+  it("--lite on a high-risk spec grants an auto-agent task as on any other spec", (t) => {
     const { dir, head } = fixtureRepo(t, { riskLevel: "high" });
     const out = okJson(runIn(dir, "--plan", PLAN_REL, "--lite", "--run-base", head));
-    assert.deepEqual(out.batches, ALL_FOUR);
+    assert.deepEqual(out.batches, WITHOUT_ONE);
+    assert.deepEqual(out.solo, [{ taskId: "1", reason: "lite" }]);
   });
 
   it("--lite with --parallel grants nothing", (t) => {
