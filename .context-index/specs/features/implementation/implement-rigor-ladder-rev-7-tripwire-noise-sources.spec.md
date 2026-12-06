@@ -110,7 +110,7 @@ These changes apply to rev-6 rule 3 (context-index paths). Every other part of r
     - under a segment that lowercases to `.context-index`, outside the repository-root `tests/`, and not under that context index's `research/`, `hygiene/blockers/` or `hygiene/recoveries/`; or
     - matched by the effective sensitive set, `effectiveSensitivePaths(loadConfiguredSensitivePaths(projectRoot))`.
 
-    The declared set is read with the same parser the implement verbs use (`readTaskFiles` in `lib/implement/provisional-inputs.mjs`). A backticked token counts as a path only when it contains a `/` or ends in a file extension, and has no whitespace. A token that rev-6 rule 2 calls malformed, or that contains a character rev-6's listing rule refuses (`|`, backtick, `<`, `>`, `[`, `]`, or `, `), is not reported, so the output never carries a path the validate row could not.
+    The declared set is read with the same parser the implement verbs use (`readTaskFiles` in `lib/test-strategies/task-files.mjs`, the parser `lib/implement/provisional-inputs.mjs` uses). A backticked token counts as a path only when it contains a `/` or ends in a file extension, and has no whitespace. A token that rev-6 rule 2 calls malformed, or that contains a character rev-6's listing rule refuses (`|`, backtick, `<`, `>`, `[`, `]`, or `, `), is not reported, so the output never carries a path the validate row could not.
   - **Output.** `{ tasks: [{ task_id, paths: [<sorted paths>] }] }`, listing only tasks with at least one path. Exit 0 whatever it finds; the check is advisory. A plan path that does not exist or cannot be read exits 1 with `PLAN_NOT_FOUND`.
   - **What the planner does.** For each reported path, the planner edits the committed plan to add the path to the task's `**Files:**` block when the task will edit it, and leaves it when the body names it only as a reference. The plan step does not re-run the check after editing. Step 6's plan review then reviews the plan as edited.
   - **Planning guidance.** `skills/plan/references/steps/step-5-write-the-plan.md` gains: a task that updates its own spec, a charter, an ADR, another spec, `manifest.yaml` or any file under `governance/` declares that file in `**Files:**`. A closing task that brings the spec in line with the code is the usual case.
@@ -182,7 +182,7 @@ These changes apply to rev-6 rule 3 (context-index paths). Every other part of r
 | A `lite` task appends only `spec_amended` or `code_drift_detected` events to any spec's lifecycle log | Stays `lite`; nothing listed | None |
 | A `lite` task appends any other event type to another spec's log, rewrites or truncates a log, or appends an unparseable line | `quick`, leg `governance-artifact` | Address findings |
 | A `lite` task moves its charter's `Status` cell from `—` to `implementing` | Stays `lite` | None |
-| `land-artifacts` finds nothing to land | No commit; `{ landed: [], commit: null }`; the run continues | None |
+| `land-artifacts` finds nothing to land | No commit; `{ landed: [], ignored: [], commit: null }`; the run continues | None |
 | `land-artifacts` cannot commit (a hook rejects it, or the branch is protected) | Exit 1, `LAND_ARTIFACTS_FAILED`; implement stops before any lifecycle event | Fix the cause, or commit the files by hand, then re-run |
 | Other changes are staged when `land-artifacts` runs | They stay staged and are not committed | None |
 | `check-declared` reports a path the task only refers to | The planner leaves it undeclared | None |

@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 
 import { mirrorFileContent } from '../../../lib/sync/provider-skills.mjs';
 import { createTempGitRepo, cleanupTempDir } from '../../helpers.mjs';
-import { runReplay } from './replay-distribution.mjs';
+import { bookkeepingFilter, classifierContext, landingSet, runReplay, tripSource } from './replay-distribution.mjs';
 
 const REPLAY = join(import.meta.dirname, 'replay-distribution.mjs');
 const SPEC = '.context-index/specs/features/demo/demo.spec.md';
@@ -98,7 +98,6 @@ function seedDemoRepo() {
   write(root, 'docs/a.md', 'a\n');
   write(root, 'lib/a.test.mjs', '// test basename\n');
   write(root, LOG, `${readFileSync(join(root, LOG), 'utf8')}{"event":"plan_task","task_id":"1","status":"done"}\n`);
-  write(root, PLAN, `${readFileSync(join(root, PLAN), 'utf8')}\n- [x] Task 1\n`);
   commit(root, 'task 1', trailers(1));
 
   write(root, 'src/b.mjs', 'export const b = 1;\n');
@@ -245,7 +244,7 @@ test('trip computation applies the BEH-7 exemption to trailer-matched commits', 
     assert.deepEqual(t[2].history.advisory, [{ path: 'src/other.mjs', cause: 'src', listed: true }]);
     assert.deepEqual(t[3].history.legs, ['sensitive-path']);
     assert.deepEqual(t[7].history.legs, ['special-entry']);
-    assert.deepEqual(t[7].history.offending, [{ path: 'tests/g.test.mjs', cause: 'special-entry' }]);
+    assert.deepEqual(t[7].history.offending, [{ path: 'tests/g.test.mjs', cause: 'special-entry', status: 'A' }]);
     assert.deepEqual(t[1].history.advisory, []);
     assert.equal(t[1].history.commits, 1);
     assert.deepEqual(t[6].history.legs, ['sensitive-path']);
@@ -375,4 +374,106 @@ test('the committed results/distribution.json has a numeric advisory tally and t
   assert.deepEqual(Object.keys(d.trip_causes).filter((k) => !legs.has(k)), []);
   assert.equal(JSON.stringify(d).includes('scope-mismatch'), false);
   assert.equal(d.target.met, true);
+});
+
+// ── Record-aware bookkeeping, plan path and trip sources ─────────────────────
+
+test('only a status-M record on the own log is bookkeeping; the plan file and an added own log are not', () => {
+  const isBookkeeping = bookkeepingFilter(SPEC);
+  assert.equal(isBookkeeping({ path: LOG, status: 'M' }), true);
+  assert.equal(isBookkeeping({ path: LOG, status: 'A' }), false);
+  assert.equal(isBookkeeping({ path: LOG, status: 'D' }), false);
+  assert.equal(isBookkeeping({ path: PLAN, status: 'M' }), false);
+  assert.equal(isBookkeeping({ path: '.beads/issues.jsonl', status: 'M' }), true);
+  assert.equal(isBookkeeping({ path: '.context-index/sessions/x.md', status: 'A' }), true);
+});
+
+test('the classifier context carries the task\'s plan path', () => {
+  const ctx = classifierContext({ path: 'x', base: 'b' }, { projectRoot: '/r', specPath: SPEC, planPath: PLAN });
+  assert.equal(ctx.planPath, PLAN);
+  assert.equal(ctx.baseSha, 'b');
+});
+
+// A demo plan whose task 1 adds its own spec's lifecycle log and task 2 edits
+// the plan file; both reach the classifier and trip.
+test('an added own log and a plan-file edit reach the classifier and trip; a modified own log does not', async () => {
+  const root = createTempGitRepo();
+  try {
+    write(root, SPEC, '---\nrisk_level: medium\n---\n\n# Demo\n');
+    write(root, PLAN, ['# Plan: Demo', '', `> **Spec:** ${SPEC}`, '', task(1, ['src/a.mjs']), task(2, ['src/b.mjs']), task(3, ['src/c.mjs'])].join('\n'));
+    const entry = (id) => ({ task_id: id, selected_agent: 'auto-agent', scores: EASY, rationale: 'r' });
+    write(root, '.context-index/specs/features/demo/demo.routing.json', `${JSON.stringify({ version: 1, entries: [entry('1'), entry('2'), entry('3')] })}\n`);
+    commit(root, 'seed', []);
+    const trailers = (n) => [`Spec: ${SPEC}`, `Plan-task: ${n}`];
+    write(root, 'src/a.mjs', 'export const a = 1;\n');
+    write(root, LOG, '{"event":"lifecycle_step","step":"implement","status":"started"}\n');
+    commit(root, 'task 1', trailers(1));
+    write(root, 'src/b.mjs', 'export const b = 1;\n');
+    write(root, PLAN, `${readFileSync(join(root, PLAN), 'utf8')}\n- [x] Task 2\n`);
+    commit(root, 'task 2', trailers(2));
+    write(root, 'src/c.mjs', 'export const c = 1;\n');
+    write(root, LOG, `${readFileSync(join(root, LOG), 'utf8')}{"event":"plan_task","task_id":"3","status":"done"}\n`);
+    commit(root, 'task 3', trailers(3));
+
+    const result = await runReplay({ projectRoot: root });
+    const t = byTask(result);
+    assert.deepEqual(t[1].history.offending, [{ path: LOG, cause: 'governance-artifact', status: 'A' }]);
+    assert.deepEqual(t[2].history.offending, [{ path: PLAN, cause: 'governance-artifact', status: 'M' }]);
+    assert.equal(t[3].history.outcome, 'lite');
+    assert.deepEqual(t[3].history.offending, []);
+    assert.equal(result.trip_sources['own-lifecycle-add'], 1);
+    assert.equal(result.trip_sources['other-context-index'], 1);
+    assert.deepEqual(Object.keys(result.trip_sources), [
+      'figures-spec', 'own-lifecycle-add', 'special-entry', 'implemented-spec-body', 'governance-config', 'other-context-index',
+    ]);
+  } finally {
+    cleanupTempDir(root);
+  }
+});
+
+const FIGURES = '.context-index/specs/cross-cutting/skill-body-progressive-disclosure.spec.md';
+const trippedTask = (...offending) => ({
+  spec: SPEC,
+  landing: landingSet(SPEC, PLAN, null),
+  history: { offending: offending.map(([path, cause = 'governance-artifact', status = 'M']) => ({ path, cause, status })) },
+});
+
+test('tripSource attributes each source', () => {
+  const cases = [
+    [trippedTask([FIGURES]), 'figures-spec'],
+    [trippedTask([LOG, 'governance-artifact', 'A']), 'own-lifecycle-add'],
+    [trippedTask(['.context-index/specs/features/demo/demo.review.md', 'governance-artifact', 'A']), 'own-lifecycle-add'],
+    [trippedTask(['tests/link.mjs', 'special-entry', 'A']), 'special-entry'],
+    [trippedTask([SPEC]), 'implemented-spec-body'],
+    [trippedTask(['.context-index/manifest.yaml']), 'governance-config'],
+    [trippedTask(['.context-index/constitution.md']), 'governance-config'],
+    [trippedTask(['.context-index/adrs/0001-x.md']), 'governance-config'],
+    [trippedTask(['.context-index/governance/gates.yaml']), 'governance-config'],
+    [trippedTask([OTHER_SPEC]), 'other-context-index'],
+    [trippedTask([LOG, 'governance-artifact', 'M']), 'other-context-index'],
+  ];
+  for (const [t, expected] of cases) assert.equal(tripSource(t), expected, JSON.stringify(t.history.offending));
+  assert.equal(tripSource({ spec: SPEC, landing: new Set(), history: { offending: [] } }), null);
+  assert.equal(tripSource({ spec: SPEC, landing: new Set(), history: null }), null);
+});
+
+test('a task matching both figures-spec and governance-config is attributed to figures-spec', () => {
+  assert.equal(tripSource(trippedTask(['.context-index/adrs/0001-x.md'], [FIGURES])), 'figures-spec');
+});
+
+test('the landing set includes an amendment\'s base spec log', () => {
+  const amendment = '.context-index/specs/features/demo/demo-rev-2.spec.md';
+  const set = landingSet(amendment, PLAN, `---\namends: ${SPEC}\n---\n# x\n`);
+  assert.ok(set.has(LOG), [...set].join(', '));
+  assert.ok(set.has('.context-index/lifecycle-state/demo-rev-2.jsonl'));
+  assert.ok(set.has('.context-index/specs/features/demo/demo.routing.json'));
+});
+
+test('the committed results/distribution.json has trip_sources with the six keys', () => {
+  const d = JSON.parse(readFileSync(join(import.meta.dirname, 'results', 'distribution.json'), 'utf8'));
+  assert.deepEqual(Object.keys(d.trip_sources), [
+    'figures-spec', 'own-lifecycle-add', 'special-entry', 'implemented-spec-body', 'governance-config', 'other-context-index',
+  ]);
+  for (const v of Object.values(d.trip_sources)) assert.ok(Number.isInteger(v) && v >= 0, String(v));
+  assert.ok(d.shares.lite >= 0.45 && d.shares.full <= 0.2, JSON.stringify(d.shares));
 });

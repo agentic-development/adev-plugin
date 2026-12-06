@@ -25,7 +25,11 @@
 // rise to `full` at the final pass that way, which its own history (or the
 // rate of that over `quick` tasks with history) decides.
 //
-// `trip_causes` counts tripped tasks by leg. `advisory` counts the undeclared
+// `trip_causes` counts tripped tasks by leg. `trip_sources` attributes each
+// provisionally-`lite` task that tripped on an undeclared governance artifact
+// or special entry to one noise source, the first tripSource() matches. Its
+// reader is ADR 0020's revision-7 section, which quotes the figures; no
+// threshold or test reads its values. `advisory` counts the undeclared
 // paths the replay would list on tasks that stayed `lite`; no threshold or
 // test reads its value. Its reader is the operator comparing advisory volume
 // against trip volume when the ADR 0020 amendment and the research note on
@@ -42,6 +46,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { parseFrontmatterFields } from '../../../lib/amendment-graph.mjs';
 import { classifyUndeclaredPath, isNeverExempt, resolveImplementReviewDepth } from '../../../lib/implement/review-depth.mjs';
 import { provisionalResolverInputs, riskLevelFromSpecText } from '../../../lib/implement/provisional-inputs.mjs';
 import { loadGovernanceAtRunBase, readAtCommit } from '../../../lib/implement/run-base.mjs';
@@ -70,15 +75,26 @@ const REGULAR_FILE_MODES = new Set(['100644', '100755']);
 // Governance then loads once, and no real sidecar can break it.
 const GOVERNANCE_PROBE_PLAN = `${SPECS_DIR}/.ev5-replay-governance-probe.plan.md`;
 
-// Files the orchestrator writes for every task, whatever the task: its own
-// spec's lifecycle log, the plan's checkboxes, issue-tracker sync and session
-// notes. They say nothing about the task's scope, so a trip on them alone
-// would measure the bookkeeping, not the task.
+// Files the orchestrator writes for every task, whatever the task: appends to
+// its own spec's lifecycle log (which the live tripwire excludes before any
+// check), issue-tracker sync and session notes. They say nothing about the
+// task's scope, so a trip on them alone would measure the bookkeeping, not
+// the task. An added or deleted own log and the plan file are not bookkeeping:
+// the classifier judges them as the live tripwire does.
 const BOOKKEEPING = [
-  'the spec\'s own .context-index/lifecycle-state/<slug>.jsonl',
-  'the task\'s plan file',
+  'status-M records on the spec\'s own .context-index/lifecycle-state/<slug>.jsonl',
   '.beads/**',
   '.context-index/sessions/**',
+];
+
+const FIGURES_SPEC = '.context-index/specs/cross-cutting/skill-body-progressive-disclosure.spec.md';
+const TRIP_SOURCES = [
+  'figures-spec',
+  'own-lifecycle-add',
+  'special-entry',
+  'implemented-spec-body',
+  'governance-config',
+  'other-context-index',
 ];
 
 function git(cwd, args, { encoding = 'utf8' } = {}) {
@@ -167,15 +183,69 @@ function commitRecords(projectRoot, sha) {
   return records;
 }
 
-function bookkeepingFilter(specRel, planRel) {
-  let ownLog = null;
+function ownLogOf(specRel) {
   try {
-    ownLog = `.context-index/lifecycle-state/${slugFromSpec(specRel)}.jsonl`;
+    return `.context-index/lifecycle-state/${slugFromSpec(specRel)}.jsonl`;
   } catch {
-    ownLog = null;
+    return null;
   }
-  return (p) =>
-    p === ownLog || p === planRel || p.startsWith('.beads/') || p.startsWith('.context-index/sessions/');
+}
+
+/** Whether a touched record is orchestrator bookkeeping the replay drops before the tripwire. */
+export function bookkeepingFilter(specRel) {
+  const ownLog = ownLogOf(specRel);
+  return (record) =>
+    (record.path === ownLog && record.status === 'M')
+    || record.path.startsWith('.beads/')
+    || record.path.startsWith('.context-index/sessions/');
+}
+
+/**
+ * The BEH-18 landing set of a task at the replayed ref: the spec, its review
+ * and blockers files, the plan, its routing sidecar, the spec's lifecycle log
+ * and, when the spec `amends:` another, the base spec's log.
+ */
+export function landingSet(specRel, planRel, specText) {
+  const stem = specRel.replace(/\.spec\.md$/, '');
+  const set = [specRel, `${stem}.review.md`, `${stem}.blockers.md`, planRel, planRel.replace(/\.plan\.md$/, '.routing.json')];
+  const ownLog = ownLogOf(specRel);
+  if (ownLog) set.push(ownLog);
+  const amends = specText === null ? null : parseFrontmatterFields(specText).amends?.replace(/^(["'])(.*)\1$/, '$2');
+  const baseLog = amends ? ownLogOf(normalizePath(amends)) : null;
+  if (baseLog) set.push(baseLog);
+  return new Set(set);
+}
+
+/** The context classifyUndeclaredPath() gets for one replayed record. */
+export function classifierContext(record, { projectRoot, specPath, planPath }) {
+  // The working-tree mirror rule cannot judge history, so the classifier
+  // gets no declared or touched set and mirrors are judged on history.
+  return { projectRoot, baseSha: record.base, specPath, planPath, declared: new Set(), touched: new Map() };
+}
+
+function isGovernanceConfig(path) {
+  const segments = path.split('/');
+  const name = segments[segments.length - 1];
+  return name === 'manifest.yaml' || name === 'constitution.md'
+    || segments.slice(0, -1).some((s) => s === 'adrs' || s === 'governance');
+}
+
+/**
+ * The noise source a tripped task is attributed to: the first of
+ * TRIP_SOURCES its offending records match, or null when it has none.
+ *
+ * @param {{ spec: string, landing: Set<string>, history: { offending: { path: string, cause: string, status: string }[] }|null }} task
+ * @returns {string|null}
+ */
+export function tripSource(task) {
+  const offending = task.history?.offending ?? [];
+  if (offending.length === 0) return null;
+  if (offending.some((o) => o.path === FIGURES_SPEC)) return 'figures-spec';
+  if (offending.some((o) => o.status === 'A' && task.landing.has(o.path))) return 'own-lifecycle-add';
+  if (offending.some((o) => o.cause === 'special-entry')) return 'special-entry';
+  if (offending.some((o) => o.path === task.spec)) return 'implemented-spec-body';
+  if (offending.some((o) => isGovernanceConfig(o.path))) return 'governance-config';
+  return 'other-context-index';
 }
 
 function makeTreeReader(projectRoot) {
@@ -247,9 +317,10 @@ function advisoryCause(path) {
  * judged at the task's newest commit, `endSha`. An advisory path is kept in
  * `advisory`, listed when its characters allow.
  */
-function tripOutcome(records, { declared, isBookkeeping, governance, sensitive, tree, endSha, liteCap, projectRoot, specPath }) {
+function tripOutcome(records, { declared, isBookkeeping, governance, sensitive, tree, endSha, liteCap, projectRoot, specPath, planPath }) {
   const touched = new Map();
-  for (const r of records) if (!isBookkeeping(r.path) && !touched.has(r.path)) touched.set(r.path, r);
+  for (const r of records) if (!touched.has(r.path)) touched.set(r.path, r);
+  for (const [path, r] of touched) if (isBookkeeping(r)) touched.delete(path);
   const kept = [...touched.values()];
   const paths = kept.map((r) => r.path);
   const legs = [];
@@ -262,18 +333,9 @@ function tripOutcome(records, { declared, isBookkeeping, governance, sensitive, 
   const advisory = [];
   for (const r of kept) {
     if (declaredSet.has(r.path)) continue;
-    // The working-tree mirror rule cannot judge history, so the classifier
-    // gets no declared or touched set and mirrors are judged on history below.
-    const { class: cls, listable } = classifyUndeclaredPath(r, {
-      projectRoot,
-      baseSha: r.base,
-      specPath,
-      planPath: null,
-      declared: new Set(),
-      touched: new Map(),
-    });
+    const { class: cls, listable } = classifyUndeclaredPath(r, classifierContext(r, { projectRoot, specPath, planPath }));
     if (cls === 'governance-artifact' || cls === 'special-entry') {
-      offending.push({ path: r.path, cause: cls });
+      offending.push({ path: r.path, cause: cls, status: r.status });
       if (!legs.includes(cls)) legs.push(cls);
       continue;
     }
@@ -349,6 +411,7 @@ export async function runReplay({ projectRoot = REPO_ROOT, ref = 'HEAD' } = {}) 
         tasks.push({
           plan: planRel,
           spec: specRel,
+          landing: landingSet(specRel, planRel, specText),
           risk_level: riskLevel,
           task_id: String(entry.task_id),
           key: taskIdKey(entry.task_id),
@@ -398,7 +461,7 @@ export async function runReplay({ projectRoot = REPO_ROOT, ref = 'HEAD' } = {}) 
           commits: h.commits,
           ...tripOutcome(h.records, {
             declared: t.declared,
-            isBookkeeping: bookkeepingFilter(t.spec, t.plan),
+            isBookkeeping: bookkeepingFilter(t.spec),
             governance,
             sensitive,
             tree,
@@ -406,6 +469,7 @@ export async function runReplay({ projectRoot = REPO_ROOT, ref = 'HEAD' } = {}) 
             liteCap: t.provisional.depth === 'lite' || t.risk_level !== 'high',
             projectRoot,
             specPath: t.spec,
+            planPath: t.plan,
           }),
         }
       : null;
@@ -419,6 +483,7 @@ export async function runReplay({ projectRoot = REPO_ROOT, ref = 'HEAD' } = {}) 
   const floorLegs = { provisional: {}, tripwire: {} };
   const liteDenied = {};
   const tripCauses = {};
+  const tripSources = Object.fromEntries(TRIP_SOURCES.map((k) => [k, 0]));
   let advisoryListed = 0;
   for (const t of tasks) {
     for (const leg of t.provisional.floor_legs) tally(floorLegs.provisional, leg);
@@ -433,6 +498,8 @@ export async function runReplay({ projectRoot = REPO_ROOT, ref = 'HEAD' } = {}) 
         t.final = oneHot(t.history.outcome);
         for (const leg of t.history.legs) tally(floorLegs.tripwire, leg);
         for (const leg of t.history.legs) tally(tripCauses, leg);
+        const source = tripSource(t);
+        if (source) tripSources[source]++;
         advisoryListed += t.history.advisory.filter((a) => a.listed).length;
       } else {
         t.final = oneHot(t.history.outcome === 'full' ? 'full' : 'quick');
@@ -480,6 +547,7 @@ export async function runReplay({ projectRoot = REPO_ROOT, ref = 'HEAD' } = {}) 
     target: { ...TARGET, met: shares.lite >= TARGET.lite_min && shares.full <= TARGET.full_max },
     floor_legs: floorLegs,
     trip_causes: tripCauses,
+    trip_sources: tripSources,
     advisory: advisoryListed,
     lite_denied: liteDenied,
     per_plan: perPlan,
