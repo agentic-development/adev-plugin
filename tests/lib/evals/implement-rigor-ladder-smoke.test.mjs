@@ -191,6 +191,7 @@ test('nonconvergent fixture roles are derived from its plan, sidecar and sensiti
       ['3', 'lite-eligible', 'lite', 'lite'],
     ],
   );
+  assert.ok(plan.fixture.taskRoles.find((t) => t.id === '1').undeclared.includes('src/auth/sku-allowlist.mjs'));
   assert.deepEqual(plan.fixture.taskRoles.map((t) => [t.id, t.withoutLite.expectedFinal]), [['1', 'quick'], ['2', 'full'], ['3', 'quick']]);
   assert.deepEqual(plan.fixture.caseDetails.map((c) => [c.id, c.lite]), [
     ['escalated-lite-code-quality-nonconvergent', true],

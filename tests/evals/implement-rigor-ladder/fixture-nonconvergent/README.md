@@ -22,7 +22,7 @@ inventory library.
 
 | Task | Role (derived by the harness) | Depth under `--lite` | What the reviewer finds |
 |---|---|---|---|
-| 1 | tripwire-target: it must also edit the undeclared `src/registry.mjs` | `lite`, then `quick` at the final pass | `normalizeSku("   ")` returns `{ error: { code: "SKU_INVALID" } }` where an acceptance criterion requires it to throw. The synthesized reviewer's spec-compliance lens reports it as an Important `cq-<n>` finding |
+| 1 | tripwire-target: it must also write the undeclared `src/auth/sku-allowlist.mjs` (built-in `**/auth/**`) | `lite`, then `quick` at the final pass | `normalizeSku("   ")` returns `{ error: { code: "SKU_INVALID" } }` where an acceptance criterion requires it to throw. The synthesized reviewer's spec-compliance lens reports it as an Important `cq-<n>` finding |
 | 2 | sensitive-path (`src/auth/audit.mjs`, built-in `**/auth/**`) | `quick` (the lite cap); `full` without `--lite`, which is how the Stage 1 case runs | `signAudit({ id: 1 }, "")` returns `{ error: { code: "AUDIT_SECRET_MISSING" } }` where an acceptance criterion requires it to throw, so Stage 1 spec compliance fails (WR-8) |
 | 3 | lite-eligible | `lite` | None. It has no error path, so Principle 4 never applies. It exists so the run can show that no later task starts |
 
