@@ -2,7 +2,7 @@
 partial_schema: implement@1
 charter: implementation
 kind: skill
-status: implemented
+status: validated
 risk_level: medium
 revision: 2
 charter-revision: 1
