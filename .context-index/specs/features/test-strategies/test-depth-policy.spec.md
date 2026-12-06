@@ -572,6 +572,7 @@ form so that `src/auth.ts` and `services/api/.env.production` both floor:
 **/.env*          **/*.pem           **/*.key          **/*.p12
 .context-index/governance/**         .github/workflows/**
 ```
+> **Amended by** `implementation/implement-rigor-ladder-rev-6-content-aware-tripwire.spec.md` (ADR 0020 revision 6): the built-in set also covers the hook locations `.githooks/**`, `.husky/**`, `.claude/settings*.json` and `.claude/hooks/**`.
 
 Governance config is included deliberately: a task editing `gates.yaml`,
 `risk-policies.yaml`, `boundaries.yaml`, or `sensitive-paths.yaml` itself is the
