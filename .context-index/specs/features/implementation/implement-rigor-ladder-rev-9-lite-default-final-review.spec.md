@@ -1,7 +1,8 @@
 ---
+partial_schema: implement@1
 charter: implementation
 kind: skill
-status: review-passed
+status: implemented
 risk_level: medium
 revision: 2
 charter-revision: 1
@@ -9,6 +10,33 @@ amends: .context-index/specs/features/implementation/implement-rigor-ladder.spec
 target-revision: 9
 created: 2026-12-06
 updated: 2026-12-06
+source-manifest:
+  sha: "1ad7f78"
+  files:
+    - .context-index/adrs/0020-implement-rigor-ladder.md
+    - docs/build-phase.md
+    - docs/cli-reference.md
+    - docs/concepts.md
+    - docs/configuration.md
+    - docs/getting-started.md
+    - docs/governance.md
+    - docs/skill-reference.md
+    - lib/cli/implement.mjs
+    - lib/cli/init-prompt-implement-rigor.mjs
+    - lib/implement/review-depth.mjs
+    - skills/build/references/pipeline/step-4-implement.md
+    - skills/implement/SKILL.md
+    - skills/implement/references/failure-path-exit-event.md
+    - skills/implement/references/lite-mode.md
+    - skills/implement/references/steps/step-3-final-review.md
+    - skills/implement/references/steps/step-4-completion.md
+    - skills/init/references/behavior-by-project-state.md
+    - skills/validate/SKILL.md
+    - skills/validate/references/report-format.md
+    - templates/risk-policies-template.yaml
+    - templates/risk-tiers/prototype/risk-policies.yaml
+    - tests/cli/implement-guard-paths.test.mjs
+  computed-at: "2026-12-06T23:46:58.026Z"
 adr: .context-index/adrs/0020-implement-rigor-ladder.md
 relates-to:
   - .context-index/specs/features/implementation/implement-rigor-ladder-rev-6-content-aware-tripwire.spec.md
