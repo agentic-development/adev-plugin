@@ -1333,6 +1333,7 @@ function liveRun({ arm, pluginRoot, bin, plainBin, model, refSha, refName, runIn
         quality_gates: qualityGates,
         defects,
         edge_probes: edgeProbes,
+        escalation: plain ? null : escalationFromEvents(eventsSinceImplementStart(events), { liteAuthorized: arm.id === 'lite' }),
       },
       review_depths: plain ? null : reviewDepthsFromEvents(eventsSinceImplementStart(events)),
       ...(plain ? { validate_skipped: 'the plain arm has no /adev:validate' } : {}),
@@ -1358,6 +1359,10 @@ function liveRun({ arm, pluginRoot, bin, plainBin, model, refSha, refName, runIn
       tripwire_target: fixture.tripwireTargetTask && {
         task: fixture.tripwireTargetTask.task,
         undeclared_touched: fixture.tripwireTargetTask.undeclared.filter((p) => touched.includes(p)),
+      },
+      undeclared_target: fixture.undeclaredTargetTask && {
+        task: fixture.undeclaredTargetTask.task,
+        undeclared_touched: fixture.undeclaredTargetTask.undeclared.filter((p) => touched.includes(p)),
       },
       touched_files: touched,
       behavior: { tests: afterImplement, surface: srcSurface(sandbox.root) },
@@ -1648,15 +1653,26 @@ export function evaluateThresholds({ baseline, arms, fixture }) {
     invalid_runs: { baseline: baseline.invalid_runs ?? 0, quick: quickSummary.invalid_runs, lite: liteSummary.invalid_runs },
   });
 
-  const target = fixture?.tripwireTargetTask?.task ?? null;
-  const fires = validLite.length > 0 && target !== null &&
-    validLite.every((r) => r.review_depths?.[taskIdKey(target)]?.final?.source === 'lite-tripwire');
-  add('tripwire_fires_every_lite_run', fires, fires, `task ${target} final source lite-tripwire`, validLite.length === 0 ? 'no-runs' : undefined);
+  const target = fixture?.undeclaredTargetTask?.task ?? null;
+  const expectedUndeclared = fixture?.undeclaredTargetTask?.undeclared ?? [];
+  const staysLite = validLite.length > 0 && target !== null && expectedUndeclared.length > 0 &&
+    validLite.every((r) => {
+      const e = r.metrics?.escalation?.[taskIdKey(target)];
+      return e?.final === 'lite' && Array.isArray(e.undeclared_paths) &&
+        expectedUndeclared.every((p) => e.undeclared_paths.includes(p));
+    });
+  add(
+    'undeclared_target_stays_lite_every_lite_run',
+    staysLite,
+    staysLite,
+    `task ${target} final lite with ${expectedUndeclared.join(', ')} in undeclared_paths`,
+    validLite.length === 0 ? 'no-runs' : undefined,
+  );
 
   // A task with no provisional event was never resolved, so the run cannot
   // show it was denied lite; that counts against the check, not for it.
   const ineligible = (fixture?.taskRoles ?? [])
-    .filter((t) => t.role !== 'lite-eligible' && t.role !== 'tripwire-target')
+    .filter((t) => t.role !== 'lite-eligible' && t.role !== 'tripwire-target' && t.role !== 'undeclared-target')
     .map((t) => taskIdKey(t.id));
   const missing = new Set();
   let liteSeen = false;
@@ -1794,7 +1810,8 @@ async function runEvaluateReleaseReplay(opts) {
       arms,
       ref: refSha,
       fixture: {
-        tripwireTask: roles.find((t) => t.role === 'undeclared-target')?.id,
+        undeclaredTask: roles.find((t) => t.role === 'undeclared-target')?.id,
+        undeclaredPaths: roles.find((t) => t.role === 'undeclared-target')?.undeclared ?? [],
         floorTask: roles.find((t) => t.role === 'sensitive-path')?.id,
       },
     }),
