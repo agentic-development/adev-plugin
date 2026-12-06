@@ -1,11 +1,12 @@
 // tests/lib/implement/review-depth-tripwire.test.mjs
 //
 // The lite final-pass tripwire: a task that resolved `lite` on the provisional
-// pass is re-checked against what it actually touched. An undeclared,
-// non-exempt path escalates it to `quick` (scope-mismatch); a sensitive or
-// boundary path, exempt or not and including gitignored files written since
-// the task started, also escalates it to `quick`, because a lite task always
-// runs under the lite cap; any other floor leg escalates it to `full`.
+// pass is re-checked against what it actually touched. An undeclared ordinary
+// path keeps it `lite` and is counted and listed; an undeclared governance
+// artifact or special entry escalates it to `quick`; a sensitive or boundary
+// path, exempt or not and including gitignored files written since the task
+// started, also escalates it to `quick`, because a lite task always runs under
+// the lite cap; any other floor leg escalates it to `full`.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -125,20 +126,75 @@ test("isTripwireExempt: empty, `.` and `..` segments and a leading `/` are never
     assert.equal(isTripwireExempt(p, "100644"), false, p);
 });
 
-// ── scope-mismatch → quick ──────────────────────────────────────────────────
+// ── undeclared ordinary paths → lite, counted and listed ────────────────────
 
-test("lite task touching an undeclared source file escalates to quick (tracked and untracked)", () => {
+// The undeclared advisory: the keys and the LITE_UNDECLARED_PATHS warning.
+function advisory(r) {
+  const w = r.warnings.find((x) => x.code === "LITE_UNDECLARED_PATHS");
+  return {
+    undeclared_count: r.undeclared_count,
+    undeclared_paths: r.undeclared_paths,
+    warning: w ? { task_id: w.task_id, count: w.count } : null,
+  };
+}
+const NO_ADVISORY = { undeclared_count: undefined, undeclared_paths: undefined, warning: null };
+const listed = (count, paths) => ({ undeclared_count: count, undeclared_paths: paths, warning: { task_id: "7", count } });
+
+test("lite task touching an undeclared source file stays lite and lists it (tracked and untracked)", () => {
   withRepo({}, (dir) => {
     const base = snapshotWorkingTree(dir);
     writeFileSync(join(dir, "lib/x.mjs"), "export const x = 2;\n");
-    assert.deepEqual(outcome(finalPass(dir, base)), escalated("quick", ["scope-mismatch"]), "tracked lib/x.mjs");
+    const r = finalPass(dir, base);
+    assert.deepEqual(outcome(r), STAYS_LITE, "tracked lib/x.mjs");
+    assert.deepEqual(advisory(r), listed(1, ["lib/x.mjs"]), "tracked lib/x.mjs");
   });
   withRepo({}, (dir) => {
     const base = snapshotWorkingTree(dir);
     write(dir, "lib/y.mjs", "export const y = 1;\n");
     const r = finalPass(dir, base);
-    assert.deepEqual(outcome(r), escalated("quick", ["scope-mismatch"]), "untracked lib/y.mjs");
-    assert.equal(r.warnings.some((w) => w.code === "REVIEW_DEPTH_FLOOR_APPLIED"), false, "quick escalation is not a full floor");
+    assert.deepEqual(outcome(r), STAYS_LITE, "untracked lib/y.mjs");
+    assert.deepEqual(advisory(r), listed(1, ["lib/y.mjs"]), "untracked lib/y.mjs");
+    assert.equal(r.warnings.some((w) => w.code === "REVIEW_DEPTH_FLOOR_APPLIED"), false, "an advisory is not a floor");
+  });
+});
+
+test("25 undeclared source files: 20 listed, byte-wise sorted, count 25", () => {
+  withRepo({}, (dir) => {
+    const base = snapshotWorkingTree(dir);
+    const paths = Array.from({ length: 25 }, (_, i) => `src/f${String(i).padStart(2, "0")}.mjs`);
+    for (const p of [...paths].reverse()) write(dir, p);
+    const r = finalPass(dir, base);
+    assert.deepEqual(outcome(r), STAYS_LITE);
+    assert.deepEqual(advisory(r), listed(25, paths.slice(0, 20)));
+  });
+});
+
+test("an undeclared app/[id]/page.tsx is counted but not listed", () => {
+  withRepo({}, (dir) => {
+    const base = snapshotWorkingTree(dir);
+    write(dir, "app/[id]/page.tsx", "export default 1;\n");
+    const r = finalPass(dir, base);
+    assert.deepEqual(outcome(r), STAYS_LITE);
+    assert.deepEqual(advisory(r), listed(1, []));
+  });
+});
+
+test("an undeclared path in a task that also escalates carries no undeclared keys", () => {
+  withRepo({}, (dir) => {
+    const base = snapshotWorkingTree(dir);
+    write(dir, "lib/y.mjs");
+    write(dir, ".context-index/notes.md");
+    const r = finalPass(dir, base);
+    assert.deepEqual(outcome(r), escalated("quick", ["governance-artifact"]));
+    assert.deepEqual(advisory(r), NO_ADVISORY);
+  });
+  withRepo({}, (dir) => {
+    const base = snapshotWorkingTree(dir);
+    write(dir, "lib/y.mjs");
+    write(dir, "lib/auth/token.mjs");
+    const r = finalPass(dir, base);
+    assert.deepEqual(outcome(r), capped(["sensitive-path"]));
+    assert.deepEqual(advisory(r), NO_ADVISORY);
   });
 });
 
@@ -150,14 +206,16 @@ test("a declared file edited by the lite task keeps lite", () => {
   });
 });
 
-test("undeclared tests/ or docs/ file keeps lite", () => {
+test("undeclared tests/ or docs/ file keeps lite with no undeclared keys", () => {
   withRepo({ "docs/guide.md": "old\n" }, (dir) => {
     const base = snapshotWorkingTree(dir);
     write(dir, "tests/new.test.mjs", "// t\n");
     writeFileSync(join(dir, "docs/guide.md"), "new\n");
     write(dir, "lib/a.test.mjs", "// t\n");
     write(dir, "pkg/README.md", "# pkg\n");
-    assert.deepEqual(outcome(finalPass(dir, base)), STAYS_LITE);
+    const r = finalPass(dir, base);
+    assert.deepEqual(outcome(r), STAYS_LITE);
+    assert.deepEqual(advisory(r), NO_ADVISORY);
   });
 });
 
@@ -391,11 +449,13 @@ test("a gitignored path crossing a boundary escalates to quick under the lite ca
   });
 });
 
-test("gitignored paths never feed scope-mismatch", () => {
+test("gitignored paths never enter the undeclared listing", () => {
   withRepo({ ".gitignore": "build/\n" }, (dir) => {
     const base = snapshotWorkingTree(dir);
     write(dir, "build/out.js", "x\n");
-    assert.deepEqual(outcome(finalPass(dir, base, { inProgressAt: null })), STAYS_LITE);
+    const r = finalPass(dir, base, { inProgressAt: null });
+    assert.deepEqual(outcome(r), STAYS_LITE);
+    assert.deepEqual(advisory(r), NO_ADVISORY);
   });
 });
 
@@ -416,11 +476,13 @@ test("listIgnoredWrittenSince: cut-off is sinceMs - 2 s, inclusive; null keeps a
 
 // ── keyed on provisionalDepth, not on re-evaluating the grant ───────────────
 
-test("provisionalDepth lite without liteFlag still runs the tripwire and escalates", () => {
+test("provisionalDepth lite without liteFlag still runs the tripwire and lists the path", () => {
   withRepo({}, (dir) => {
     const base = snapshotWorkingTree(dir);
     write(dir, "lib/y.mjs");
-    assert.deepEqual(outcome(finalPass(dir, base, { liteFlag: false })), escalated("quick", ["scope-mismatch"]));
+    const r = finalPass(dir, base, { liteFlag: false });
+    assert.deepEqual(outcome(r), STAYS_LITE);
+    assert.deepEqual(advisory(r), listed(1, ["lib/y.mjs"]));
   });
 });
 
@@ -437,7 +499,7 @@ test("liteFlag with provisionalDepth quick resolves quick, never lite", () => {
   });
 });
 
-test("a non-lite final pass sees no gitignored paths and has no scope-mismatch leg", () => {
+test("a non-lite final pass sees no gitignored paths and has no tripwire leg", () => {
   withRepo({ ".gitignore": ".env\n" }, (dir) => {
     const base = snapshotWorkingTree(dir);
     write(dir, ".env", "TOKEN=1\n");
@@ -445,6 +507,7 @@ test("a non-lite final pass sees no gitignored paths and has no scope-mismatch l
     const r = finalPass(dir, base, { provisionalDepth: "quick" });
     assert.equal(r.depth, "quick");
     assert.deepEqual(r.floor_legs, []);
+    assert.equal("undeclared_count" in r, false);
   });
 });
 
@@ -452,4 +515,22 @@ test("the tripwire needs a diff range: MISSING_DIFF_RANGE without baseSha", () =
   withRepo({}, (dir) => {
     assert.throws(() => finalPass(dir, undefined), (err) => err.code === "MISSING_DIFF_RANGE");
   });
+});
+
+test("no resolution in this suite ever carries a scope-mismatch leg", () => {
+  const cases = [
+    (dir) => write(dir, "lib/y.mjs"),
+    (dir) => write(dir, ".context-index/notes.md"),
+    (dir) => symlinkSync("x.mjs", join(dir, "lib/link.mjs")),
+    (dir) => write(dir, "lib/auth/token.mjs"),
+    (dir) => write(dir, "docs/x.md"),
+  ];
+  for (const act of cases) {
+    withRepo({}, (dir) => {
+      const base = snapshotWorkingTree(dir);
+      act(dir);
+      const r = finalPass(dir, base);
+      assert.equal(JSON.stringify(r).includes("scope-mismatch"), false, JSON.stringify(r));
+    });
+  }
 });

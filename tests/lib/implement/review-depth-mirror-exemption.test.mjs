@@ -1,10 +1,11 @@
 // tests/lib/implement/review-depth-mirror-exemption.test.mjs
 //
 // The lite tripwire's provider-mirror exemption. A touch to
-// `providers/<p>/skills/<rest>` is left out of scope-mismatch only when it is
-// exactly what scripts/sync-provider-skills.mjs produces from `skills/<rest>`
-// and the task declared or touched that canonical file. The sensitive-path and
-// boundary legs still see the mirror path.
+// `providers/<p>/skills/<rest>` is exempt (unlisted) only when it is exactly
+// what scripts/sync-provider-skills.mjs produces from `skills/<rest>` and the
+// task declared or touched that canonical file. Any other undeclared mirror
+// touch keeps the task `lite` and is listed in `undeclared_paths`. The
+// sensitive-path and boundary legs still see the mirror path.
 //
 // The mirror bodies here are written out by hand rather than computed with the
 // generator, so a defect in the generator cannot make these cases agree with it.
@@ -99,9 +100,16 @@ function finalPass(dir, baseSha, { declared = [SKILL, REF], ...overrides } = {})
   });
 }
 
-const pick = (r) => ({ depth: r.depth, floor_legs: r.floor_legs, escalated_from: r.escalated_from, floor_cap: r.floor_cap });
+const pick = (r) => ({
+  depth: r.depth,
+  floor_legs: r.floor_legs,
+  escalated_from: r.escalated_from,
+  floor_cap: r.floor_cap,
+  ...("undeclared_count" in r ? { undeclared_count: r.undeclared_count, undeclared_paths: r.undeclared_paths } : {}),
+});
 const LITE = { depth: "lite", floor_legs: [], escalated_from: null, floor_cap: null };
-const QUICK = { depth: "quick", floor_legs: ["scope-mismatch"], escalated_from: "lite", floor_cap: null };
+// A non-exact mirror: the task stays lite and the mirror paths are listed.
+const liteListed = (...paths) => ({ ...LITE, undeclared_count: paths.length, undeclared_paths: [...paths].sort() });
 const SPECIAL_ENTRY = { depth: "quick", floor_legs: ["special-entry"], escalated_from: "lite", floor_cap: null };
 // A sensitive-path or boundary leg in the tripwire, which always runs under the lite cap.
 const capped = (legs) => ({ depth: "quick", floor_legs: legs, escalated_from: "lite", floor_cap: "quick" });
@@ -195,7 +203,7 @@ test("an edited declared SKILL.md plus the sync's real output stays lite", () =>
 
 // ── mode: a mirror has its canonical file's executable bit ──────────────────
 
-test("a mirror chmod'd away from its canonical file's mode escalates to quick", () => {
+test("a mirror chmod'd away from its canonical file's mode stays lite and is listed", () => {
   for (const [label, canonicalMode, mirrorMode] of [["mirror +x, canonical -x", 0o644, 0o755], ["mirror -x, canonical +x", 0o755, 0o644]]) {
     withRepo((dir) => {
       chmodSync(join(dir, REF), canonicalMode);
@@ -204,7 +212,7 @@ test("a mirror chmod'd away from its canonical file's mode escalates to quick", 
       git(dir, "commit", "-q", "--allow-empty", "-m", "mode");
       const base = snapshotWorkingTree(dir);
       chmodSync(join(dir, REF_MIRROR), mirrorMode);
-      assert.deepEqual(pick(finalPass(dir, base, { declared: [REF] })), QUICK, label);
+      assert.deepEqual(pick(finalPass(dir, base, { declared: [REF] })), liteListed(REF_MIRROR), label);
     });
   }
 });
@@ -220,16 +228,16 @@ test("a mirror chmod'd back to its declared canonical file's mode stays lite", (
   });
 });
 
-test("a regenerated mirror whose mode also changed escalates to quick", () => {
+test("a regenerated mirror whose mode also changed stays lite and is listed", () => {
   withRepo((dir) => {
     const base = snapshotWorkingTree(dir);
     regenerate(dir);
     chmodSync(join(dir, "providers/opencode/skills/foo/references/notes.md"), 0o755);
-    assert.deepEqual(pick(finalPass(dir, base)), QUICK);
+    assert.deepEqual(pick(finalPass(dir, base)), liteListed("providers/opencode/skills/foo/references/notes.md"));
   });
 });
 
-test("a new mirror whose executable bit differs from its canonical file escalates to quick", () => {
+test("a new mirror whose executable bit differs from its canonical file stays lite and is listed", () => {
   for (const [label, canonicalMode, mirrorMode] of [["canonical +x, mirror -x", 0o755, 0o644], ["canonical -x, mirror +x", 0o644, 0o755]]) {
     withRepo((dir) => {
       const base = snapshotWorkingTree(dir);
@@ -237,13 +245,13 @@ test("a new mirror whose executable bit differs from its canonical file escalate
       write(dir, "providers/codex/skills/foo/scripts/run.sh", "#!/bin/sh\n");
       chmodSync(join(dir, "skills/foo/scripts/run.sh"), canonicalMode);
       chmodSync(join(dir, "providers/codex/skills/foo/scripts/run.sh"), mirrorMode);
-      assert.deepEqual(pick(finalPass(dir, base, { declared: ["skills/foo/scripts/run.sh"] })), QUICK, label);
+      assert.deepEqual(pick(finalPass(dir, base, { declared: ["skills/foo/scripts/run.sh"] })), liteListed("providers/codex/skills/foo/scripts/run.sh"), label);
     });
   }
 });
 
 test("a new mirror of a declared, untouched executable canonical file needs the base mode", () => {
-  for (const [label, mirrorMode, expected] of [["mirror +x", 0o755, LITE], ["mirror -x", 0o644, QUICK]]) {
+  for (const [label, mirrorMode, expected] of [["mirror +x", 0o755, LITE], ["mirror -x", 0o644, liteListed("providers/codex/skills/foo/scripts/run.sh")]]) {
     withRepo((dir) => {
       write(dir, "skills/foo/scripts/run.sh", "#!/bin/sh\n");
       chmodSync(join(dir, "skills/foo/scripts/run.sh"), 0o755);
@@ -257,43 +265,43 @@ test("a new mirror of a declared, untouched executable canonical file needs the 
   }
 });
 
-// ── scope-mismatch → quick ──────────────────────────────────────────────────
+// ── a non-exact mirror stays lite and is listed ─────────────────────────────
 
-test("a modified mirror whose canonical file was deleted escalates to quick", () => {
+test("a modified mirror whose canonical file was deleted stays lite and is listed", () => {
   withRepo((dir) => {
     const base = snapshotWorkingTree(dir);
     rmSync(join(dir, REF));
     write(dir, "providers/codex/skills/foo/references/notes.md", "new notes\n");
     rmSync(join(dir, "providers/opencode/skills/foo/references/notes.md"));
-    assert.deepEqual(pick(finalPass(dir, base, { declared: [REF] })), QUICK);
+    assert.deepEqual(pick(finalPass(dir, base, { declared: [REF] })), liteListed(REF_MIRROR));
   });
 });
 
 // The mirror is an exact regeneration here, so only the scope condition can
-// reject it.
-test("an exact mirror whose canonical counterpart is neither declared nor touched escalates to quick", () => {
+// keep it from being exempt.
+test("an exact mirror whose canonical counterpart is neither declared nor touched stays lite and is listed", () => {
   withRepo((dir) => {
     write(dir, "providers/codex/skills/foo/references/notes.md", "stale\n");
     git(dir, "commit", "-qam", "stale mirror");
     const base = snapshotWorkingTree(dir);
     write(dir, "providers/codex/skills/foo/references/notes.md", "old notes\n");
-    assert.deepEqual(pick(finalPass(dir, base, { declared: [SKILL] })), QUICK);
+    assert.deepEqual(pick(finalPass(dir, base, { declared: [SKILL] })), liteListed(REF_MIRROR));
   });
 });
 
-test("a mirror hand-edited away from the generator output escalates to quick", () => {
+test("a mirror hand-edited away from the generator output stays lite and is listed", () => {
   const edits = [
-    ["SKILL.md body", (dir) => write(dir, "providers/codex/skills/foo/SKILL.md", skillBody(`Do foo.${CODEX_SUFFIX}`, "new body, edited"))],
-    ["SKILL.md without the provider suffix", (dir) => write(dir, "providers/opencode/skills/foo/SKILL.md", skillBody("Do foo.", "new body"))],
-    ["SKILL.md with the other provider's suffix", (dir) => write(dir, "providers/codex/skills/foo/SKILL.md", skillBody(`Do foo.${OPENCODE_SUFFIX}`, "new body"))],
-    ["companion with a trailing newline added", (dir) => write(dir, "providers/codex/skills/foo/references/notes.md", "new notes\n\n")],
+    ["SKILL.md body", "providers/codex/skills/foo/SKILL.md", (dir) => write(dir, "providers/codex/skills/foo/SKILL.md", skillBody(`Do foo.${CODEX_SUFFIX}`, "new body, edited"))],
+    ["SKILL.md without the provider suffix", "providers/opencode/skills/foo/SKILL.md", (dir) => write(dir, "providers/opencode/skills/foo/SKILL.md", skillBody("Do foo.", "new body"))],
+    ["SKILL.md with the other provider's suffix", "providers/codex/skills/foo/SKILL.md", (dir) => write(dir, "providers/codex/skills/foo/SKILL.md", skillBody(`Do foo.${OPENCODE_SUFFIX}`, "new body"))],
+    ["companion with a trailing newline added", REF_MIRROR, (dir) => write(dir, "providers/codex/skills/foo/references/notes.md", "new notes\n\n")],
   ];
-  for (const [label, edit] of edits) {
+  for (const [label, edited, edit] of edits) {
     withRepo((dir) => {
       const base = snapshotWorkingTree(dir);
       regenerate(dir);
       edit(dir);
-      assert.deepEqual(pick(finalPass(dir, base)), QUICK, label);
+      assert.deepEqual(pick(finalPass(dir, base)), liteListed(edited), label);
     });
   }
 });
@@ -309,25 +317,25 @@ test("a mirror that is a symlink escalates to quick as a special entry, even whe
   });
 });
 
-test("a deleted mirror whose canonical counterpart still exists escalates to quick", () => {
+test("a deleted mirror whose canonical counterpart still exists stays lite and is listed", () => {
   withRepo((dir) => {
     const base = snapshotWorkingTree(dir);
     regenerate(dir, { skill: false, ref: true });
     rmSync(join(dir, "providers/codex/skills/foo/references/notes.md"));
-    assert.deepEqual(pick(finalPass(dir, base)), QUICK);
+    assert.deepEqual(pick(finalPass(dir, base)), liteListed(REF_MIRROR));
   });
 });
 
-test("an unknown provider directory escalates to quick", () => {
+test("an unknown provider directory stays lite and is listed", () => {
   withRepo((dir) => {
     const base = snapshotWorkingTree(dir);
     regenerate(dir, { skill: false, ref: true });
     write(dir, "providers/cursor/skills/foo/references/notes.md", "new notes\n");
-    assert.deepEqual(pick(finalPass(dir, base)), QUICK);
+    assert.deepEqual(pick(finalPass(dir, base)), liteListed("providers/cursor/skills/foo/references/notes.md"));
   });
 });
 
-test("a path the generator never writes escalates to quick, matching canonical bytes or not", () => {
+test("a path the generator never writes stays lite and is listed, matching canonical bytes or not", () => {
   const cases = [
     ["codex agents/ (provider-owned)", "skills/foo/agents/openai.yaml", "providers/codex/skills/foo/agents/openai.yaml"],
     ["opencode agents/ (never mirrored)", "skills/foo/agents/x.md", "providers/opencode/skills/foo/agents/x.md"],
@@ -339,48 +347,48 @@ test("a path the generator never writes escalates to quick, matching canonical b
       const base = snapshotWorkingTree(dir);
       write(dir, canonical, "same\n");
       write(dir, mirror, "same\n");
-      assert.deepEqual(pick(finalPass(dir, base, { declared: [canonical] })), QUICK, label);
+      assert.deepEqual(pick(finalPass(dir, base, { declared: [canonical] })), liteListed(mirror), label);
     });
   }
 });
 
-test("a skill directory without a SKILL.md is not synced: its mirror escalates to quick", () => {
+test("a skill directory without a SKILL.md is not synced: its mirror stays lite and is listed", () => {
   withRepo((dir) => {
     const base = snapshotWorkingTree(dir);
     write(dir, "skills/bare/references/x.md", "x\n");
     write(dir, "providers/codex/skills/bare/references/x.md", "x\n");
-    assert.deepEqual(pick(finalPass(dir, base, { declared: ["skills/bare/references/x.md"] })), QUICK);
+    assert.deepEqual(pick(finalPass(dir, base, { declared: ["skills/bare/references/x.md"] })), liteListed("providers/codex/skills/bare/references/x.md"));
   });
 });
 
 // ── fail closed ─────────────────────────────────────────────────────────────
 
-test("the generator throwing fails closed: quick", () => {
+test("the generator throwing fails closed: every regenerated mirror is listed", () => {
   withRepo((dir) => {
     const base = snapshotWorkingTree(dir);
     regenerate(dir);
     const mirrorGenerator = () => {
       throw new Error("boom");
     };
-    assert.deepEqual(pick(finalPass(dir, base, { mirrorGenerator })), QUICK);
+    assert.deepEqual(pick(finalPass(dir, base, { mirrorGenerator })), liteListed("providers/codex/skills/foo/SKILL.md", "providers/opencode/skills/foo/SKILL.md", REF_MIRROR, "providers/opencode/skills/foo/references/notes.md"));
   });
 });
 
-test("a declared canonical file that is missing from the working tree fails closed: quick", () => {
+test("a declared canonical file that is missing from the working tree fails closed: its mirror is listed", () => {
   withRepo((dir) => {
     const base = snapshotWorkingTree(dir);
     write(dir, "providers/codex/skills/foo/references/gone.md", "x\n");
-    assert.deepEqual(pick(finalPass(dir, base, { declared: ["skills/foo/references/gone.md"] })), QUICK);
+    assert.deepEqual(pick(finalPass(dir, base, { declared: ["skills/foo/references/gone.md"] })), liteListed("providers/codex/skills/foo/references/gone.md"));
   });
 });
 
-test("a canonical file that is a symlink fails closed: quick", () => {
+test("a canonical file that is a symlink fails closed: its mirror is listed", () => {
   withRepo((dir) => {
     write(dir, "outside.md", "x\n");
     const base = snapshotWorkingTree(dir);
     symlinkSync("../../../outside.md", join(dir, "skills/foo/references/linked.md"));
     write(dir, "providers/codex/skills/foo/references/linked.md", "x\n");
-    assert.deepEqual(pick(finalPass(dir, base, { declared: ["skills/foo/references/linked.md"] })), QUICK);
+    assert.deepEqual(pick(finalPass(dir, base, { declared: ["skills/foo/references/linked.md"] })), liteListed("providers/codex/skills/foo/references/linked.md"));
   });
 });
 
