@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, writeFileSync, rmSync, utimesSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, rmSync, utimesSync } from "node:fs";
 import { join } from "node:path";
 import { resolveImplementReviewDepth } from "../../lib/implement/review-depth.mjs";
 import { loadRigorPolicies } from "../../lib/governance/rigor-mode.mjs";
@@ -12,6 +12,7 @@ import {
   git, write, commitAll, runVerb, runVerbRaw, okJson, readLog, sidecar, makeFixture,
   startRun, markInProgress, snapshot,
 } from "./implement-depth-fixture.mjs";
+import { PLUGIN_ROOT } from "../helpers.mjs";
 
 const CONTRACT_KEYS = ["floor_applied", "floor_legs", "depth", "pass", "plan", "source", "task_id"].sort();
 
@@ -202,6 +203,18 @@ describe("adev implement resolve-depth", () => {
 });
 
 describe("adev implement resolve-depth: the rigor ladder", () => {
+  it("the scaffolded standard policy grants lite on a low-risk spec", (t) => {
+    const policies = readFileSync(join(PLUGIN_ROOT, "templates", "risk-policies-template.yaml"), "utf8");
+    const { dir } = makeFixture(t, { declared: "lib/a.mjs", policies });
+    const flags = okJson(runVerbRaw("check-flags", dir, "--spec", SPEC));
+    assert.equal(flags.lite_authorized, true);
+    assert.equal(flags.lite_source, "policy");
+    const out = okJson(run(dir, ...IDS, "--run-base", flags.run_base));
+    assert.equal(out.depth, "lite");
+    assert.equal(out.source, "lite-grant");
+    assert.equal(out.lite_source, "policy");
+  });
+
   it("--lite --run-base <sha> grants lite on the provisional pass", (t) => {
     const { dir, head } = makeFixture(t, { declared: "lib/a.mjs" });
     const out = okJson(run(dir, ...IDS, "--lite", "--run-base", head, "--pass", "provisional"));
