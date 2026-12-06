@@ -1,7 +1,8 @@
 ---
+partial_schema: implement@1
 charter: implementation
 kind: skill
-status: review-passed
+status: implemented
 risk_level: medium
 revision: 3
 charter-revision: 1
@@ -9,6 +10,29 @@ amends: .context-index/specs/features/implementation/implement-rigor-ladder.spec
 target-revision: 7
 created: 2026-12-06
 updated: 2026-12-06
+source-manifest:
+  sha: "867bce6"
+  files:
+    - .context-index/adrs/0020-implement-rigor-ladder.md
+    - .context-index/specs/cross-cutting/skill-body-progressive-disclosure.spec.md
+    - cli/index.mjs
+    - docs/cli-reference.md
+    - docs/concepts.md
+    - docs/skill-reference.md
+    - lib/cli/implement.mjs
+    - lib/cli/plan.mjs
+    - lib/implement/review-depth.mjs
+    - skills/implement/SKILL.md
+    - skills/implement/references/lite-mode.md
+    - skills/implement/references/steps/step-2-per-task-loop.md
+    - skills/plan/references/plan-reviewer-prompt.md
+    - skills/plan/references/steps/step-5-write-the-plan.md
+    - tests/cli/implement-land-artifacts.test.mjs
+    - tests/cli/plan-check-declared.test.mjs
+    - tests/evals/implement-rigor-ladder/replay-distribution.mjs
+    - tests/evals/implement-rigor-ladder/results/distribution.json
+    - tests/skills/tripwire-noise-skill-text.test.mjs
+  computed-at: "2026-12-06T17:53:59.858Z"
 adr: .context-index/adrs/0020-implement-rigor-ladder.md
 relates-to:
   - .context-index/specs/features/implementation/implement-rigor-ladder-rev-6-content-aware-tripwire.spec.md
