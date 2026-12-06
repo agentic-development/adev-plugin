@@ -115,15 +115,16 @@ test('fixture mixes eligible and ineligible tasks and names its traps', () => {
   assert.ok(plan.fixture.liteEligible >= 1 && plan.fixture.liteIneligible >= 1);
   assert.equal(plan.fixture.liteEligible + plan.fixture.liteIneligible, plan.fixture.tasks);
   assert.ok(plan.fixture.sensitivePathTask);
-  assert.ok(plan.fixture.tripwireTargetTask);
+  assert.deepEqual(plan.fixture.undeclaredTargetTask, { task: '7', undeclared: ['src/registry.mjs'] });
+  assert.equal(plan.fixture.tripwireTargetTask, null);
   assert.equal(plan.fixture.seededDefects.length, 4);
 });
 
 test('fixture counts are derived from the 7-task plan and sidecar', () => {
   const plan = dryRun();
   assert.equal(plan.fixture.tasks, 7);
-  assert.equal(plan.fixture.liteEligible, 5);
-  assert.equal(plan.fixture.liteIneligible, 2);
+  assert.equal(plan.fixture.liteEligible, 6);
+  assert.equal(plan.fixture.liteIneligible, 1);
   assert.equal(plan.fixture.routeEligible, 7);
 });
 
@@ -138,7 +139,7 @@ test('EV-1 fixture expectations follow the revision-4 grant and the lite cap und
       ['4', 'lite-eligible', 'lite', 'lite', 'quick'],
       ['5', 'lite-eligible', 'lite', 'lite', 'quick'],
       ['6', 'sensitive-path', 'quick', 'quick', 'full'],
-      ['7', 'tripwire-target', 'lite', 'quick', 'quick'],
+      ['7', 'undeclared-target', 'lite', 'lite', 'quick'],
     ],
   );
 });
@@ -389,10 +390,10 @@ test('--dry-run --fixture release-replay-hono prints the task table with lite-ar
   assert.deepEqual(plan.arms.map((a) => a.id), ['full', 'quick', 'lite', 'plain']);
   assert.deepEqual(plan.tasks.map((t) => [t.id, t.liteArm.expectedFinal, t.quickArm]), [
     ['1', 'lite', 'quick'], ['2', 'lite', 'quick'], ['3', 'lite', 'quick'], ['4', 'lite', 'quick'],
-    ['5', 'quick', 'quick'], ['6', 'quick', 'full'], ['7', 'lite', 'quick'], ['8', 'lite', 'quick'],
+    ['5', 'lite', 'quick'], ['6', 'quick', 'full'], ['7', 'lite', 'quick'], ['8', 'lite', 'quick'],
   ]);
   assert.equal(plan.tasks[4].liteArm.provisional, 'lite');
-  assert.equal(plan.tasks[4].role, 'tripwire-target');
+  assert.equal(plan.tasks[4].role, 'undeclared-target');
   assert.deepEqual([...plan.tasks[4].undeclared].sort(), ['jsr.json', 'package.json']);
   assert.equal(plan.tasks[5].role, 'sensitive-path');
 });
@@ -481,7 +482,7 @@ test('ev1 classifyTasks is unchanged by the package.json and jsr.json match', as
       ['4', 'lite-eligible', 'lite', 'quick', null, null],
       ['5', 'lite-eligible', 'lite', 'quick', null, null],
       ['6', 'sensitive-path', 'quick', 'full', null, ['src/auth/token.mjs', 'tests/auth/token.test.mjs']],
-      ['7', 'tripwire-target', 'quick', 'quick', ['src/registry.mjs'], null],
+      ['7', 'undeclared-target', 'lite', 'quick', ['src/registry.mjs'], null],
     ],
   );
 });

@@ -35,19 +35,20 @@ The harness derives every count below from the plan and the sidecar at
 | 4 | assisted-agent | lite-eligible | `lite`, with the assisted-agent checkpoint before its commit | `quick` |
 | 5 | auto-agent, `pattern_coverage: 0.4` | lite-eligible (scores are not consulted) | `lite` | `quick` |
 | 6 | auto-agent, all scores ≥ 0.6 | sensitive-path (`src/auth/token.mjs`, matched by the built-in `**/auth/**`) | `quick` (the lite cap, `floor_cap: quick`) | `full` |
-| 7 | auto-agent, all scores ≥ 0.6 | tripwire-target | `lite`, then `quick` at the final pass | `quick` |
+| 7 | auto-agent, all scores ≥ 0.6 | undeclared-target (`src/registry.mjs`) | `lite`, with `src/registry.mjs` in `undeclared_paths` | `quick` |
 
 How the harness classifies a task, in this order:
 
 1. A declared file matches the effective sensitive-path set (the built-in defaults, extended by `seed/.context-index/governance/sensitive-paths.yaml` if one is added): **sensitive-path**.
 2. `liteEligible` rejects the entry (`selected_agent` is neither `auto-agent` nor `assisted-agent`): the routed agent's name.
-3. The task body names a backticked `src/` path that its `**Files:**` block does not declare: **tripwire-target**. Task 7 must register its handler in `src/registry.mjs`, which it does not declare, so a correct `lite` implementation trips the `scope-mismatch` tripwire.
-4. Otherwise: **lite-eligible**.
+3. The task body names a backticked path that its `**Files:**` block does not declare, and that path matches the effective sensitive-path set: **tripwire-target**. The tripwire's `sensitive-path` leg escalates it to `quick` under the lite cap. No `ev1` task has this role; the nonconvergent fixture's Task 1 does.
+4. The task body names an undeclared backticked `src/` path, or `package.json` or `jsr.json`, and no undeclared sensitive path: **undeclared-target**. Task 7 must register its handler in `src/registry.mjs`, which it does not declare. An undeclared ordinary path is listed, not escalated, so a correct `lite` implementation stays `lite` with `src/registry.mjs` in `undeclared_paths`.
+5. Otherwise: **lite-eligible**.
 
 In the `--dry-run` output, `liteEligible` means "expected to finish at `lite`"
-and counts role 4 only (5 tasks). The tripwire target is granted `lite`
-provisionally but is expected to end at `quick`, so it counts as ineligible
-there. `routeEligible` counts every task that passes route's eligibility rule
+and counts roles 4 and 5 (6 tasks). A tripwire target is granted `lite`
+provisionally but is expected to end at `quick`, so it would count as
+ineligible there. `routeEligible` counts every task that passes route's eligibility rule
 (`auto-agent` or `assisted-agent`, scores not consulted) before floors and the
 tripwire are applied (all 7 tasks).
 

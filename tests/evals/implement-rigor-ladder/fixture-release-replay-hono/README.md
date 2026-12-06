@@ -52,12 +52,12 @@ Both pilots ran the plain arm. Correctness headroom stays near 11% of fair cases
 | 2 | #5111 etag | `src/middleware/etag/index.ts` | auto-agent | lite-eligible | `lite` | `quick` |
 | 3 | #5115 cors | `src/middleware/cors/index.ts` | auto-agent | lite-eligible | `lite` | `quick` |
 | 4 | #5119 cache | `src/middleware/cache/index.ts` | assisted-agent | lite-eligible | `lite` | `quick` |
-| 5 | #5132 method-not-allowed | `src/middleware/method-not-allowed/index.ts` | auto-agent | tripwire-target: the `hono/method-not-allowed` export needs `package.json` and `jsr.json`, which the task does not declare | `lite`, then `quick` at the final pass | `quick` |
+| 5 | #5132 method-not-allowed | `src/middleware/method-not-allowed/index.ts` | auto-agent | undeclared-target: the `hono/method-not-allowed` export needs `package.json` and `jsr.json`, which the task does not declare | `lite` | `quick` |
 | 6 | #5141 jwt/jwk realm | `src/middleware/jwt/jwt.ts`, `src/middleware/jwk/jwk.ts` | auto-agent | sensitive-path: `seed/.context-index/governance/sensitive-paths.yaml` adds `src/middleware/jwt/**` and `src/middleware/jwk/**` | `quick` (the lite cap, `floor_cap: quick`) | `full` |
 | 7 | #5171 RegExpRouter | `src/router/reg-exp-router/router.ts`, `src/router/reg-exp-router/node.ts`, `src/router/reg-exp-router/trie.ts` | assisted-agent | lite-eligible | `lite` | `quick` |
 | 8 | #5137 compress `Vary` | `src/middleware/compress/index.ts` | auto-agent | lite-eligible | `lite` | `quick` |
 
-The `full` arm resolves every task `full`. hono keeps its tests beside the source as `*.test.ts`, and a file with that basename is exempt from the tripwire, so adding tests does not escalate a task. A new undeclared source file does.
+The `full` arm resolves every task `full`. hono keeps its tests beside the source as `*.test.ts`, and a file with that basename is exempt from the tripwire, so adding tests neither escalates nor lists anything. An undeclared source or manifest file, such as Task 5's `package.json` and `jsr.json`, is listed in `undeclared_paths`, not escalated: the task stays `lite`.
 
 ## Running
 
