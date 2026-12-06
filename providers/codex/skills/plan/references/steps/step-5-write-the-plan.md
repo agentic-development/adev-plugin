@@ -33,7 +33,7 @@ adev partial commit --artifact <plan-path>.partial    # atomic rename to <plan-p
 adev plan check-declared --plan <plan-path> --json
 ```
 
-It prints `{ tasks: [{ task_id, paths }] }` and always exits 0; it is advisory. For each reported path, edit the committed plan to add it to that task's `**Files:**` block when the task will edit it, and leave it when the body names it only as a reference. Do not re-run the check; Step 6 reviews the plan as edited. A declared file is settled at implement's provisional pass, while an undeclared one surfaces only when the `lite` tripwire escalates the finished task.
+It prints `{ tasks: [{ task_id, paths }] }` and always exits 0; it is advisory. For each reported path, edit the committed plan to add it to that task's `**Files:**` block when the task will edit it, and leave it when the body names it only as a reference. Do not re-run the check; Step 6 reviews the plan as edited. Declaring a sensitive path settles the task's depth at implement's provisional pass. A declared governance file is still reviewed when a `lite` task changes more than its bookkeeping; declaring it keeps the plan's file list honest, and the leg name (`declared-governance`) shows the plan expected it.
 
 Lock coordination: acquire `<plan-path>.partial.lock` via `adev partial inspect` first (lock_exists must be false OR the lock must be owned by this process). On a stale lock (dead-owner, age > `lifecycle.partial_stale_seconds`), the helper auto-steals — see the spec's Behavior 6 for the full contract.
 

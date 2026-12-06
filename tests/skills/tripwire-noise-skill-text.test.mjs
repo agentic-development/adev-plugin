@@ -71,3 +71,17 @@ test("plan step 5 runs check-declared after adev partial commit and states the d
     assert.ok(guidance.includes(term), `the declaration guidance must name ${term}`);
   }
 });
+
+test("the declared-governance leg is named in the skill text and docs, and plan step 5 no longer says declaring settles a governance file", () => {
+  for (const rel of [
+    "skills/implement/graduated-review-depth.md",
+    "skills/implement/references/lite-mode.md",
+    "docs/concepts.md",
+    "docs/cli-reference.md",
+  ]) {
+    assert.ok(read(rel).includes("declared-governance"), `${rel} must name the declared-governance leg`);
+  }
+  const step5 = read("skills/plan/references/steps/step-5-write-the-plan.md");
+  assert.equal(step5.includes("A declared file is settled at implement's provisional pass"), false);
+  assert.ok(step5.includes("A declared governance file is still reviewed when a `lite` task changes more than its bookkeeping"));
+});

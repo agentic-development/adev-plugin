@@ -171,8 +171,16 @@ escalates, and always under the lite cap:
   `hygiene/blockers/` or `hygiene/recoveries/`, and otherwise a
   `governance-artifact` leg; an ordinary exempt path (below) or an exact
   provider-mirror regeneration is exempt; anything else is an advisory.
-  The two new legs give `quick` with `floor_cap: null` and never `full`;
-  with a floor leg they are recorded in `floor_legs` beside it. Output
+  A declared path in the same territory (a context-index path outside the
+  repo-root `tests/`, the run's plan file or its sidecar) is classified by
+  the same rules, and an escalating class (`governance-artifact` or
+  `special-entry`) gives the leg `declared-governance` instead; its other
+  classes add nothing, and a declared path is never counted or listed.
+  Declaring a governance file does not exempt its edit; only bookkeeping
+  does. The three tripwire-only legs (`governance-artifact`,
+  `special-entry`, `declared-governance`) give `quick` with
+  `floor_cap: null` and never `full`; each is recorded once, in first-seen
+  order, and with a floor leg they follow it in `floor_legs`. Output
   Contract K's own-lifecycle-log `M` touch is removed before any of this.
   A path is an ordinary exempt path when it is under `tests/` or `docs/`,
   or when its basename, anywhere in the tree, is `README.md` or
@@ -207,7 +215,7 @@ An escalation returns `escalated_from: lite`, the holding `floor_legs` and a
 branch for the returned depth (section 6) without a second final pass.
 `lite-mode.md` §3 has the escalated task's full procedure.
 
-**Warning visibility, final pass.** Echo each warning in the response's `warnings` to the operator-facing transcript, by code, in addition to the persisted event: `REVIEW_DEPTH_FLOOR_APPLIED` naming its legs, and `LITE_TRIPWIRE_ESCALATED` naming the task and legs. A `ROUTING_SIDECAR_MISSING` warning here repeats the one the provisional pass or the `batches` advisory already handled for this `run_base`, so do not echo it. The final pass raises no routing-score warning. Echo by warning code, never from `floor_applied`: a `governance-artifact` or `special-entry` escalation returns `floor_applied: true` and those legs in `floor_legs` with only a `LITE_TRIPWIRE_ESCALATED` warning. Never announce a `governance-artifact` or `special-entry` escalation as `REVIEW_DEPTH_FLOOR_APPLIED`. A sensitive-path or boundary escalation carries both warnings, and both are echoed. A task that stays `lite` with an advisory carries `LITE_UNDECLARED_PATHS`; echo it with the task id and count.
+**Warning visibility, final pass.** Echo each warning in the response's `warnings` to the operator-facing transcript, by code, in addition to the persisted event: `REVIEW_DEPTH_FLOOR_APPLIED` naming its legs, and `LITE_TRIPWIRE_ESCALATED` naming the task and legs. A `ROUTING_SIDECAR_MISSING` warning here repeats the one the provisional pass or the `batches` advisory already handled for this `run_base`, so do not echo it. The final pass raises no routing-score warning. Echo by warning code, never from `floor_applied`: a `governance-artifact`, `special-entry` or `declared-governance` escalation returns `floor_applied: true` and those legs in `floor_legs` with only a `LITE_TRIPWIRE_ESCALATED` warning. Never announce a `governance-artifact`, `special-entry` or `declared-governance` escalation as `REVIEW_DEPTH_FLOOR_APPLIED`. A sensitive-path or boundary escalation carries both warnings, and both are echoed. A task that stays `lite` with an advisory carries `LITE_UNDECLARED_PATHS`; echo it with the task id and count.
 
 **The `source` field.** Each `review_depth_resolved` event records where its
 depth came from:
@@ -239,7 +247,7 @@ pre-graduated flow.
 
 The default for a task with no floor leg and no `lite` grant, a task whose
 `boundary` or `sensitive-path` floor the lite cap lowered (`floor_cap:
-"quick"`), and the destination of a `governance-artifact`, `special-entry`,
+"quick"`), and the destination of a `governance-artifact`, `special-entry`, `declared-governance`,
 `sensitive-path` or `boundary` tripwire escalation. Skip the two-stage path
 and dispatch a **single** fresh reviewer subagent carrying the content of
 `synthesized-reviewer-prompt.md` from this skill directory, plus the union of

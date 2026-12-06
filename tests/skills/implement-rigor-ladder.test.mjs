@@ -476,7 +476,7 @@ test("depth contract: quick is the baseline, every floor leg is named, full is n
 test("depth contract: lite grant conditions, tripwire bound and LITE_TRIPWIRE_ESCALATED echo", () => {
   assert.match(depthContract, /lite-mode\.md/);
   assert.match(depthContract, /LITE_TRIPWIRE_ESCALATED/);
-  assert.match(depthContract, /The two new legs give `quick` with `floor_cap: null` and never `full`/);
+  assert.match(depthContract, /The three tripwire-only legs \(`governance-artifact`,\s+`special-entry`, `declared-governance`\) give `quick` with\s+`floor_cap: null` and never `full`/);
   assert.match(depthContract, /only a `routing`, `critical-finding` or `risk-level` leg gives `full`/);
   assert.match(depthContract, /`not-authorized`/);
   assert.match(depthContract, /provisional pass/);
@@ -665,8 +665,8 @@ test("lite-mode defers the uncommitted-sidecar relay to Step 2a and echoes the t
   assert.match(trip, /graduated-review-depth\.md/);
 });
 
-test("a governance-artifact or special-entry escalation is echoed as LITE_TRIPWIRE_ESCALATED, never as a floor (BEH-7)", () => {
-  const rule = /[Nn]ever announce a `governance-artifact` or `special-entry` escalation as `REVIEW_DEPTH_FLOOR_APPLIED`/;
+test("a governance-artifact, special-entry or declared-governance escalation is echoed as LITE_TRIPWIRE_ESCALATED, never as a floor (BEH-7)", () => {
+  const rule = /[Nn]ever announce a `governance-artifact`, `special-entry` or `declared-governance` escalation as `REVIEW_DEPTH_FLOOR_APPLIED`/;
   assert.match(depthContract, rule);
   assert.match(subsection(lite, "## 3."), rule);
   assert.doesNotMatch(depthContract, /`floor_applied` is\s+`true`, echo/);
