@@ -75,7 +75,7 @@ export function sidecar(entry = {}) {
   });
 }
 
-export function makeFixture(t, { declared = "new.txt", policies = "policies:\n  low:\n    implement_mode: quick\n" } = {}) {
+export function makeFixture(t, { declared = "new.txt", policies = "policies:\n  medium:\n    implement_mode: quick\n" } = {}) {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), "adev-resolve-depth-")));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   git(dir, "init", "-q");

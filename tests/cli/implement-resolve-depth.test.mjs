@@ -102,7 +102,7 @@ describe("adev implement resolve-depth", () => {
     assert.deepEqual(printed.floor_legs, []);
   });
 
-  it("with a policy that has no implement_mode for the spec's risk level, resolves quick with source default-quick", (t) => {
+  it("with a policy that has no medium implement_mode, resolves quick with source default-quick", (t) => {
     const { dir, specPath, planPath } = makeFixture(t, {
       policies: "policies:\n  high:\n    implement_mode: full\n  low:\n    review_mode: full\n",
     });
@@ -222,12 +222,12 @@ describe("adev implement resolve-depth: the rigor ladder", () => {
   });
 
   it("governance edited in the working tree after run_base does not change the result", (t) => {
-    const { dir } = makeFixture(t, { declared: "lib/a.mjs", policies: "policies:\n  low:\n    implement_mode: lite\n" });
+    const { dir } = makeFixture(t, { declared: "lib/a.mjs", policies: "policies:\n  medium:\n    implement_mode: lite\n" });
     const before = okJson(run(dir, ...IDS));
     assert.equal(before.depth, "lite");
     assert.equal(before.lite_source, "policy");
 
-    write(dir, POLICIES, "policies:\n  low:\n    implement_mode: full\n");
+    write(dir, POLICIES, "policies:\n  medium:\n    implement_mode: full\n");
     write(dir, ".context-index/governance/sensitive-paths.yaml", 'sensitive_paths:\n  - "lib/**"\n');
     write(dir, ".context-index/governance/boundaries.yaml",
       "boundaries:\n  - id: no-lib\n    severity: error\n    pattern: '^lib/'\n    exclude: []\n");

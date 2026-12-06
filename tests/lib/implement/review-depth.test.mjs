@@ -58,12 +58,33 @@ test("no policy and no tier resolves quick with source default-quick", () => {
   assert.deepEqual(r.warnings, []);
 });
 
-test("an absent policies map, or a policy for another risk level only, also falls back to default-quick", () => {
+test("an absent policies map, or a policy row other than medium only, also falls back to default-quick", () => {
   for (const policies of [undefined, null, { low: { implement_mode: "full" } }, { medium: {} }, { medium: { implement_mode: null } }]) {
     const r = resolveImplementReviewDepth({ ...base, policies, routingEntry: auto, pass: "provisional" });
     assert.equal(r.depth, "quick", `policies=${JSON.stringify(policies)}`);
     assert.equal(r.source, "default-quick", `policies=${JSON.stringify(policies)}`);
   }
+});
+
+test("the baseline reads the project-wide medium row whatever the spec's risk level", () => {
+  for (const risk_level of ["high", "medium", "low", undefined]) {
+    const r = resolveImplementReviewDepth({
+      ...base, spec: { risk_level, specPath: SPEC },
+      policies: { high: { implement_mode: "quick" }, medium: { implement_mode: "full" }, low: { implement_mode: "quick" } },
+      routingEntry: auto, pass: "provisional",
+    });
+    assert.equal(r.depth, "full", `risk_level=${risk_level}`);
+    assert.equal(r.source, "policy-baseline", `risk_level=${risk_level}`);
+  }
+});
+
+test("a high-risk spec with only a high implement_mode row resolves the default-quick baseline", () => {
+  const r = resolveImplementReviewDepth({
+    ...base, spec: { risk_level: "high", specPath: SPEC }, policies: { high: { implement_mode: "full" } },
+    routingEntry: auto, pass: "provisional",
+  });
+  assert.equal(r.depth, "quick");
+  assert.equal(r.source, "default-quick");
 });
 
 test("a spec with no risk_level is looked up as medium", () => {

@@ -187,10 +187,22 @@ test("no authorization: the Task-3 result plus lite_denied not-authorized, lite_
   });
 });
 
-test("a policy lite for another risk level does not authorize", () => {
-  const r = resolveImplementReviewDepth({ ...base, policies: { low: { implement_mode: "lite" } } });
+test("a policy lite on the low row does not authorize, even for a low-risk spec", () => {
+  const r = resolveImplementReviewDepth({
+    ...base, spec: { ...base.spec, risk_level: "low" }, policies: { low: { implement_mode: "lite" } },
+  });
+  assert.equal(r.lite_source, null);
   assert.equal(r.lite_denied, "not-authorized");
   assert.equal(r.depth, "quick");
+});
+
+test("a policy lite on the medium row authorizes a low-risk spec", () => {
+  const r = resolveImplementReviewDepth({
+    ...base, spec: { ...base.spec, risk_level: "low" }, policies: { medium: { implement_mode: "lite" } },
+  });
+  assert.equal(r.lite_source, "policy");
+  assert.equal(r.lite_denied, null);
+  assert.equal(r.depth, "lite");
 });
 
 test("high-risk auto-agent with --lite resolves quick with lite_denied high-risk", () => {
