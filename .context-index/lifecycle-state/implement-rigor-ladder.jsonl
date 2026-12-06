@@ -192,3 +192,4 @@
 {"event":"spec_amended","amendment_slug":"implement-rigor-ladder-rev-5-ev1-release-replay","amendment_path":".context-index/specs/features/implementation/implement-rigor-ladder-rev-5-ev1-release-replay.spec.md","target_revision":5,"ts":"2026-11-29T13:30:41.414Z"}
 {"event":"code_drift_detected","drift_source":".context-index/governance/risk-policies.yaml","drift_at":"2026-11-29T17:02:25.429Z","ts":"2026-11-29T17:02:25.429Z"}
 {"event":"code_drift_detected","drift_source":"cli/index.mjs","drift_at":"2026-11-29T14:42:10.109Z","ts":"2026-11-29T14:42:10.109Z"}
+{"event":"spec_amended","amendment_slug":"implement-rigor-ladder-rev-9-unwire-risk-level","amendment_path":".context-index/specs/features/implementation/implement-rigor-ladder-rev-9-unwire-risk-level.spec.md","target_revision":9,"ts":"2026-12-06T22:04:00.975Z"}
