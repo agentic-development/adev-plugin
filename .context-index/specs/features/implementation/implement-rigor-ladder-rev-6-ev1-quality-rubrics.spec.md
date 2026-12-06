@@ -46,7 +46,8 @@ EV-1 gains rubrics scored after the run from the run's recorded patch. They are 
 - At most `--max-mutants` mutants per run (default 40), drawn by a deterministic hash of the result name, mutant file, line and operator, spread across files in proportion to their added lines.
 - For each mutated file, the tests run are the `*.test.ts` files in the same directory. They first run on the unmutated tree; a file whose tests fail there is skipped and listed as `skipped_files`, with no mutant counted.
 - A mutant is **killed** when its test command exits non-zero or times out (`--mutant-timeout`, default 120 s), and **survives** otherwise.
-- Reported: `mutants`, `killed`, `score` (killed / mutants, or `null` with no mutant), and each survivor as `{ file, line, operator }`.
+- After every test command, the scorer kills each process still running from the rebuilt tree. A timeout kills vitest but not its fork workers, which are reparented to init and keep running a looping mutant; left alone, they accumulate until later test runs time out on load alone and count as kills.
+- Reported: `mutants`, `killed`, `timed_out` (the kills that were timeouts), `score` (killed / mutants, or `null` with no mutant), and each survivor as `{ file, line, operator }`.
 
 The same mutants are not generated for every arm, because every arm writes different code. The score compares how well each arm's tests guard each arm's own change, which is the quality TDD and review claim to improve.
 
@@ -81,6 +82,7 @@ This supersedes the rev-5 amendment's "EV-6: correctness headroom" section and i
 | A run's patch does not apply to the rebuilt seed | That result is listed with `error: "patch-failed"` and no rubric values; the other results are scored | Check that the result's `fixture_cache.prepared_at` matches the cache; re-prepare if the fixture changed |
 | The tests beside a mutated file fail on the unmutated tree | The file is listed in `skipped_files` and contributes no mutant | None; a run whose every file is skipped has `score: null` |
 | A live run is in progress | Not detected; scoring beside it skews that run's wall clock | Score only when no live run is going |
+| The machine is loaded while scoring | Test runs slow down and mutants time out; each timeout counts as a kill and raises the score | Check each result's `timed_out` and each arm's total in the summary; re-score on an idle machine when they are well above zero |
 
 ### Acceptance Criteria
 

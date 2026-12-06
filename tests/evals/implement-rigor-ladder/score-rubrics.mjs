@@ -60,6 +60,14 @@ function siblingTests(root, file) {
   return readdirSync(dir).filter((f) => /\.test\.[cm]?[jt]sx?$/.test(f)).map((f) => join(dirname(file), f));
 }
 
+// A timeout SIGKILLs vitest itself, not its fork workers, which are reparented
+// to init and keep spinning on a looping mutant. Unkilled, they pile up across
+// mutants until every later test run times out and counts as a kill.
+export function killSandboxProcesses(root) {
+  const pattern = realpathSync(root).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  spawnSync('pkill', ['-9', '-f', pattern]);
+}
+
 function makeRunTests(root, timeoutMs) {
   const vitest = join(root, 'node_modules', '.bin', 'vitest');
   return ({ file, text }) => {
@@ -79,6 +87,7 @@ function makeRunTests(root, timeoutMs) {
       });
       return { exitCode: r.status, timedOut: r.error?.code === 'ETIMEDOUT' || r.signal === 'SIGKILL' };
     } finally {
+      killSandboxProcesses(root);
       if (text !== undefined) writeFileSync(path, original);
     }
   };
@@ -113,6 +122,7 @@ export function summarizeRubrics(rubrics) {
       {
         runs: rows.length,
         test_strength: median(rows.map((r) => r.test_strength?.score)),
+        timed_out: rows.reduce((n, r) => n + (r.test_strength?.timed_out ?? 0), 0),
         undeclared_source_files: median(rows.map((r) => r.scope.undeclared_source_files.length)),
         source_vs_upstream: median(rows.map((r) => r.scope.source_vs_upstream)),
         test_to_source: median(rows.map((r) => r.scope.test_to_source)),
@@ -165,7 +175,7 @@ async function main(argv) {
     const started = Date.now();
     results[name] = scoreResult({ result, name, resultsDir: opts.resultsDir, cacheDir: dir, fixture, declared, upstreamLines, opts });
     const r = results[name];
-    console.log(`${name}: ${r.error ?? (opts.dryRun ? `${r.mutants_sampled}/${r.mutant_pool} mutants` : `R1 ${r.test_strength.killed}/${r.test_strength.mutants}`)}, ${r.scope.undeclared_source_files.length} undeclared, ${r.scope.source_vs_upstream}x upstream (${Math.round((Date.now() - started) / 1000)}s)`);
+    console.log(`${name}: ${r.error ?? (opts.dryRun ? `${r.mutants_sampled}/${r.mutant_pool} mutants` : `R1 ${r.test_strength.killed}/${r.test_strength.mutants} (${r.test_strength.timed_out} timed out)`)}, ${r.scope.undeclared_source_files.length} undeclared, ${r.scope.source_vs_upstream}x upstream (${Math.round((Date.now() - started) / 1000)}s)`);
   }
   if (opts.dryRun) return 0;
   const out = {

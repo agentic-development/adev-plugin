@@ -165,7 +165,10 @@ export function sampleMutants(pool, { max, seed }) {
 /**
  * R1. `runTests({ file })` runs the tests beside `file` on the unmutated
  * tree; `runTests({ file, text, mutant })` runs them with `file` replaced by
- * `text`. Each returns `{ exitCode, timedOut }`.
+ * `text`. Each returns `{ exitCode, timedOut }`. A timeout counts as a kill
+ * (a mutant that loops forever is detected) and is also counted in `timed_out`,
+ * since a share of timeouts well above zero means the machine was too loaded
+ * for the score to be trusted.
  */
 export function scoreTestStrength(mutants, { runTests }) {
   const byFile = new Map();
@@ -175,6 +178,7 @@ export function scoreTestStrength(mutants, { runTests }) {
   }
   let tested = 0;
   let killed = 0;
+  let timedOut = 0;
   const survived = [];
   const skipped = [];
   for (const [file, list] of byFile) {
@@ -186,9 +190,10 @@ export function scoreTestStrength(mutants, { runTests }) {
     for (const m of list) {
       const r = runTests({ file, text: m.text, mutant: m });
       tested++;
+      if (r.timedOut) timedOut++;
       if (r.timedOut || r.exitCode !== 0) killed++;
       else survived.push({ file, line: m.line, operator: m.operator });
     }
   }
-  return { mutants: tested, killed, score: tested > 0 ? round4(killed / tested) : null, survived, skipped_files: skipped };
+  return { mutants: tested, killed, timed_out: timedOut, score: tested > 0 ? round4(killed / tested) : null, survived, skipped_files: skipped };
 }

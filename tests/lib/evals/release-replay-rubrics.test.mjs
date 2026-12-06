@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
+import { killSandboxProcesses } from '../../evals/implement-rigor-ladder/score-rubrics.mjs';
 import {
   mutantsForLines,
   parsePatch,
@@ -125,11 +130,35 @@ test('scoreTestStrength skips files whose tests fail unmutated and counts kills 
   assert.deepEqual(r, {
     mutants: 2,
     killed: 1,
+    timed_out: 0,
     score: 0.5,
     survived: [{ file: 'src/a.ts', line: 2, operator: '&&' }],
     skipped_files: ['src/b.ts'],
   });
   assert.deepEqual(calls, ['src/a.ts:base', 'src/a.ts:A1', 'src/a.ts:A2', 'src/b.ts:base']);
   assert.equal(scoreTestStrength([], { runTests }).score, null);
-  assert.equal(scoreTestStrength([mutants[0]], { runTests: ({ text }) => (text ? { timedOut: true } : { exitCode: 0 }) }).killed, 1);
+  const looped = scoreTestStrength([mutants[0]], { runTests: ({ text }) => (text ? { timedOut: true } : { exitCode: 0 }) });
+  assert.equal(looped.killed, 1);
+  assert.equal(looped.timed_out, 1);
+});
+
+test('killSandboxProcesses kills orphaned processes running from the sandbox and leaves others alone', async () => {
+  const sandbox = realpathSync(mkdtempSync(join(tmpdir(), 'rubrics-kill-')));
+  const other = realpathSync(mkdtempSync(join(tmpdir(), 'rubrics-keep-')));
+  const idle = (dir) => spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)', join(dir, 'worker.js')], { stdio: 'ignore' });
+  const inside = idle(sandbox);
+  const outside = idle(other);
+  const exited = (child) => new Promise((done) => child.once('exit', (code, signal) => done(signal)));
+  try {
+    const insideExit = exited(inside);
+    killSandboxProcesses(sandbox);
+    assert.equal(await insideExit, 'SIGKILL');
+    assert.equal(outside.exitCode, null);
+    assert.equal(outside.signalCode, null);
+  } finally {
+    inside.kill('SIGKILL');
+    outside.kill('SIGKILL');
+    rmSync(sandbox, { recursive: true, force: true });
+    rmSync(other, { recursive: true, force: true });
+  }
 });
