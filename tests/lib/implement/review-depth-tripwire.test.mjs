@@ -104,11 +104,19 @@ test("isTripwireExempt: case-sensitive exemptions", () => {
     assert.equal(isTripwireExempt(p, "100644"), false, p);
 });
 
-test("isTripwireExempt: case-insensitive exclusions and symlinks", () => {
-  for (const p of ["docs/x.spec.md", "tests/X.SPEC.MD", ".context-index/a.test.mjs", ".Context-Index/tests/a.mjs", "tests/.context-index/x.md", "docs/.CONTEXT-INDEX/README.md"])
-    assert.equal(isTripwireExempt(p, "100644"), false, p);
+test("isTripwireExempt: context-index and *.spec.md shapes are decided by the classifier, not excluded here", () => {
+  for (const p of ["docs/x.spec.md", "tests/X.SPEC.MD", ".context-index/a.test.mjs", "tests/.context-index/x.md", "docs/.CONTEXT-INDEX/README.md"])
+    assert.equal(isTripwireExempt(p, "100644"), true, p);
+  assert.equal(isTripwireExempt(".Context-Index/tests/a.mjs", "100644"), false);
+  assert.equal(isTripwireExempt("lib/x.spec.md", "100644"), false);
+});
+
+test("isTripwireExempt: symlinks, gitlinks and control characters are never exempt", () => {
   assert.equal(isTripwireExempt("tests/link.mjs", "120000"), false);
   assert.equal(isTripwireExempt("pkg/README.md", "120000"), false);
+  assert.equal(isTripwireExempt("tests/sub", "160000"), false);
+  assert.equal(isTripwireExempt("tests/a\nb.mjs", "100644"), false);
+  assert.equal(isTripwireExempt(`tests/${"a".repeat(600)}.mjs`, "100644"), false);
   assert.equal(isTripwireExempt("tests/run.sh", "100755"), true);
 });
 
@@ -153,24 +161,24 @@ test("undeclared tests/ or docs/ file keeps lite", () => {
   });
 });
 
-test("undeclared *.spec.md, X.SPEC.MD, .context-index/, .Context-Index/ and symlink escalate", () => {
+test("undeclared docs/x.spec.md and tests/X.SPEC.MD keep lite; context-index paths and a symlink escalate on the new legs", () => {
   const cases = [
-    ["docs/x.spec.md", (dir) => write(dir, "docs/x.spec.md")],
-    ["tests/X.SPEC.MD", (dir) => write(dir, "tests/X.SPEC.MD")],
-    [".context-index/notes.md", (dir) => write(dir, ".context-index/notes.md")],
-    [".Context-Index/tests/a.mjs", (dir) => write(dir, ".Context-Index/tests/a.mjs")],
-    ["tests/link.mjs (new symlink)", (dir) => { mkdirSync(join(dir, "tests"), { recursive: true }); symlinkSync("../lib/x.mjs", join(dir, "tests/link.mjs")); }],
+    ["docs/x.spec.md", (dir) => write(dir, "docs/x.spec.md"), STAYS_LITE],
+    ["tests/X.SPEC.MD", (dir) => write(dir, "tests/X.SPEC.MD"), STAYS_LITE],
+    [".context-index/notes.md", (dir) => write(dir, ".context-index/notes.md"), escalated("quick", ["governance-artifact"])],
+    [".Context-Index/tests/a.mjs", (dir) => write(dir, ".Context-Index/tests/a.mjs"), escalated("quick", ["governance-artifact"])],
+    ["tests/link.mjs (new symlink)", (dir) => { mkdirSync(join(dir, "tests"), { recursive: true }); symlinkSync("../lib/x.mjs", join(dir, "tests/link.mjs")); }, escalated("quick", ["special-entry"])],
   ];
-  for (const [label, act] of cases) {
+  for (const [label, act, expected] of cases) {
     withRepo({}, (dir) => {
       const base = snapshotWorkingTree(dir);
       act(dir);
-      assert.deepEqual(outcome(finalPass(dir, base)), escalated("quick", ["scope-mismatch"]), label);
+      assert.deepEqual(outcome(finalPass(dir, base)), expected, label);
     });
   }
 });
 
-test("deleting a tracked symlink under tests/ escalates: a D record is judged by its source mode", () => {
+test("deleting a tracked symlink under tests/ escalates as a special entry: a D record is judged by its source mode", () => {
   withRepo({}, (dir) => {
     mkdirSync(join(dir, "tests"), { recursive: true });
     symlinkSync("../lib/x.mjs", join(dir, "tests/link.mjs"));
@@ -178,7 +186,76 @@ test("deleting a tracked symlink under tests/ escalates: a D record is judged by
     git(dir, "commit", "-q", "-m", "symlink");
     const base = snapshotWorkingTree(dir);
     rmSync(join(dir, "tests/link.mjs"));
-    assert.deepEqual(outcome(finalPass(dir, base)), escalated("quick", ["scope-mismatch"]));
+    assert.deepEqual(outcome(finalPass(dir, base)), escalated("quick", ["special-entry"]));
+  });
+});
+
+// ── governance-artifact / special-entry → quick, never full ─────────────────
+
+const NEW_LEG_CASES = [
+  ["governance-artifact alone", (dir) => write(dir, ".context-index/constitution.md", "changed\n"), ["governance-artifact"]],
+  ["a symlink", (dir) => symlinkSync("x.mjs", join(dir, "lib/link.mjs")), ["special-entry"]],
+  ["a gitlink", (dir) => {
+    const sub = join(dir, "vendor/sub");
+    mkdirSync(sub, { recursive: true });
+    git(sub, "init", "-q");
+    git(sub, "-c", "user.email=t@t.com", "-c", "user.name=t", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "s");
+  }, ["special-entry"]],
+  // Legs are recorded in first-seen order over git's path order.
+  ["a symlink and a governance artifact together", (dir) => {
+    symlinkSync("x.mjs", join(dir, "lib/link.mjs"));
+    write(dir, ".context-index/notes.md");
+  }, ["governance-artifact", "special-entry"]],
+  ["packages/x/.context-index/specs/y.spec.md", (dir) => write(dir, "packages/x/.context-index/specs/y.spec.md"), ["governance-artifact"]],
+];
+
+test("the governance-artifact and special-entry legs give quick with no floor_cap, and never full", () => {
+  for (const [label, act, legs] of NEW_LEG_CASES) {
+    withRepo({}, (dir) => {
+      const base = snapshotWorkingTree(dir);
+      act(dir);
+      const r = finalPass(dir, base);
+      assert.deepEqual(outcome(r), escalated("quick", legs), label);
+      assert.notEqual(r.depth, "full", label);
+      assert.equal(r.warnings.some((w) => w.code === "REVIEW_DEPTH_FLOOR_APPLIED"), false, `${label}: not a floor`);
+    });
+  }
+});
+
+test("a risk-policies.yaml edit carries both governance-artifact and sensitive-path, quick under the cap", () => {
+  withRepo({ ".context-index/governance/risk-policies.yaml": "policies: {}\n" }, (dir) => {
+    const base = snapshotWorkingTree(dir);
+    write(dir, ".context-index/governance/risk-policies.yaml", "policies:\n  medium: {}\n");
+    assert.deepEqual(outcome(finalPass(dir, base)), capped(["sensitive-path", "governance-artifact"]));
+  });
+});
+
+test("RI-1: a risk-level leg on the final pass gives full alongside the new legs", () => {
+  withRepo({}, (dir) => {
+    const base = snapshotWorkingTree(dir);
+    write(dir, ".context-index/notes.md");
+    const r = finalPass(dir, base, {
+      spec: { risk_level: "high", specPath: SPEC_PATH },
+      routingEntry: { selected_agent: "assisted-agent" },
+    });
+    assert.deepEqual(outcome(r), escalated("full", ["risk-level", "governance-artifact"]));
+  });
+});
+
+test("a context-index path under the repo-root tests/ is a test fixture and keeps lite", () => {
+  withRepo({}, (dir) => {
+    const base = snapshotWorkingTree(dir);
+    write(dir, "tests/fixtures/x/.context-index/specs/a/b.spec.md");
+    assert.deepEqual(outcome(finalPass(dir, base)), STAYS_LITE);
+  });
+});
+
+test("the run's plan file, passed through the resolver's plan input, escalates wherever it lives", () => {
+  withRepo({ "plans/run.plan.md": "# v1\n" }, (dir) => {
+    const base = snapshotWorkingTree(dir);
+    write(dir, "plans/run.plan.md", "# v2\n");
+    const r = finalPass(dir, base, { plan: { planPath: "plans/run.plan.md" } });
+    assert.deepEqual(outcome(r), escalated("quick", ["governance-artifact"]));
   });
 });
 
@@ -264,7 +341,7 @@ test("own lifecycle-log M touch is excluded before the exemption check (RI-8)", 
     assert.deepEqual(outcome(finalPass(dir, base)), STAYS_LITE, "own log appended");
 
     appendFileSync(join(dir, OTHER_LOG), '{"event":"b"}\n');
-    assert.deepEqual(outcome(finalPass(dir, base)), escalated("quick", ["scope-mismatch"]), "another spec's log");
+    assert.deepEqual(outcome(finalPass(dir, base)), escalated("quick", ["governance-artifact"]), "another spec's log");
   });
 });
 

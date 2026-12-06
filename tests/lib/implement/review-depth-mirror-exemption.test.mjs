@@ -102,6 +102,7 @@ function finalPass(dir, baseSha, { declared = [SKILL, REF], ...overrides } = {})
 const pick = (r) => ({ depth: r.depth, floor_legs: r.floor_legs, escalated_from: r.escalated_from, floor_cap: r.floor_cap });
 const LITE = { depth: "lite", floor_legs: [], escalated_from: null, floor_cap: null };
 const QUICK = { depth: "quick", floor_legs: ["scope-mismatch"], escalated_from: "lite", floor_cap: null };
+const SPECIAL_ENTRY = { depth: "quick", floor_legs: ["special-entry"], escalated_from: "lite", floor_cap: null };
 // A sensitive-path or boundary leg in the tripwire, which always runs under the lite cap.
 const capped = (legs) => ({ depth: "quick", floor_legs: legs, escalated_from: "lite", floor_cap: "quick" });
 
@@ -297,14 +298,14 @@ test("a mirror hand-edited away from the generator output escalates to quick", (
   }
 });
 
-test("a mirror that is a symlink escalates to quick, even when its target has the generator's bytes", () => {
+test("a mirror that is a symlink escalates to quick as a special entry, even when its target has the generator's bytes", () => {
   withRepo((dir) => {
     const base = snapshotWorkingTree(dir);
     regenerate(dir);
     const link = join(dir, "providers/codex/skills/foo/references/notes.md");
     rmSync(link);
     symlinkSync("../../../../../skills/foo/references/notes.md", link);
-    assert.deepEqual(pick(finalPass(dir, base)), QUICK);
+    assert.deepEqual(pick(finalPass(dir, base)), SPECIAL_ENTRY);
   });
 });
 
@@ -383,12 +384,13 @@ test("a canonical file that is a symlink fails closed: quick", () => {
   });
 });
 
-test("never-exempt shapes stay never exempt under a mirror: a *.spec.md mirror escalates to quick", () => {
+test("a *.spec.md basename is not a never-exempt shape: its exact mirror stays lite", () => {
   withRepo((dir) => {
     const base = snapshotWorkingTree(dir);
     write(dir, "skills/foo/references/x.spec.md", "x\n");
     write(dir, "providers/codex/skills/foo/references/x.spec.md", "x\n");
-    assert.deepEqual(pick(finalPass(dir, base, { declared: ["skills/foo/references/x.spec.md"] })), QUICK);
+    write(dir, "providers/opencode/skills/foo/references/x.spec.md", "x\n");
+    assert.deepEqual(pick(finalPass(dir, base, { declared: ["skills/foo/references/x.spec.md"] })), LITE);
   });
 });
 
