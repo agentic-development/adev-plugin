@@ -602,18 +602,14 @@ test("a lite task at the edge of a group leaves the rest as one segment", () => 
   assert.deepEqual(r.solo, [{ taskId: "1", reason: "lite" }]);
 });
 
-test("liteAssumed members split the group too and are reported with reason lite-assumed", () => {
-  const r = resolveBatches({
-    planContent: PLAN_GROUP_1_TO_5,
-    manifest: BATCHING_ON,
-    routingEntries: ALL_ELIGIBLE,
-    liteAssumed: new Set(["3"]),
-  });
-  assert.deepEqual(r.batches.map((b) => b.taskIds), [["1", "2"], ["4", "5"]]);
-  assert.deepEqual(r.solo, [{ taskId: "3", reason: "lite-assumed" }]);
-  assert.ok(
-    r.advisories.some((a) => a.type === "BATCH_SOLO_FORCED" && a.taskId === "3" && a.reason === "lite-assumed"),
-  );
+test("no solo entry or BATCH_SOLO_FORCED advisory carries reason lite-assumed, and an unknown liteAssumed option is ignored", () => {
+  const base = { planContent: PLAN_GROUP_1_TO_5, manifest: BATCHING_ON, routingEntries: ALL_ELIGIBLE, liteGranted: new Set(["2"]) };
+  const r = resolveBatches({ ...base, liteAssumed: new Set(["3"]) });
+  assert.deepEqual(r, resolveBatches(base));
+  assert.ok(r.solo.some((s) => s.taskId === "2" && s.reason === "lite"));
+  assert.equal(r.solo.some((s) => s.reason === "lite-assumed"), false);
+  assert.equal(r.advisories.some((a) => a.reason === "lite-assumed"), false);
+  assert.ok(r.batches.some((b) => b.taskIds.includes("3")), JSON.stringify(r.batches));
 });
 
 test("liteGranted matches across t<n> and Task <n> spellings", () => {
