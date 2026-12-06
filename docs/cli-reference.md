@@ -174,9 +174,9 @@ adev init --brownfield
 - **Interactive** (a TTY on stdin and no `--mode`): offers `lite`, `quick` and `full` and requires a typed choice. Only those three exact, case-sensitive tokens are accepted. Anything else is re-prompted, up to 3 attempts in total. Choosing `lite` first prints a warning that per-task review is skipped for route-eligible tasks and deferred to `/adev:validate`.
 - **`--mode <value>`**: no prompt. The value is matched the same way.
 - **What is written:** the matched constant (never the raw input) as `implement_mode` for `medium` and `low`, with every other key preserved. `high` keeps its preset value; only `full` also writes `high: full`, because `lite` is never legal for `high`.
-- **Non-interactive** (no TTY and no `--mode`): no prompt. It never overwrites an existing `implement_mode`. Where none exists it writes the preset's non-`lite` default (`strict` → `full`, `standard` → `quick`, `prototype` → `quick`) and prints that `lite` is available through `--mode lite`. `--preset` defaults to the manifest's `risk_tier`, else `standard`. With no `risk-policies.yaml`, a `quick` default writes nothing, because the implement fallback is already `quick`.
+- **Non-interactive** (no TTY and no `--mode`): no prompt. It never overwrites an existing `implement_mode`. Where none exists it writes the preset default: `lite` for `medium` and `low` on `standard` and `prototype`, and `full` for every level on `strict`. `high` is never written on `standard` or `prototype`, so with no value it resolves `quick` through the resolver fallback. A missing `risk-policies.yaml` is created holding only the written levels. The `lite` warning prints only when `lite` is actually written, and the run notes that `quick` and `full` are available through `--mode`. `--preset` defaults to the manifest's `risk_tier`, else `standard`.
 
-`lite` is therefore written only by an operator's typed choice or an explicit `--mode lite`.
+A headless `/adev:init` therefore writes `lite` for `medium` and `low` on `standard` and `prototype` projects. That is the project default, committed and reviewable like any governance change, and every run that uses it prints `lite authorized via policy`.
 
 **Example:**
 ```
@@ -650,7 +650,7 @@ adev route render-sidecar --plan .context-index/specs/features/auth/login.plan.m
 
 ### `implement`
 
-**Purpose:** The verbs `/adev:implement` runs so that no runtime decision lives in skill prose: `implement land-artifacts` commits the spec's lifecycle files before the run base is captured, `implement check-flags` validates tier flags and captures the run base, `implement read-routing` reads one task's routing entry, `implement batches` forms batches, `implement resolve-depth` resolves each task's review depth (`full`, `quick` or `lite`), `implement task-begin` folds a `lite` task's start into one call, `implement snapshot-base` records the pre-task worktree, and `implement lite-report` lists the tasks a run implemented without per-task review or held to one reviewer under the lite cap. See [Core Concepts → Graduated Rigor Tiers](concepts.md#graduated-rigor-tiers) for the ladder these verbs implement.
+**Purpose:** The verbs `/adev:implement` runs so that no runtime decision lives in skill prose: `implement land-artifacts` commits the spec's lifecycle files before the run base is captured, `implement check-flags` validates tier flags and captures the run base, `implement read-routing` reads one task's routing entry, `implement batches` forms batches, `implement resolve-depth` resolves each task's review depth (`full`, `quick` or `lite`), `implement task-begin` folds a `lite` task's start into one call, `implement snapshot-base` records the pre-task worktree, `implement guard-paths` refuses a final-review fix that touches governed paths, and `implement lite-report` lists the tasks a run implemented without per-task review or held to one reviewer under the lite cap. See [Core Concepts → Graduated Rigor Tiers](concepts.md#graduated-rigor-tiers) for the ladder these verbs implement.
 
 **Signature:** `implement read-routing --plan <path> --task-id <id> [--agents-allowlist <csv>]`
 
@@ -853,6 +853,40 @@ adev implement lite-report --spec .context-index/specs/features/auth/login.spec.
 Exit codes: `0` success; `1` argument error, `INVALID_SPEC_PATH`, or an unreadable lifecycle log.
 
 **Implementation:** `lib/cli/implement.mjs`. **Called by:** `/adev:validate`.
+
+#### `implement guard-paths`
+
+**Purpose:** The fix path guard of `/adev:implement`'s final review (Step 3). When the final reviewer returns Critical or Important findings, the orchestrator fixes them in its own context with no reviewer before the commit; this verb refuses that fix when it touches governed paths.
+
+**Signature:** `implement guard-paths --spec <spec-path> --plan <plan-path> --run-base <sha> [--json] -- <path>...`
+
+Before reading any governance it validates its inputs: `--spec` and `--plan` must resolve inside the project root and not be malformed, `--spec` must end in `.spec.md`, and the spec's `charter:` field must match `^[a-z0-9][a-z0-9-]*$` (the fix commit's subject uses it). Each failure is `INVALID_GUARD_INPUT`. `--run-base` must name a commit (`INVALID_COMMIT_ID`).
+
+The sensitive-path set and the `boundaries.yaml` rules are read as committed at `--run-base`, through the same reader the lite tripwire uses (`loadGovernanceAtRunBase`), never from the working tree. The paths checked are the `--` operands, in order, followed by every path in the index's staged set that was not passed, so a staged path the caller left out is still checked.
+
+Each path is reported once per leg that holds, in this order:
+
+- `malformed`: the path has a shape no classification may trust (a leading `/`, an empty, `.` or `..` segment, a control character, more than 512 bytes). A malformed path gets no other leg.
+- `special-entry`: a staged symlink (`120000`) or gitlink (`160000`).
+- `sensitive-path`: the path matches the effective sensitive set (the built-ins plus `sensitive-paths.yaml`).
+- `boundary`: a `boundaries.yaml` rule matches the path.
+- `governance`: the whole governance territory, which is the run's plan file, its `.routing.json` sidecar, and any path with a `.context-index` segment outside the repo-root `tests/`. Bookkeeping, `research/` and `hygiene/` records are included, so the guard deliberately over-blocks relative to the lite tripwire: an unreviewed fix must never touch governance, and a finding that needs a governance edit is the operator's to settle.
+
+`sensitive-path`, `boundary` and `special-entry` mean what the tripwire's legs of the same name mean. `governance` and `malformed` are guard-only and never appear in a `resolve-depth` result's `floor_legs`.
+
+- `--json` prints `{ blocked: [{ path, leg }] }` on one line (`blocked` is `[]` when nothing is governed).
+- Text mode prints one `<leg>\t<path>` line per entry, with a malformed or unlistable path written as a JSON string.
+
+The caller fails closed: a non-empty `blocked`, a non-zero exit, or output that does not parse as `{ blocked: [...] }` all mean the fix is unstaged, nothing is committed, and the run halts with the final-review halt.
+
+**Example:**
+```
+adev implement guard-paths --spec .context-index/specs/features/auth/login.spec.md --plan .context-index/specs/features/auth/login.plan.md --run-base <run_base> --json -- lib/auth/session.mjs
+```
+
+Exit codes: `0` whenever the inputs are valid, whatever `blocked` holds; `1` argument error (usage), `INVALID_GUARD_INPUT`, `INVALID_COMMIT_ID`, `GUARD_PATHS_FAILED` (the staged set could not be read).
+
+**Implementation:** `lib/cli/implement.mjs`. **Called by:** `/adev:implement` (Step 3).
 
 ### `specify`
 
