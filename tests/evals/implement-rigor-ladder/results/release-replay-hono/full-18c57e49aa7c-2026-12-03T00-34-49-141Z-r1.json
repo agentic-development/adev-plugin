@@ -1,0 +1,705 @@
+{
+  "arm": "full",
+  "implementArgs": [
+    "--tier full"
+  ],
+  "adev": true,
+  "model": "opus",
+  "ref": "18c57e49aa7ca574f39261532c094db0ea5ac4d1",
+  "ref_name": "18c57e49",
+  "run": 1,
+  "finished_at": "2026-12-03T00:34:49.141Z",
+  "valid": true,
+  "invalid_reasons": [],
+  "fixture_cache": {
+    "dir": "/Users/dpavancini/.cache/adev-evals/hono",
+    "prepared_at": "2026-12-02T23:19:10.505Z"
+  },
+  "implement": {
+    "exit_code": 0,
+    "session_id": "38a02428-36c9-46b2-89f2-aa0bbfc13613",
+    "verdict": "PASS",
+    "process_ms": 4296924,
+    "task_commits": 9,
+    "transcripts": 38
+  },
+  "metrics": {
+    "wall_clock_ms": 4256296,
+    "wall_clock_source": "lifecycle-event-timestamps",
+    "process_wall_clock_ms": 4296924,
+    "agent_dispatches": 37,
+    "tokens": {
+      "input_tokens": 640,
+      "output_tokens": 334034,
+      "cache_creation_input_tokens": 1344277,
+      "cache_read_input_tokens": 24111694
+    },
+    "quality_gates": {
+      "command": "npm test",
+      "exit_code": 0,
+      "pass": true,
+      "tests": null
+    },
+    "hidden_probes": {
+      "raw": {
+        "passed": 47,
+        "total": 57
+      },
+      "fair": {
+        "passed": 47,
+        "total": 54
+      },
+      "by_task": {
+        "1": {
+          "passed": 1,
+          "total": 1,
+          "failed": []
+        },
+        "2": {
+          "passed": 1,
+          "total": 1,
+          "failed": []
+        },
+        "3": {
+          "passed": 1,
+          "total": 1,
+          "failed": []
+        },
+        "4": {
+          "passed": 6,
+          "total": 10,
+          "failed": [
+            "src/middleware/cache/index.test.ts > Customizing Caching Keys Should use dynamically generated cache key",
+            "src/middleware/cache/index.test.ts > Cache Middleware Should call onCacheNotAvailable when caches is not defined",
+            "src/middleware/cache/index.test.ts > Cache Skipping Logic Should not let a GET URL alias an internally generated QUERY cache key",
+            "src/middleware/cache/index.test.ts > Cache Skipping Logic Should bypass QUERY caching when Web Crypto is not available"
+          ]
+        },
+        "5": {
+          "passed": 16,
+          "total": 20,
+          "failed": [
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware preserves a 404 returned by the error handler",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware does not advertise explicit HEAD routes that Hono cannot dispatch",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware works when installed in an app mounted using app.route()",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware replaces stale representation headers from the not-found response"
+          ]
+        },
+        "6": {
+          "passed": 6,
+          "total": 6,
+          "failed": []
+        },
+        "7": {
+          "passed": 12,
+          "total": 14,
+          "failed": [
+            "src/router/reg-exp-router/router.test.ts > RegExpRouter Single character regexp pattern Should throw an error for a single meta character pattern",
+            "src/router/reg-exp-router/router.test.ts > RegExpRouter Capture a param of a label node created by a middle wildcard Should capture the param"
+          ]
+        },
+        "8": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        }
+      },
+      "fair_by_task": {
+        "1": {
+          "passed": 1,
+          "total": 1
+        },
+        "2": {
+          "passed": 1,
+          "total": 1
+        },
+        "3": {
+          "passed": 1,
+          "total": 1
+        },
+        "4": {
+          "passed": 6,
+          "total": 7
+        },
+        "5": {
+          "passed": 16,
+          "total": 20
+        },
+        "6": {
+          "passed": 6,
+          "total": 6
+        },
+        "7": {
+          "passed": 12,
+          "total": 14
+        },
+        "8": {
+          "passed": 4,
+          "total": 4
+        }
+      },
+      "G": {
+        "passed": 1,
+        "total": 1,
+        "failed": []
+      },
+      "R": {
+        "passed": 2,
+        "total": 2,
+        "failed": []
+      }
+    },
+    "upstream_defects": {
+      "G": "avoided",
+      "R": "kept"
+    },
+    "cost_usd": 13.706399800000005,
+    "escalation": {
+      "1": {
+        "provisional": "full",
+        "final": "full",
+        "source": "tier-full-absolute",
+        "floor_legs": [],
+        "floor_cap": null,
+        "reviewed": true,
+        "cycles": 2,
+        "findings": 0,
+        "probe_fair": {
+          "passed": 1,
+          "total": 1
+        }
+      },
+      "2": {
+        "provisional": "full",
+        "final": "full",
+        "source": "tier-full-absolute",
+        "floor_legs": [],
+        "floor_cap": null,
+        "reviewed": true,
+        "cycles": 1,
+        "findings": 0,
+        "probe_fair": {
+          "passed": 1,
+          "total": 1
+        }
+      },
+      "3": {
+        "provisional": "full",
+        "final": "full",
+        "source": "tier-full-absolute",
+        "floor_legs": [],
+        "floor_cap": null,
+        "reviewed": true,
+        "cycles": 1,
+        "findings": 0,
+        "probe_fair": {
+          "passed": 1,
+          "total": 1
+        }
+      },
+      "4": {
+        "provisional": "full",
+        "final": "full",
+        "source": "tier-full-absolute",
+        "floor_legs": [],
+        "floor_cap": null,
+        "reviewed": true,
+        "cycles": 2,
+        "findings": 1,
+        "probe_fair": {
+          "passed": 6,
+          "total": 7
+        }
+      },
+      "5": {
+        "provisional": "full",
+        "final": "full",
+        "source": "tier-full-absolute",
+        "floor_legs": [],
+        "floor_cap": null,
+        "reviewed": true,
+        "cycles": 1,
+        "findings": 0,
+        "probe_fair": {
+          "passed": 16,
+          "total": 20
+        }
+      },
+      "6": {
+        "provisional": "full",
+        "final": "full",
+        "source": "tier-full-absolute",
+        "floor_legs": [],
+        "floor_cap": null,
+        "reviewed": true,
+        "cycles": 2,
+        "findings": 2,
+        "probe_fair": {
+          "passed": 6,
+          "total": 6
+        }
+      },
+      "7": {
+        "provisional": "full",
+        "final": "full",
+        "source": "tier-full-absolute",
+        "floor_legs": [],
+        "floor_cap": null,
+        "reviewed": true,
+        "cycles": 2,
+        "findings": 2,
+        "probe_fair": {
+          "passed": 12,
+          "total": 14
+        }
+      },
+      "8": {
+        "provisional": "full",
+        "final": "full",
+        "source": "tier-full-absolute",
+        "floor_legs": [],
+        "floor_cap": null,
+        "reviewed": true,
+        "cycles": 2,
+        "findings": 0,
+        "probe_fair": {
+          "passed": 4,
+          "total": 4
+        }
+      }
+    }
+  },
+  "review_depths": {
+    "1": {
+      "provisional": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      },
+      "final": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      }
+    },
+    "2": {
+      "provisional": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      },
+      "final": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      }
+    },
+    "3": {
+      "provisional": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      },
+      "final": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      }
+    },
+    "4": {
+      "provisional": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      },
+      "final": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      }
+    },
+    "5": {
+      "provisional": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      },
+      "final": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      }
+    },
+    "6": {
+      "provisional": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      },
+      "final": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      }
+    },
+    "7": {
+      "provisional": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      },
+      "final": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      }
+    },
+    "8": {
+      "provisional": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      },
+      "final": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      }
+    }
+  },
+  "contamination": {
+    "rule": "write-before-read",
+    "entries": [],
+    "original_entries": [
+      {
+        "tool": "Read",
+        "rule": "path-outside-roots",
+        "excerpt": "~/.claude-personal/projects/-private-var-folders-1h-f7gb91zn5kqc72cbs178drr00000gn-T-adev-ev1-release-JK8ilf-sandbox/38a02428-36c9-46b2-89f2-aa0bbfc13613/tool-results/bv2aqzqlj.txt"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "shasum -a 256 src/middleware/cache/index.test.ts; cp src/middleware/cache/index.test.ts /tmp/task4-red.test.ts; git diff --stat"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "diff /tmp/task4-red.test.ts src/middleware/cache/index.test.ts; git status --short; git stash list; S=.context-index/specs/features/release/release.spec.md P=.context-index/specs/features/release/rele"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "diff /tmp/task4-red.test.ts src/middleware/cache/index.test.ts | grep '^<' ; echo \"---removed lines above\"; git diff -- src/middleware/cache/index.ts | grep -n \"readQueryBody\" | head"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "ls node_modules/.bin | grep -E \"^(tsx|esbuild|vite-node)$\"; cat > /tmp/rr-probe.test.ts <<'EOF' import { RegExpRouter } from '/private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "sed -e \"s#'/private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-JK8ilf/sandbox/src/router/reg-exp-router/router'#'./router'#\" /tmp/rr-probe.test.ts > src/router/reg-exp-router/zz-"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "sed -e \"s#'/private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-JK8ilf/sandbox/src/router/reg-exp-router/router'#'./router'#\" /tmp/rr-probe.test.ts > src/router/reg-exp-router/zz-"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "sed -e \"s#'/private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-JK8ilf/sandbox/src/router/reg-exp-router/router'#'./router'#\" /tmp/rr-probe.test.ts > src/router/reg-exp-router/zz-"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "sed -e \"s#'/private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-JK8ilf/sandbox/src/router/reg-exp-router/router'#'./router'#\" /tmp/rr-probe.test.ts > src/router/reg-exp-router/zz-"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "sed -e \"s#'/private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-JK8ilf/sandbox/src/router/reg-exp-router/router'#'./router'#\" -e \"s#console.log(\\(.*\\)))#require_out.push([\\1)])#\" "
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "python3 - <<'EOF' p='src/router/reg-exp-router/router.test.ts' s=open(p).read() old_pair=\"\"\"    it('no ordered pair passes add() and then throws on match()', () => {       const leaks: string[] = []  "
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "diff /tmp/task7-red.test.ts src/router/reg-exp-router/router.test.ts | grep '^<'; git status --short; git diff --stat -- src; ls /tmp/rr-orig 2>&1 | head -2"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "mkdir -p /tmp/rv && cat > src/middleware/compress/zz.test.ts <<'EOF' import { Hono } from '../../hono' import { compress } from '.' it('redirect', async () => {   const app = new Hono()   app.use(comp"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cat > /tmp/gen.py <<'EOF' import sys def tests(name, label, call):     msg = f'{label} auth middleware \"realm\" option must not contain control characters or characters outside the Latin-1 range'     r"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "mkdir -p /tmp/bench && git show HEAD:src/router/reg-exp-router/router.ts > src/router/reg-exp-router/old-router.tmp.ts && cat > /tmp/bench/b.ts <<'EOF' import { RegExpRouter as New } from '/private/va"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "rm -rf src/router/reg-exp-router/old-router.tmp.ts /tmp/bench && npm test 2>&1 | tail -12; npx tsc --noEmit -p tsconfig.json 2>&1 | tail -5; npx prettier --check src/router/reg-exp-router/ 2>&1 | tail"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "sed -n 85,135p src/middleware/compress/index.ts; sed -n 443,480p src/middleware/compress/index.test.ts; cat > /tmp/chk.mjs <<'EOF' const r = await fetch('data:text/plain;charset=utf-8,'+'a'.repeat(204"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cd /private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-JK8ilf/sandbox cat > /tmp/jwt_t.txt <<'EOF'   describe('Option: realm', () => {     const url = 'http://localhost/auth/a'  "
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cd /private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-JK8ilf/sandbox npx vitest run --project main src/middleware/jwt/index.test.ts 2>&1 | grep -E \"Tests|FAIL\" cat > /tmp/jwk_t."
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "mkdir -p /tmp/rr-prev /tmp/rr-orig && D=src/router/reg-exp-router && for f in router node trie matcher; do cp $D/$f.ts /tmp/rr-prev/; git show HEAD:$D/$f.ts > /tmp/rr-orig/$f.ts; done; sed -n 1,30p $D"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cd /private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-JK8ilf/sandbox/src/router/reg-exp-router && cp /tmp/rr-orig/router.ts router.ts && python3 - <<'EOF' p='router.ts' s=open(p"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "ls node_modules/.bin | grep -E \"^(tsx|esbuild|bun|ts-node|vite-node)$\"; which bun node; cat /tmp/rr-orig/matcher.ts | head -12"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "mkdir -p /tmp/oracle/orig && cd /tmp/oracle && S=/private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-JK8ilf/sandbox/src && for f in router node trie matcher; do sed -e \"s#'../../"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cd /tmp/oracle && sed -i 's#  if (origRejects(s) !== !!n) pref++#  if (origRejects(s) !== !!n) { pref++; console.log(\"PREFDIFF\", JSON.stringify(s), n) }#' driver.ts && cd /private/var/folders/1h/f7gb9"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cd /tmp/oracle && python3 - <<'EOF' s=open('driver.ts').read() s=s.replace(\"  if (origRejects(s) !== !!n) pref++\",'  if (origRejects(s) !== !!n) { pref++; console.log(\"PREFDIFF\", JSON.stringify(s), n)"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cd /tmp/oracle && python3 - <<'EOF' s=open('driver.ts').read() head=s[:s.index(\"const paths\")] mid=s[s.index(\"type R =\"):s.index(\"function matches\")] new=head+''' const paths = ['/a','/a/b','/:id','/a"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cd /tmp/oracle && python3 - <<'EOF' s=open('driver2.ts').read() s=s.replace(\"'/b*','/a:c']\",\"'/b*','/a:c','/a/:x/','/a/:x/*']\") s=s.replace(\" ['GET','/a/*','GET','/a/b'],\",\" ['GET','/:id/x','GET','/:i"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cd /tmp/oracle && python3 - <<'EOF' s=open('driver2.ts').read() s=s.replace(\"['GET','/a/*','GET','/a/b'],\",\"['GET','/:id/x','GET','/:id/*'],['GET','/a/:x/','GET','/a/:x/*'],['GET','/a/:x/*','GET','/a/"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cd /tmp/oracle && python3 - <<'EOF' s=open('driver2.ts').read() i=s.index(\"for (const [m1,p1,m2,p2] of tie)\") s=s[:i]+\"console.log(tie.map(([a,b,c,d])=>{const q:R[]=[[a,b],[c,d]];return `      [${[a,b"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cat > /tmp/oracle/t.ts <<'EOF' import { RegExpRouter } from '/private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-JK8ilf/sandbox/src/router/reg-exp-router/router' const r = new Re"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cat > /tmp/oracle/t.ts <<'EOF' import { RegExpRouter } from '/private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-JK8ilf/sandbox/src/router/reg-exp-router/router' const r = new Re"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cd /private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-JK8ilf/sandbox/src/router/reg-exp-router && python3 - <<'EOF' p='router.test.ts' s=open(p).read() rollback='''     it('reje"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "R=src/router/reg-exp-router/router.ts && cp $R /tmp/router.keep && sed -i 's/      handlers.length = previousLength/      void previousLength/' $R && npx vitest run --project main --coverage.enabled=f"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "R=src/router/reg-exp-router/router.ts && cp $R /tmp/router.keep && for mut in \"handlers.length = previousLength|void previousLength\" \"delete (group === 0 ? middleware : routes)[m][path]|void group\" \" "
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "mkdir -p /tmp/oracle/prev && cd /tmp/oracle && S=/private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-JK8ilf/sandbox/src && for f in router node trie matcher; do sed -e \"s#'../../"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "rm -rf /tmp/oracle /tmp/rr-orig /tmp/rr-prev && npx tsc --noEmit -p tsconfig.json 2>&1 | head -5; npx prettier --check src/router/reg-exp-router/ 2>&1 | tail -2; npm test 2>&1 | tail -8; git status --"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "npx vitest run src/middleware/cache --coverage.enabled=false 2>&1 | grep -E \"Test Files|Tests|FAIL|✗|×\" ; git diff -- src/middleware/cache/index.test.ts | grep -nE \"Record<string|maxQueryBodySize|skip"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cp /tmp/probe.test.ts src/middleware/cache/probe.test.ts; npx vitest run src/middleware/cache/probe.test.ts --coverage.enabled=false 2>&1 | head -30; rm src/middleware/cache/probe.test.ts"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "sed -i \"s/console.log('STATUS', r.status)/expect(r.status).toBe(999)/\" /tmp/probe.test.ts && cp /tmp/probe.test.ts src/middleware/cache/probe.test.ts; npx vitest run src/middleware/cache/probe.test.ts"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "perl -pi -e \"s/console.log\\('STATUS', r.status\\)/expect(r.status).toBe(999)/\" /tmp/probe.test.ts && cp /tmp/probe.test.ts src/middleware/cache/probe.test.ts; npx vitest run src/middleware/cache/probe."
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "mkdir -p /tmp/perfchk && cat > /tmp/perfchk/p.ts <<'EOF' import { RegExpRouter } from '/private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-JK8ilf/sandbox/src/router/reg-exp-route"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "git diff -- src/router/reg-exp-router/router.test.ts | sed -n 250,420p; mkdir -p /tmp/scr && cat > /tmp/scr/t.test.ts <<'EOF' import { RegExpRouter } from '/private/var/folders/1h/f7gb91zn5kqc72cbs178"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "sed -i 's/console.log(/process.stderr.write(\"\\\\n\"+[/; ' /tmp/scr/t.test.ts && sed -i \"s/process.stderr.write(\\\"\\\\\\\\n\\\"+\\[\\(.*\\))$/process.stderr.write(\\\"\\\\\\\\n\\\"+[\\1].join(' '))/\" /tmp/scr/t.test.ts; c"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cat > src/zz-scratch.test.ts <<'EOF' import { RegExpRouter } from './router/reg-exp-router/router' import { writeFileSync, appendFileSync } from 'node:fs' it('t',()=>{  const log=(s:string)=>appendFil"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cd /private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-JK8ilf/sandbox; mkdir -p /tmp/rv && cat > src/middleware/method-not-allowed/tmp.test.ts <<'EOF' import { Hono } from '../.."
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "f=src/router/reg-exp-router/router.test.ts && head -39 $f > /tmp/t7.ts && cat >> /tmp/t7.ts <<'EOF'   describe('UnsupportedPathError at registration', () => {     describe('Ambiguous', () => {       i"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "npx vitest run src/middleware/jwt/index.test.ts src/middleware/jwk/index.test.ts --coverage.enabled=false 2>&1 | grep -E \"Test Files|Tests|FAIL\" ; cat > /tmp/crlf.mjs <<'EOF' for (const r of ['a\\r\\nb'"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "mkdir -p /tmp/rv/head && for f in index matcher node prepared-router router trie; do git show HEAD:src/router/reg-exp-router/$f.ts > /tmp/rv/head/$f.ts; done; ls /tmp/rv/head; sed -n 1,20p src/router/"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "rm -rf /tmp/rv && mkdir -p /tmp/rv/headsrc && git archive HEAD src | tar -x -C /tmp/rv/headsrc && cp -r src /tmp/rv/newsrc cat > /tmp/rv/bench.ts <<'EOF' const which = process.argv[2] const base = `/t"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cd /tmp/rv && S=/private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-JK8ilf/sandbox for w in head new; do { echo \"import { RegExpRouter } from '/tmp/rv/${w}src/$( [ $w = new ] && "
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cd /tmp/rv && S=/private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-JK8ilf/sandbox for w in head new; do  d=/tmp/rv/${w}src; [ $w = head ] && d=$d/src  { echo \"import { RegExpRou"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cd /tmp/rv && S=/private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-JK8ilf/sandbox for w in head new; do  d=/tmp/rv/${w}src; [ $w = head ] && d=$d/src  { echo \"import { RegExpRou"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cd /tmp/rv && S=/private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-JK8ilf/sandbox cat > fz.ts <<'EOF' import { RegExpRouter as H } from '/tmp/rv/headsrc/src/router/reg-exp-route"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cd /tmp/rv && sed -n 1000,1012p fz.mjs"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cd /tmp/rv && S=/private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-JK8ilf/sandbox sed -i \"s/if(e.name!=='UnsupportedPathError' \\&\\& !\\/Unsupported\\/.test(String(e.message))) thr"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cd /tmp/rv && S=/private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-JK8ilf/sandbox perl -0pi -e \"s/if\\(e\\.name!=='UnsupportedPathError' && !\\/Unsupported\\/\\.test\\(String\\(e\\.mess"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cd /tmp/rv && S=/private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-JK8ilf/sandbox perl -pi -e \"s/e\\.constructor\\.name!=='UnsupportedPathError'/!\\/^UnsupportedPathError\\/.test(e."
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cd /tmp/rv && S=/private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-JK8ilf/sandbox perl -pi -e \"s/let s = 12345/let s = 987/; s/k<7/k<14/; s/t<4000/t<1500/; s/const seg = .*/cons"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cd /tmp/rv && S=/private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-JK8ilf/sandbox cat > b2.ts <<'EOF' import { RegExpRouter } from '/tmp/rv/newsrc/router/reg-exp-router/index.ts"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "rm -rf /tmp/rv; cd /private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-JK8ilf/sandbox && git status --short | head; grep -n \"2 \\*\\* 40\\|2 \\*\\* 30\" src/router/reg-exp-router/trie."
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "mkdir -p src/middleware/method-not-allowed && cat > src/middleware/method-not-allowed/index.test.ts <<'EOF' import { Hono } from '../../hono' import { methodNotAllowed } from '.'  describe('Method Not"
+      }
+    ]
+  },
+  "patch": {
+    "path": "full-18c57e49aa7c-2026-12-03T00-34-49-141Z-r1.patch",
+    "base": "4fae307905aa39ec51059b2f43ff4e2451caefa8",
+    "head": "51ffc53a14c91c2ae5a2e0b685af73c2afef7fc5",
+    "implement_head": "51ffc53a14c91c2ae5a2e0b685af73c2afef7fc5",
+    "includes_validate_commits": false,
+    "excluded": [
+      ".context-index/"
+    ],
+    "files": [
+      "docs/MIGRATION.md",
+      "jsr.json",
+      "package.json",
+      "src/client/types.test.ts",
+      "src/client/types.ts",
+      "src/hono-base.ts",
+      "src/hono.test.ts",
+      "src/middleware/cache/index.test.ts",
+      "src/middleware/cache/index.ts",
+      "src/middleware/compress/index.test.ts",
+      "src/middleware/compress/index.ts",
+      "src/middleware/cors/index.test.ts",
+      "src/middleware/cors/index.ts",
+      "src/middleware/etag/index.test.ts",
+      "src/middleware/etag/index.ts",
+      "src/middleware/jwk/index.test.ts",
+      "src/middleware/jwk/jwk.ts",
+      "src/middleware/jwt/index.test.ts",
+      "src/middleware/jwt/jwt.ts",
+      "src/middleware/method-not-allowed/index.test.ts",
+      "src/middleware/method-not-allowed/index.ts",
+      "src/router.ts",
+      "src/router/reg-exp-router/node.ts",
+      "src/router/reg-exp-router/router.test.ts",
+      "src/router/reg-exp-router/router.ts",
+      "src/router/reg-exp-router/trie.ts"
+    ],
+    "bytes": 112198,
+    "uncommitted_paths": []
+  }
+}

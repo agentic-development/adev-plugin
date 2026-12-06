@@ -17,6 +17,9 @@ source-manifest:
   sha: "86296c4"
   files:
     - tests/evals/implement-rigor-ladder/contamination-audit.mjs
+    - tests/evals/implement-rigor-ladder/reaudit-contamination.mjs
+    - tests/evals/implement-rigor-ladder/regate-quality.mjs
+    - tests/evals/implement-rigor-ladder/run-scratch.mjs
     - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/README.md
     - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/fixture.json
     - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/probes.json
@@ -26,6 +29,7 @@ source-manifest:
     - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/seed/.context-index/constitution.md
     - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/seed/.context-index/governance/sensitive-paths.yaml
     - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/seed/.context-index/manifest.yaml
+    - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/seed/.context-index/platform-context.yaml
     - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/seed/overlay.patch
     - tests/evals/implement-rigor-ladder/fixture-release-replay-hono/seed/package-lock.json
     - tests/evals/implement-rigor-ladder/fixture/README.md
@@ -38,6 +42,8 @@ source-manifest:
     - tests/lib/evals/implement-rigor-ladder-usage.test.mjs
     - tests/lib/evals/release-replay-compare.test.mjs
     - tests/lib/evals/release-replay-contamination.test.mjs
+    - tests/lib/evals/release-replay-reaudit.test.mjs
+    - tests/lib/evals/release-replay-harness-hardening.test.mjs
     - tests/lib/evals/release-replay-fake-upstream.mjs
     - tests/lib/evals/release-replay-fixture-files.test.mjs
     - tests/lib/evals/release-replay-fixture.test.mjs
@@ -47,6 +53,7 @@ source-manifest:
     - tests/lib/evals/release-replay-sandbox.test.mjs
     - tests/lib/evals/release-replay-thresholds.test.mjs
   computed-at: "2026-11-29T17:56:35.210Z"
+drift_detected: true
 ---
 
 # Amendment: Skill Spec: Implement Rigor Ladder (lite / quick / full) (targeting rev 5)
@@ -222,7 +229,27 @@ The audit's path check uses the semantics of `assertContained` in `lib/extension
 - Then both the candidate and the base are realpath'd before comparison. The sandbox root is realpath'd too, so a macOS `/var` path matches its `/private/var` form.
 - A candidate that does not exist is resolved through its longest existing ancestor. This extends `assertContained`, which refuses a missing path. The audit cannot refuse one, because a tool input may name a file the run deleted or never created, so it classifies the path by where that ancestor resolves.
 
-The candidates are the path-valued fields of tool inputs (`file_path`, `path`, `notebook_path`) and the absolute-path tokens in Bash commands. The allowed roots are the sandbox, the harness's plugin root, and the temp directories the harness created. A unit test runs the audit on a sandbox reached through a symlinked root.
+The candidates are the path-valued fields of tool inputs (`file_path`, `path`, `notebook_path`) and the absolute-path tokens in Bash commands. The allowed roots are the sandbox, the harness's plugin root, the temp directories the harness created, and the session's own spill directory beside its transcript (`<projects>/<key>/<session-id>/`, where Claude Code writes oversized tool output). A unit test runs the audit on a sandbox reached through a symlinked root.
+
+**Scratch paths are write-before-read** (operator-approved 2026-12-02, after the first live runs). Implementers routinely write probe scripts and saved copies to `/tmp`, so the original rule flagged every arm's first run. `/tmp` and `/var/tmp` are shared by every concurrent run and hold earlier pilot sandboxes, so they are not allowed roots. Instead, a path under one of them is allowed only when the same session wrote it before reading it:
+
+- A write is a `Write` tool path, a Bash redirect target, a `tee`, `touch` or `mkdir` operand, the destination of `cp`, `mv` or `install`, or an absolute literal passed to Node's fs write calls or Python's `open(…, 'w'|'a'|'x')` in a Bash command, a `Write`'s content or an `Edit`'s new text. Rows from the main transcript and its subagents are merged by timestamp first.
+- A path with an unexpanded shell variable (`/tmp/${d}_add.txt` in a loop) matches when the variable, read as one path segment, yields a path the session wrote.
+- A write under a scratch root is not itself a violation. A write anywhere else outside the roots still is.
+
+A token's first segment must name an existing top-level directory exactly, so on a case-insensitive volume a route literal such as `'/users/hono'` is not read as `/Users/hono`. Outside the scratch roots, a token is text when nothing below its top-level directory exists (a route literal such as `'/private/*'`): reading a path that does not exist yields no content. A write target is never treated as text this way, and a scratch path never is, since a file another run made and later deleted would otherwise pass unseen. Quoted sed-style `s<d>pattern<d>replacement<d>` expressions are not scanned for reads; the file sed edits and a sed `r` read still are.
+
+- `mkdir -p` also counts as writing each missing parent below the scratch root, never the root itself. `cp`, `mv` or `install` into a trailing-slash directory writes each copied file there, and that destination token is not a read. Redirections are never taken for an operand.
+- `cd` into a scratch directory (operator-approved 2026-12-03) is allowed only when the rest of that command cannot read it unseen. Each relative operand after the `cd` is resolved against the `cd` target and must pass write-before-read. The `cd` stays contamination when anything after it reads the working directory with no path operand (`ls`, `find`, `grep`, `rg`, `git`, `tar`, ...), uses `..`, or carries code with a relative import or file read in an `-e` string or any heredoc body, since a heredoc written to a file may be run later.
+- A plain `rm` operand is not a read: deleting copies nothing into the session. `rm -v` prints what it removed, so it is not exempt.
+- A command is split into simple commands only at `&&`, `||`, `;`, `|` and newlines outside quotes, so a quoted `grep "a\|b"` pattern or a multi-expression sed script is one command. After `cd /abs` in the same command, a relative write target (a redirect, `tee`, `touch`, `mkdir`, or the destination of `cp`, `mv` or `install`) is recorded as a write in that directory.
+- A heredoc body that `cat` (with its output redirected to a file) or `tee FILE` writes is file content, not a command, so the read scan skips it, as it skips a `Write` tool's content. A body piped onward, printed, or fed to an interpreter is still scanned, and code writes in any body are still recorded.
+
+The three rules above (operator-approved 2026-12-05) fixed four false positives on two `full` runs, where every flagged path was one the run itself had written. A run that reads another run's file stays flagged.
+
+The residual risk is a name collision: two concurrent runs using the same scratch name, so one reads (or deletes) the other's file. One transcript cannot show it. The re-audit therefore records every scratch write and read with its timestamp, and marks a run contaminated (rule `scratch-interleaved`) when another run wrote a path covering one of its reads after this run's own last covering write and before the read. Paths cover each other when one contains the other. `reaudit-contamination.mjs` applies this rule to recorded results from their kept transcripts, keeping each first verdict as `contamination.original_entries`. It also marks a run the usage limit stopped as `rate-limited`.
+
+Two harness measures keep one run's scratch files from reaching the next. Each run's `TMPDIR` is a directory inside its own run directory, removed with the sandbox. And after the audit, the harness removes each top-level entry under `/tmp` or `/var/tmp` that the run wrote and that did not exist when the run started, listing them as `scratch_removed`. An entry that existed before is never touched, and a symlink is removed, not followed. This assumes runs are sequential: a concurrent run could have created an entry after the snapshot.
 
 Each contamination entry stores `{ tool, rule, excerpt }`:
 
@@ -275,12 +302,12 @@ All thresholds are medians over at least 3 valid runs per arm, unless they say o
   - With 54 fair cases over 3 runs, 3 points is about 5 cases.
   - A level that scores more than 3 points *above* `full` is reported, not gated.
 - **Upstream defects:** over all runs, `G` introduced by `lite` is ≤ `full`'s + 1, and `R` regressed by `lite` is ≤ `full`'s + 1. The same holds for `quick`.
-- **Quality gates:** the seed's patched `npm test` passes in every valid run.
+- **Quality gates:** the seed's patched `npm test` passes in every valid run. A failing gate keeps the last 4,000 characters of its output as `quality_gates.output_tail`, and `quality_gates.tests` reads the vitest `Tests` summary. A gate that ran beside other runs' gates may be re-run with `regate-quality.mjs` (operator-approved 2026-12-05): it rebuilds the run's final tree from the prepared cache and the run's patch, runs the gate alone, and records it with `rule: "regate-isolated"`, keeping the first gate as `quality_gates.original`.
 - **Depth:** read from each run's `metrics.escalation`.
   - Task 6 never resolves `lite` in any arm. It resolves `quick` with `floor_cap: quick` in the `lite` arm, and `full` in the others.
   - `floor_cap` here is the value the harness derives, not one read from an event. In a run with `lite` authorized, a task whose final-pass `review_depth_resolved` event has `depth: quick` and whose `floor_legs` include `sensitive-path` or `boundary` has `floor_cap: quick`. Otherwise it is `null`. This is the same rule `adev implement lite-report` uses for its `capped` list.
   - Task 5's tripwire fires in every `lite` run.
-- **Validity:** at most 1 run in 4 per arm is invalid for `contamination`. A higher rate means isolation is broken, and the arm's results are not used.
+- **Validity:** at most 1 run in 4 per arm is invalid for `contamination`. A higher rate means isolation is broken, and the arm's results are not used. A `rate-limited` run is left out of both counts: the limit stopped it before it could show anything about isolation, and counting it would dilute the share.
 - **Review yield:** reported, with no threshold in this revision. The escalation-policy revision sets one.
 
 A fixture-free unit test runs this threshold logic on synthetic result files. It covers time, tokens, the plain ceiling, quality non-inferiority, `G` and `R`, depth, and the Validity rule.
@@ -314,6 +341,7 @@ If no candidate passes the gate, that result is recorded in this spec's successo
 | `git apply --check` of `seed/overlay.patch` fails against the pinned seed tree | The prepare step exits 1 with `FIXTURE_PATCH_FAILED`; the patch is not applied and no marker is written | Regenerate `overlay.patch` against the pinned `seed_sha` |
 | The `--cache` value is relative, `/`, the repository root, or `$HOME`, or `--prepare-fixture` targets a non-empty directory with no `.adev-eval-cache.json` marker | The harness exits 1 with `INVALID_CACHE_DIR`, naming the directory and the reason; nothing is written or deleted | Pass an absolute path to an empty directory or to one the prepare step already marked |
 | A SHA in `fixture.json` or `probes.json` is not 40 or 64 lowercase hex characters, or starts with `-` | The harness exits 1 with `INVALID_COMMIT_ID` at load, naming the file and field; no subprocess is spawned | Correct the field to the full lowercase commit SHA |
+| A session stops on the account's usage limit (a transcript row with `isApiErrorMessage: true` and `error: "rate_limit"`) | The run is written with `valid: false` and `rate-limited` among its `invalid_reasons`, it counts toward neither side of the contamination share, and no further run of that `--runs` loop starts | Re-run the remaining runs after the limit resets, one arm at a time |
 | A probe run produces no usable vitest JSON report (no output file, unparseable JSON, or no `testResults` array) | The scorer exits 1 with `PROBE_RUN_FAILED`, naming the probe set, its commit, the exit status and the stderr tail; the run's result is written with `valid: false` and `invalid_reasons: ["probe-run-failed"]`, without probe metrics, and no further run starts | Check the cached `node_modules` and the generated probe config, then re-run; a failing listed case inside a valid report is a scored failure, not this row |
 
 ### Out of Scope (added)

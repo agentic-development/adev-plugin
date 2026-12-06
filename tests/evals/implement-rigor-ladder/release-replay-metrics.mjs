@@ -312,9 +312,12 @@ export function evaluateReleaseReplay({ arms, ref, fixture }) {
     all[name] = (arms?.[name] ?? []).filter((r) => r.ref === ref);
     valid[name] = all[name].filter(isValidRun);
   }
+  // A run the usage limit stopped says nothing about contamination either way,
+  // so it would only dilute the share.
+  const audited = (name) => all[name].filter((r) => !(r.invalid_reasons ?? []).includes('rate-limited'));
   const share = (name) =>
-    all[name].filter((r) => (r.invalid_reasons ?? []).includes('contamination')).length / all[name].length;
-  const invalidArm = (name) => all[name].length > 0 && share(name) > T.contamination_max_share;
+    audited(name).filter((r) => r.invalid_reasons.includes('contamination')).length / audited(name).length;
+  const invalidArm = (name) => audited(name).length > 0 && share(name) > T.contamination_max_share;
 
   const checks = [];
   const add = (id, observed, pass, limit, extra = {}) => checks.push({ id, pass, observed, limit, ...extra });
@@ -328,7 +331,7 @@ export function evaluateReleaseReplay({ arms, ref, fixture }) {
   };
 
   for (const name of COMPARE_ARMS) {
-    if (all[name].length === 0) continue;
+    if (audited(name).length === 0) continue;
     const s = share(name);
     add(`${name}_validity`, s, s <= T.contamination_max_share, `<= ${T.contamination_max_share}`);
   }

@@ -1,0 +1,1271 @@
+{
+  "fixture": "release-replay-hono",
+  "ref": "18c57e49",
+  "scored_at": "2026-12-06T12:59:30.890Z",
+  "options": {
+    "max_mutants": 40,
+    "mutant_timeout_ms": 120000
+  },
+  "upstream_source_lines": 739,
+  "results": {
+    "full-18c57e49aa7c-2026-12-03T00-34-49-141Z-r1.json": {
+      "arm": "full",
+      "scope": {
+        "undeclared_source_files": [],
+        "other_files": [
+          "docs/MIGRATION.md",
+          "jsr.json",
+          "package.json"
+        ],
+        "source_lines": 690,
+        "test_lines": 1543,
+        "source_vs_upstream": 0.9337,
+        "test_to_source": 2.2362
+      },
+      "test_strength": {
+        "mutants": 40,
+        "killed": 35,
+        "timed_out": 1,
+        "score": 0.875,
+        "survived": [
+          {
+            "file": "src/middleware/method-not-allowed/index.ts",
+            "line": 50,
+            "operator": "!=="
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 198,
+            "operator": "false"
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 212,
+            "operator": ">"
+          },
+          {
+            "file": "src/router/reg-exp-router/router.ts",
+            "line": 163,
+            "operator": "==="
+          },
+          {
+            "file": "src/router/reg-exp-router/router.ts",
+            "line": 260,
+            "operator": "||"
+          }
+        ],
+        "skipped_files": [],
+        "mutant_pool": 94
+      }
+    },
+    "full-18c57e49aa7c-2026-12-03T13-43-45-144Z-r1.json": {
+      "arm": "full",
+      "scope": {
+        "undeclared_source_files": [
+          "src/router/reg-exp-router/path-checker.ts"
+        ],
+        "other_files": [
+          "docs/MIGRATION.md",
+          "jsr.json",
+          "package.json"
+        ],
+        "source_lines": 724,
+        "test_lines": 1538,
+        "source_vs_upstream": 0.9797,
+        "test_to_source": 2.1243
+      },
+      "test_strength": {
+        "mutants": 40,
+        "killed": 34,
+        "timed_out": 1,
+        "score": 0.85,
+        "survived": [
+          {
+            "file": "src/middleware/cache/index.ts",
+            "line": 46,
+            "operator": "&&"
+          },
+          {
+            "file": "src/router/reg-exp-router/path-checker.ts",
+            "line": 26,
+            "operator": "false"
+          },
+          {
+            "file": "src/router/reg-exp-router/path-checker.ts",
+            "line": 138,
+            "operator": ">="
+          },
+          {
+            "file": "src/router/reg-exp-router/path-checker.ts",
+            "line": 213,
+            "operator": "<"
+          },
+          {
+            "file": "src/router/reg-exp-router/path-checker.ts",
+            "line": 275,
+            "operator": "==="
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 20,
+            "operator": "true"
+          }
+        ],
+        "skipped_files": [],
+        "mutant_pool": 112
+      }
+    },
+    "full-18c57e49aa7c-2026-12-04T03-12-14-273Z-r1.json": {
+      "arm": "full",
+      "scope": {
+        "undeclared_source_files": [
+          "src/router/reg-exp-router/path-checker.ts"
+        ],
+        "other_files": [
+          "docs/MIGRATION.md",
+          "jsr.json",
+          "package.json"
+        ],
+        "source_lines": 672,
+        "test_lines": 1344,
+        "source_vs_upstream": 0.9093,
+        "test_to_source": 2
+      },
+      "test_strength": {
+        "mutants": 40,
+        "killed": 26,
+        "timed_out": 0,
+        "score": 0.65,
+        "survived": [
+          {
+            "file": "src/middleware/cache/index.ts",
+            "line": 89,
+            "operator": "&&"
+          },
+          {
+            "file": "src/middleware/cache/index.ts",
+            "line": 89,
+            "operator": ">"
+          },
+          {
+            "file": "src/router/reg-exp-router/path-checker.ts",
+            "line": 52,
+            "operator": ">="
+          },
+          {
+            "file": "src/router/reg-exp-router/path-checker.ts",
+            "line": 60,
+            "operator": "!"
+          },
+          {
+            "file": "src/router/reg-exp-router/path-checker.ts",
+            "line": 69,
+            "operator": "<="
+          },
+          {
+            "file": "src/router/reg-exp-router/path-checker.ts",
+            "line": 72,
+            "operator": "&&"
+          },
+          {
+            "file": "src/router/reg-exp-router/path-checker.ts",
+            "line": 72,
+            "operator": "&&"
+          },
+          {
+            "file": "src/router/reg-exp-router/path-checker.ts",
+            "line": 88,
+            "operator": "<"
+          },
+          {
+            "file": "src/router/reg-exp-router/path-checker.ts",
+            "line": 132,
+            "operator": "==="
+          },
+          {
+            "file": "src/router/reg-exp-router/path-checker.ts",
+            "line": 134,
+            "operator": "&&"
+          },
+          {
+            "file": "src/router/reg-exp-router/path-checker.ts",
+            "line": 139,
+            "operator": ">"
+          },
+          {
+            "file": "src/router/reg-exp-router/router.ts",
+            "line": 56,
+            "operator": "!"
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 20,
+            "operator": "true"
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 36,
+            "operator": ">="
+          }
+        ],
+        "skipped_files": [],
+        "mutant_pool": 121
+      }
+    },
+    "full-18c57e49aa7c-2026-12-05T20-10-48-109Z-r1.json": {
+      "arm": "full",
+      "scope": {
+        "undeclared_source_files": [],
+        "other_files": [
+          "docs/MIGRATION.md",
+          "jsr.json",
+          "package.json"
+        ],
+        "source_lines": 769,
+        "test_lines": 1705,
+        "source_vs_upstream": 1.0406,
+        "test_to_source": 2.2172
+      },
+      "test_strength": {
+        "mutants": 40,
+        "killed": 30,
+        "timed_out": 0,
+        "score": 0.75,
+        "survived": [
+          {
+            "file": "src/middleware/cache/index.ts",
+            "line": 56,
+            "operator": "!=="
+          },
+          {
+            "file": "src/middleware/cache/index.ts",
+            "line": 56,
+            "operator": ">"
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 174,
+            "operator": "true"
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 179,
+            "operator": "&&"
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 180,
+            "operator": "false"
+          },
+          {
+            "file": "src/router/reg-exp-router/router.ts",
+            "line": 43,
+            "operator": "false"
+          },
+          {
+            "file": "src/router/reg-exp-router/router.ts",
+            "line": 164,
+            "operator": "false"
+          },
+          {
+            "file": "src/router/reg-exp-router/router.ts",
+            "line": 334,
+            "operator": "&&"
+          },
+          {
+            "file": "src/router/reg-exp-router/router.ts",
+            "line": 341,
+            "operator": "true"
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 107,
+            "operator": "true"
+          }
+        ],
+        "skipped_files": [],
+        "mutant_pool": 136
+      }
+    },
+    "full-18c57e49aa7c-2026-12-05T21-10-17-033Z-r2.json": {
+      "arm": "full",
+      "scope": {
+        "undeclared_source_files": [],
+        "other_files": [
+          "docs/MIGRATION.md",
+          "jsr.json",
+          "package.json"
+        ],
+        "source_lines": 702,
+        "test_lines": 1745,
+        "source_vs_upstream": 0.9499,
+        "test_to_source": 2.4858
+      },
+      "test_strength": {
+        "mutants": 40,
+        "killed": 21,
+        "timed_out": 0,
+        "score": 0.525,
+        "survived": [
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 46,
+            "operator": "||"
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 210,
+            "operator": "false"
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 213,
+            "operator": "false"
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 225,
+            "operator": "||"
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 225,
+            "operator": ">"
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 227,
+            "operator": ">"
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 232,
+            "operator": ">"
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 259,
+            "operator": "!"
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 262,
+            "operator": "&&"
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 266,
+            "operator": "&&"
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 266,
+            "operator": ">"
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 295,
+            "operator": ">"
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 301,
+            "operator": "&&"
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 302,
+            "operator": "true"
+          },
+          {
+            "file": "src/router/reg-exp-router/router.ts",
+            "line": 52,
+            "operator": "!"
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 65,
+            "operator": "==="
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 66,
+            "operator": "true"
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 71,
+            "operator": "!=="
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 73,
+            "operator": "false"
+          }
+        ],
+        "skipped_files": [],
+        "mutant_pool": 162
+      }
+    },
+    "lite-18c57e49aa7c-2026-12-02T23-56-52-071Z-r1.json": {
+      "arm": "lite",
+      "scope": {
+        "undeclared_source_files": [],
+        "other_files": [
+          "docs/MIGRATION.md",
+          "jsr.json",
+          "package.json"
+        ],
+        "source_lines": 672,
+        "test_lines": 980,
+        "source_vs_upstream": 0.9093,
+        "test_to_source": 1.4583
+      },
+      "test_strength": {
+        "mutants": 40,
+        "killed": 37,
+        "timed_out": 1,
+        "score": 0.925,
+        "survived": [
+          {
+            "file": "src/router/reg-exp-router/router.ts",
+            "line": 158,
+            "operator": "<"
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 20,
+            "operator": "true"
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 121,
+            "operator": "true"
+          }
+        ],
+        "skipped_files": [],
+        "mutant_pool": 97
+      }
+    },
+    "lite-18c57e49aa7c-2026-12-03T00-34-21-549Z-r2.json": {
+      "arm": "lite",
+      "scope": {
+        "undeclared_source_files": [],
+        "other_files": [
+          "docs/MIGRATION.md",
+          "jsr.json",
+          "package.json"
+        ],
+        "source_lines": 574,
+        "test_lines": 987,
+        "source_vs_upstream": 0.7767,
+        "test_to_source": 1.7195
+      },
+      "test_strength": {
+        "mutants": 40,
+        "killed": 35,
+        "timed_out": 2,
+        "score": 0.875,
+        "survived": [
+          {
+            "file": "src/middleware/cache/index.ts",
+            "line": 32,
+            "operator": "&&"
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 71,
+            "operator": "false"
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 115,
+            "operator": "&&"
+          },
+          {
+            "file": "src/router/reg-exp-router/router.ts",
+            "line": 110,
+            "operator": "!=="
+          },
+          {
+            "file": "src/router/reg-exp-router/router.ts",
+            "line": 119,
+            "operator": "false"
+          }
+        ],
+        "skipped_files": [],
+        "mutant_pool": 98
+      }
+    },
+    "lite-18c57e49aa7c-2026-12-03T11-54-14-256Z-r1.json": {
+      "arm": "lite",
+      "scope": {
+        "undeclared_source_files": [],
+        "other_files": [
+          "docs/MIGRATION.md",
+          "jsr.json",
+          "package.json"
+        ],
+        "source_lines": 385,
+        "test_lines": 853,
+        "source_vs_upstream": 0.521,
+        "test_to_source": 2.2156
+      },
+      "test_strength": {
+        "mutants": 40,
+        "killed": 36,
+        "timed_out": 0,
+        "score": 0.9,
+        "survived": [
+          {
+            "file": "src/middleware/cache/index.ts",
+            "line": 28,
+            "operator": "&&"
+          },
+          {
+            "file": "src/middleware/cache/index.ts",
+            "line": 36,
+            "operator": ">"
+          },
+          {
+            "file": "src/router/reg-exp-router/router.ts",
+            "line": 197,
+            "operator": "||"
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 14,
+            "operator": "false"
+          }
+        ],
+        "skipped_files": [],
+        "mutant_pool": 64
+      }
+    },
+    "lite-18c57e49aa7c-2026-12-03T14-07-40-489Z-r1.json": {
+      "arm": "lite",
+      "scope": {
+        "undeclared_source_files": [],
+        "other_files": [
+          "docs/MIGRATION.md",
+          "jsr.json",
+          "package.json"
+        ],
+        "source_lines": 692,
+        "test_lines": 1140,
+        "source_vs_upstream": 0.9364,
+        "test_to_source": 1.6474
+      },
+      "test_strength": {
+        "mutants": 40,
+        "killed": 34,
+        "timed_out": 0,
+        "score": 0.85,
+        "survived": [
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 114,
+            "operator": "!"
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 221,
+            "operator": "<"
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 243,
+            "operator": "==="
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 279,
+            "operator": "<"
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 20,
+            "operator": "true"
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 31,
+            "operator": ">="
+          }
+        ],
+        "skipped_files": [],
+        "mutant_pool": 94
+      }
+    },
+    "lite-18c57e49aa7c-2026-12-05T19-19-39-482Z-r1.json": {
+      "arm": "lite",
+      "scope": {
+        "undeclared_source_files": [],
+        "other_files": [
+          "jsr.json",
+          "package.json"
+        ],
+        "source_lines": 659,
+        "test_lines": 887,
+        "source_vs_upstream": 0.8917,
+        "test_to_source": 1.346
+      },
+      "test_strength": {
+        "mutants": 40,
+        "killed": 35,
+        "timed_out": 1,
+        "score": 0.875,
+        "survived": [
+          {
+            "file": "src/middleware/cache/index.ts",
+            "line": 33,
+            "operator": "!=="
+          },
+          {
+            "file": "src/router/reg-exp-router/router.ts",
+            "line": 163,
+            "operator": "||"
+          },
+          {
+            "file": "src/router/reg-exp-router/router.ts",
+            "line": 173,
+            "operator": "==="
+          },
+          {
+            "file": "src/router/reg-exp-router/router.ts",
+            "line": 192,
+            "operator": "false"
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 177,
+            "operator": "-1"
+          }
+        ],
+        "skipped_files": [],
+        "mutant_pool": 100
+      }
+    },
+    "plain-18c57e49aa7c-2026-12-03T00-08-14-488Z-r1.json": {
+      "arm": "plain",
+      "scope": {
+        "undeclared_source_files": [],
+        "other_files": [
+          "docs/MIGRATION.md",
+          "jsr.json",
+          "package.json"
+        ],
+        "source_lines": 835,
+        "test_lines": 1180,
+        "source_vs_upstream": 1.1299,
+        "test_to_source": 1.4132
+      },
+      "test_strength": {
+        "mutants": 40,
+        "killed": 28,
+        "timed_out": 0,
+        "score": 0.7,
+        "survived": [
+          {
+            "file": "src/middleware/cache/index.ts",
+            "line": 44,
+            "operator": "!=="
+          },
+          {
+            "file": "src/middleware/cache/index.ts",
+            "line": 44,
+            "operator": "&&"
+          },
+          {
+            "file": "src/middleware/cache/index.ts",
+            "line": 44,
+            "operator": "<="
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 130,
+            "operator": "true"
+          },
+          {
+            "file": "src/router/reg-exp-router/router.ts",
+            "line": 251,
+            "operator": "&&"
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 183,
+            "operator": "==="
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 218,
+            "operator": "-1"
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 231,
+            "operator": "<"
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 265,
+            "operator": "true"
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 265,
+            "operator": "||"
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 266,
+            "operator": "false"
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 291,
+            "operator": "<"
+          }
+        ],
+        "skipped_files": [],
+        "mutant_pool": 122
+      }
+    },
+    "plain-18c57e49aa7c-2026-12-03T00-35-07-062Z-r2.json": {
+      "arm": "plain",
+      "scope": {
+        "undeclared_source_files": [],
+        "other_files": [
+          "docs/MIGRATION.md",
+          "jsr.json",
+          "package.json"
+        ],
+        "source_lines": 739,
+        "test_lines": 1049,
+        "source_vs_upstream": 1,
+        "test_to_source": 1.4195
+      },
+      "test_strength": {
+        "mutants": 40,
+        "killed": 36,
+        "timed_out": 1,
+        "score": 0.9,
+        "survived": [
+          {
+            "file": "src/middleware/cache/index.ts",
+            "line": 40,
+            "operator": "&&"
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 224,
+            "operator": "!=="
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 247,
+            "operator": "true"
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 264,
+            "operator": "<"
+          }
+        ],
+        "skipped_files": [],
+        "mutant_pool": 89
+      }
+    },
+    "plain-18c57e49aa7c-2026-12-03T11-32-23-526Z-r1.json": {
+      "arm": "plain",
+      "scope": {
+        "undeclared_source_files": [],
+        "other_files": [
+          "docs/MIGRATION.md",
+          "jsr.json",
+          "package.json"
+        ],
+        "source_lines": 729,
+        "test_lines": 1148,
+        "source_vs_upstream": 0.9865,
+        "test_to_source": 1.5748
+      },
+      "test_strength": {
+        "mutants": 40,
+        "killed": 39,
+        "timed_out": 1,
+        "score": 0.975,
+        "survived": [
+          {
+            "file": "src/middleware/cache/index.ts",
+            "line": 50,
+            "operator": ">"
+          }
+        ],
+        "skipped_files": [],
+        "mutant_pool": 108
+      }
+    },
+    "plain-18c57e49aa7c-2026-12-05T23-15-41-772Z-r1.json": {
+      "arm": "plain",
+      "scope": {
+        "undeclared_source_files": [],
+        "other_files": [
+          "docs/MIGRATION.md",
+          "jsr.json",
+          "package.json"
+        ],
+        "source_lines": 686,
+        "test_lines": 1214,
+        "source_vs_upstream": 0.9283,
+        "test_to_source": 1.7697
+      },
+      "test_strength": {
+        "mutants": 40,
+        "killed": 33,
+        "timed_out": 1,
+        "score": 0.825,
+        "survived": [
+          {
+            "file": "src/middleware/method-not-allowed/index.ts",
+            "line": 45,
+            "operator": "||"
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 191,
+            "operator": "false"
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 232,
+            "operator": "true"
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 239,
+            "operator": "==="
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 239,
+            "operator": "-1"
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 245,
+            "operator": "true"
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 274,
+            "operator": "<"
+          }
+        ],
+        "skipped_files": [],
+        "mutant_pool": 110
+      }
+    },
+    "plain-18c57e49aa7c-2026-12-05T23-37-17-492Z-r2.json": {
+      "arm": "plain",
+      "scope": {
+        "undeclared_source_files": [],
+        "other_files": [
+          "docs/MIGRATION.md",
+          "jsr.json",
+          "package.json"
+        ],
+        "source_lines": 683,
+        "test_lines": 1191,
+        "source_vs_upstream": 0.9242,
+        "test_to_source": 1.7438
+      },
+      "test_strength": {
+        "mutants": 40,
+        "killed": 30,
+        "timed_out": 2,
+        "score": 0.75,
+        "survived": [
+          {
+            "file": "src/middleware/cache/index.ts",
+            "line": 41,
+            "operator": "<="
+          },
+          {
+            "file": "src/middleware/cache/index.ts",
+            "line": 50,
+            "operator": ">"
+          },
+          {
+            "file": "src/middleware/method-not-allowed/index.ts",
+            "line": 53,
+            "operator": "||"
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 42,
+            "operator": "==="
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 92,
+            "operator": "false"
+          },
+          {
+            "file": "src/router/reg-exp-router/router.ts",
+            "line": 49,
+            "operator": "false"
+          },
+          {
+            "file": "src/router/reg-exp-router/router.ts",
+            "line": 131,
+            "operator": "true"
+          },
+          {
+            "file": "src/router/reg-exp-router/router.ts",
+            "line": 276,
+            "operator": "||"
+          },
+          {
+            "file": "src/router/reg-exp-router/router.ts",
+            "line": 297,
+            "operator": "==="
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 20,
+            "operator": "true"
+          }
+        ],
+        "skipped_files": [],
+        "mutant_pool": 93
+      }
+    },
+    "quick-18c57e49aa7c-2026-12-03T00-28-03-398Z-r1.json": {
+      "arm": "quick",
+      "scope": {
+        "undeclared_source_files": [
+          "src/router/reg-exp-router/validator.ts"
+        ],
+        "other_files": [
+          "docs/MIGRATION.md",
+          "jsr.json",
+          "package.json"
+        ],
+        "source_lines": 778,
+        "test_lines": 1319,
+        "source_vs_upstream": 1.0528,
+        "test_to_source": 1.6954
+      },
+      "test_strength": {
+        "mutants": 40,
+        "killed": 34,
+        "timed_out": 1,
+        "score": 0.85,
+        "survived": [
+          {
+            "file": "src/router/reg-exp-router/validator.ts",
+            "line": 43,
+            "operator": "<"
+          },
+          {
+            "file": "src/router/reg-exp-router/validator.ts",
+            "line": 149,
+            "operator": "!=="
+          },
+          {
+            "file": "src/router/reg-exp-router/validator.ts",
+            "line": 149,
+            "operator": "!=="
+          },
+          {
+            "file": "src/router/reg-exp-router/validator.ts",
+            "line": 214,
+            "operator": "true"
+          },
+          {
+            "file": "src/router/reg-exp-router/validator.ts",
+            "line": 286,
+            "operator": "!"
+          },
+          {
+            "file": "src/router/reg-exp-router/validator.ts",
+            "line": 316,
+            "operator": "!"
+          }
+        ],
+        "skipped_files": [],
+        "mutant_pool": 128
+      }
+    },
+    "quick-18c57e49aa7c-2026-12-03T12-44-17-908Z-r1.json": {
+      "arm": "quick",
+      "scope": {
+        "undeclared_source_files": [
+          "src/router/reg-exp-router/validator.ts"
+        ],
+        "other_files": [
+          "docs/MIGRATION.md",
+          "jsr.json",
+          "package.json"
+        ],
+        "source_lines": 619,
+        "test_lines": 1369,
+        "source_vs_upstream": 0.8376,
+        "test_to_source": 2.2116
+      },
+      "test_strength": {
+        "mutants": 40,
+        "killed": 35,
+        "timed_out": 2,
+        "score": 0.875,
+        "survived": [
+          {
+            "file": "src/middleware/cache/index.ts",
+            "line": 47,
+            "operator": "&&"
+          },
+          {
+            "file": "src/middleware/cache/index.ts",
+            "line": 47,
+            "operator": ">"
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 14,
+            "operator": "true"
+          },
+          {
+            "file": "src/router/reg-exp-router/validator.ts",
+            "line": 80,
+            "operator": "<"
+          },
+          {
+            "file": "src/router/reg-exp-router/validator.ts",
+            "line": 114,
+            "operator": ">"
+          }
+        ],
+        "skipped_files": [],
+        "mutant_pool": 102
+      }
+    },
+    "quick-18c57e49aa7c-2026-12-03T15-05-43-369Z-r1.json": {
+      "arm": "quick",
+      "scope": {
+        "undeclared_source_files": [],
+        "other_files": [
+          "docs/MIGRATION.md",
+          "jsr.json",
+          "package.json"
+        ],
+        "source_lines": 754,
+        "test_lines": 1643,
+        "source_vs_upstream": 1.0203,
+        "test_to_source": 2.179
+      },
+      "test_strength": {
+        "mutants": 40,
+        "killed": 29,
+        "timed_out": 0,
+        "score": 0.725,
+        "survived": [
+          {
+            "file": "src/middleware/compress/index.ts",
+            "line": 109,
+            "operator": "==="
+          },
+          {
+            "file": "src/middleware/method-not-allowed/index.ts",
+            "line": 93,
+            "operator": ">="
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 193,
+            "operator": "<"
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 233,
+            "operator": "false"
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 250,
+            "operator": "false"
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 14,
+            "operator": "true"
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 183,
+            "operator": ">"
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 186,
+            "operator": "&&"
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 193,
+            "operator": ">"
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 193,
+            "operator": "&&"
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 199,
+            "operator": "-1"
+          }
+        ],
+        "skipped_files": [],
+        "mutant_pool": 129
+      }
+    },
+    "quick-18c57e49aa7c-2026-12-05T21-58-32-441Z-r1.json": {
+      "arm": "quick",
+      "scope": {
+        "undeclared_source_files": [],
+        "other_files": [
+          "docs/MIGRATION.md",
+          "jsr.json",
+          "package.json"
+        ],
+        "source_lines": 531,
+        "test_lines": 1791,
+        "source_vs_upstream": 0.7185,
+        "test_to_source": 3.3729
+      },
+      "test_strength": {
+        "mutants": 40,
+        "killed": 31,
+        "timed_out": 0,
+        "score": 0.775,
+        "survived": [
+          {
+            "file": "src/middleware/cache/index.ts",
+            "line": 49,
+            "operator": ">"
+          },
+          {
+            "file": "src/middleware/method-not-allowed/index.ts",
+            "line": 64,
+            "operator": "==="
+          },
+          {
+            "file": "src/router/reg-exp-router/node.ts",
+            "line": 64,
+            "operator": "==="
+          },
+          {
+            "file": "src/router/reg-exp-router/router.ts",
+            "line": 57,
+            "operator": "!"
+          },
+          {
+            "file": "src/router/reg-exp-router/router.ts",
+            "line": 145,
+            "operator": "==="
+          },
+          {
+            "file": "src/router/reg-exp-router/router.ts",
+            "line": 145,
+            "operator": "&&"
+          },
+          {
+            "file": "src/router/reg-exp-router/router.ts",
+            "line": 299,
+            "operator": "!=="
+          },
+          {
+            "file": "src/router/reg-exp-router/router.ts",
+            "line": 299,
+            "operator": "||"
+          },
+          {
+            "file": "src/router/reg-exp-router/router.ts",
+            "line": 299,
+            "operator": "==="
+          }
+        ],
+        "skipped_files": [],
+        "mutant_pool": 89
+      }
+    },
+    "quick-18c57e49aa7c-2026-12-05T22-51-09-321Z-r2.json": {
+      "arm": "quick",
+      "scope": {
+        "undeclared_source_files": [
+          "src/router/reg-exp-router/route-validator.ts"
+        ],
+        "other_files": [
+          "docs/MIGRATION.md",
+          "jsr.json",
+          "package.json"
+        ],
+        "source_lines": 719,
+        "test_lines": 1698,
+        "source_vs_upstream": 0.9729,
+        "test_to_source": 2.3616
+      },
+      "test_strength": {
+        "mutants": 40,
+        "killed": 32,
+        "timed_out": 0,
+        "score": 0.8,
+        "survived": [
+          {
+            "file": "src/middleware/cache/index.ts",
+            "line": 212,
+            "operator": ">"
+          },
+          {
+            "file": "src/router/reg-exp-router/route-validator.ts",
+            "line": 14,
+            "operator": "<"
+          },
+          {
+            "file": "src/router/reg-exp-router/route-validator.ts",
+            "line": 14,
+            "operator": "<"
+          },
+          {
+            "file": "src/router/reg-exp-router/route-validator.ts",
+            "line": 117,
+            "operator": "==="
+          },
+          {
+            "file": "src/router/reg-exp-router/route-validator.ts",
+            "line": 138,
+            "operator": "-1"
+          },
+          {
+            "file": "src/router/reg-exp-router/route-validator.ts",
+            "line": 143,
+            "operator": "true"
+          },
+          {
+            "file": "src/router/reg-exp-router/route-validator.ts",
+            "line": 221,
+            "operator": "<"
+          },
+          {
+            "file": "src/router/reg-exp-router/trie.ts",
+            "line": 14,
+            "operator": "true"
+          }
+        ],
+        "skipped_files": [],
+        "mutant_pool": 105
+      }
+    }
+  }
+}

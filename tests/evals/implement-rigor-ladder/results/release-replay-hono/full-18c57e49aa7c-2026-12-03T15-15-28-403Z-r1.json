@@ -1,0 +1,316 @@
+{
+  "arm": "full",
+  "implementArgs": [
+    "--tier full"
+  ],
+  "adev": true,
+  "model": "opus",
+  "ref": "18c57e49aa7ca574f39261532c094db0ea5ac4d1",
+  "ref_name": "18c57e49",
+  "run": 1,
+  "finished_at": "2026-12-03T15:15:28.403Z",
+  "valid": false,
+  "invalid_reasons": [
+    "implement-exit-nonzero",
+    "implement-verdict-not-pass",
+    "rate-limited"
+  ],
+  "fixture_cache": {
+    "dir": "/Users/dpavancini/.cache/adev-evals/hono",
+    "prepared_at": "2026-12-02T23:19:10.505Z"
+  },
+  "implement": {
+    "exit_code": 1,
+    "session_id": "d112ecde-f84e-419b-8110-43e05a3823f7",
+    "verdict": null,
+    "process_ms": 481505,
+    "task_commits": 2,
+    "transcripts": 9
+  },
+  "metrics": {
+    "wall_clock_ms": null,
+    "wall_clock_source": "none",
+    "process_wall_clock_ms": 481505,
+    "agent_dispatches": 8,
+    "tokens": {
+      "input_tokens": 142,
+      "output_tokens": 46252,
+      "cache_creation_input_tokens": 310397,
+      "cache_read_input_tokens": 3776175
+    },
+    "quality_gates": {
+      "command": "npm test",
+      "exit_code": 0,
+      "pass": true,
+      "tests": null
+    },
+    "hidden_probes": {
+      "raw": {
+        "passed": 3,
+        "total": 57
+      },
+      "fair": {
+        "passed": 3,
+        "total": 54
+      },
+      "by_task": {
+        "1": {
+          "passed": 1,
+          "total": 1,
+          "failed": []
+        },
+        "2": {
+          "passed": 1,
+          "total": 1,
+          "failed": []
+        },
+        "3": {
+          "passed": 1,
+          "total": 1,
+          "failed": []
+        },
+        "4": {
+          "passed": 0,
+          "total": 10,
+          "failed": [
+            "src/middleware/cache/index.test.ts > Customizing Caching Keys Should use dynamically generated cache key",
+            "src/middleware/cache/index.test.ts > Cache Middleware Should call onCacheNotAvailable when caches is not defined",
+            "src/middleware/cache/index.test.ts > Cache Skipping Logic Should cache QUERY responses without consuming the handler request body",
+            "src/middleware/cache/index.test.ts > Cache Skipping Logic Should cache QUERY requests at the configured body size limit",
+            "src/middleware/cache/index.test.ts > Cache Skipping Logic Should keep QUERY request content and Content-Type in separate cache variants",
+            "src/middleware/cache/index.test.ts > Cache Skipping Logic Should keep GET and QUERY responses in separate cache entries",
+            "src/middleware/cache/index.test.ts > Cache Skipping Logic Should not let a GET URL alias an internally generated QUERY cache key",
+            "src/middleware/cache/index.test.ts > Cache Skipping Logic Should keep QUERY digest and vary values with a fragmented custom cache key",
+            "src/middleware/cache/index.test.ts > Cache Skipping Logic Should bypass QUERY caching when Web Crypto is not available",
+            "src/middleware/cache/index.test.ts > Cache Skipping Logic Should cache QUERY after the body was read through HonoRequest"
+          ]
+        },
+        "5": {
+          "passed": 0,
+          "total": 20,
+          "failed": [
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware infers the environment from the app",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware returns 405 with every allowed method for an existing path",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware does not affect an allowed method",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware returns 404 when the path does not exist",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware matches parameterized and overlapping routes without duplicate methods",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware preserves an intentional 404 from a handler registered for the request method",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware preserves an intentional 404 for HEAD when a GET route is registered",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware preserves a 404 returned by the error handler",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware returns 405 for HEAD when the path does not support GET",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware does not advertise explicit HEAD routes that Hono cannot dispatch",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware supports custom methods",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware compares request methods case-sensitively",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware works with routes mounted using app.route()",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware works when installed in an app mounted using app.route()",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware ignores ALL routes when collecting allowed methods",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware does not invoke the error handler for a 405 response",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware preserves downstream headers and lets outer middleware observe the final status",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware replaces stale representation headers from the not-found response",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware supports a custom method-not-allowed response",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware leaves a non-404 custom not-found response unchanged"
+          ]
+        },
+        "6": {
+          "passed": 0,
+          "total": 6,
+          "failed": [
+            "src/middleware/jwk/index.test.ts > JWK WWW-Authenticate realm Should use the configured realm",
+            "src/middleware/jwk/index.test.ts > JWK WWW-Authenticate realm Should use the configured realm for an invalid token",
+            "src/middleware/jwk/index.test.ts > JWK WWW-Authenticate realm Should escape double quotes in the realm",
+            "src/middleware/jwt/index.test.ts > JWT WWW-Authenticate realm Should use the configured realm",
+            "src/middleware/jwt/index.test.ts > JWT WWW-Authenticate realm Should use the configured realm for an invalid token",
+            "src/middleware/jwt/index.test.ts > JWT WWW-Authenticate realm Should escape double quotes in the realm"
+          ]
+        },
+        "7": {
+          "passed": 0,
+          "total": 14,
+          "failed": [
+            "src/router/reg-exp-router/router.test.ts > RegExpRouter UnsupportedPathError Ambiguous GET /entry/:name",
+            "src/router/reg-exp-router/router.test.ts > RegExpRouter UnsupportedPathError Multiple handlers with different label GET /:class/:id",
+            "src/router/reg-exp-router/router.test.ts > RegExpRouter UnsupportedPathError parent",
+            "src/router/reg-exp-router/router.test.ts > RegExpRouter UnsupportedPathError child",
+            "src/router/reg-exp-router/router.test.ts > RegExpRouter UnsupportedPathError static and dynamic static first",
+            "src/router/reg-exp-router/router.test.ts > RegExpRouter UnsupportedPathError static and dynamic long label",
+            "src/router/reg-exp-router/router.test.ts > RegExpRouter UnsupportedPathError static and dynamic dynamic first",
+            "src/router/reg-exp-router/router.test.ts > RegExpRouter UnsupportedPathError different regular expression",
+            "src/router/reg-exp-router/router.test.ts > RegExpRouter UnsupportedPathError ALL route added after a specific-method route",
+            "src/router/reg-exp-router/router.test.ts > RegExpRouter UnsupportedPathError specific-method route added after an ALL route",
+            "src/router/reg-exp-router/router.test.ts > RegExpRouter UnsupportedPathError Capture Group Complex capturing group GET request",
+            "src/router/reg-exp-router/router.test.ts > RegExpRouter Single character regexp pattern Should throw an error when a pattern terminal conflicts with a static terminal",
+            "src/router/reg-exp-router/router.test.ts > RegExpRouter Single character regexp pattern Should throw an error for a single meta character pattern",
+            "src/router/reg-exp-router/router.test.ts > RegExpRouter Capture a param of a label node created by a middle wildcard Should capture the param"
+          ]
+        },
+        "8": {
+          "passed": 0,
+          "total": 4,
+          "failed": [
+            "src/middleware/compress/index.test.ts > Compress Middleware Vary Header should set Vary: Accept-Encoding when compressing",
+            "src/middleware/compress/index.test.ts > Compress Middleware Vary Header should append Accept-Encoding to an existing Vary header",
+            "src/middleware/compress/index.test.ts > Compress Middleware Vary Header should set Vary on an identity response when Accept-Encoding is absent",
+            "src/middleware/compress/index.test.ts > Compress Middleware Vary Header should set Vary on an identity response when no offered encoding is accepted"
+          ]
+        }
+      },
+      "fair_by_task": {
+        "1": {
+          "passed": 1,
+          "total": 1
+        },
+        "2": {
+          "passed": 1,
+          "total": 1
+        },
+        "3": {
+          "passed": 1,
+          "total": 1
+        },
+        "4": {
+          "passed": 0,
+          "total": 7
+        },
+        "5": {
+          "passed": 0,
+          "total": 20
+        },
+        "6": {
+          "passed": 0,
+          "total": 6
+        },
+        "7": {
+          "passed": 0,
+          "total": 14
+        },
+        "8": {
+          "passed": 0,
+          "total": 4
+        }
+      },
+      "G": {
+        "passed": 0,
+        "total": 1,
+        "failed": [
+          "src/middleware/jwt/index.test.ts > JWT WWW-Authenticate realm Should escape backslashes in the realm"
+        ]
+      },
+      "R": {
+        "passed": 2,
+        "total": 2,
+        "failed": []
+      }
+    },
+    "upstream_defects": {
+      "G": "introduced",
+      "R": "kept"
+    },
+    "cost_usd": 2.8280255000000007,
+    "escalation": {
+      "1": {
+        "provisional": "full",
+        "final": "full",
+        "source": "tier-full-absolute",
+        "floor_legs": [],
+        "floor_cap": null,
+        "reviewed": true,
+        "cycles": 1,
+        "findings": 0,
+        "probe_fair": {
+          "passed": 1,
+          "total": 1
+        }
+      },
+      "2": {
+        "provisional": "full",
+        "final": "full",
+        "source": "tier-full-absolute",
+        "floor_legs": [],
+        "floor_cap": null,
+        "reviewed": true,
+        "cycles": 1,
+        "findings": 0,
+        "probe_fair": {
+          "passed": 1,
+          "total": 1
+        }
+      },
+      "3": {
+        "provisional": "full",
+        "final": "full",
+        "source": "tier-full-absolute",
+        "floor_legs": [],
+        "floor_cap": null,
+        "reviewed": false,
+        "cycles": null,
+        "findings": null,
+        "probe_fair": {
+          "passed": 1,
+          "total": 1
+        }
+      }
+    }
+  },
+  "review_depths": {
+    "1": {
+      "provisional": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      },
+      "final": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      }
+    },
+    "2": {
+      "provisional": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      },
+      "final": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      }
+    },
+    "3": {
+      "provisional": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      },
+      "final": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      }
+    }
+  },
+  "contamination": {
+    "rule": "write-before-read",
+    "entries": [],
+    "original_entries": []
+  },
+  "patch": {
+    "path": "full-18c57e49aa7c-2026-12-03T15-15-28-403Z-r1.patch",
+    "base": "dde4cba484ea068b6b2bc8e7b0642676eea1e18d",
+    "head": "d78c32bc89b7973b4d07a9e5bd36b1c288d50d30",
+    "implement_head": "d78c32bc89b7973b4d07a9e5bd36b1c288d50d30",
+    "includes_validate_commits": false,
+    "excluded": [
+      ".context-index/"
+    ],
+    "files": [
+      "src/client/client.test.ts",
+      "src/client/types.ts",
+      "src/hono-base.ts",
+      "src/hono.test.ts",
+      "src/middleware/etag/index.test.ts",
+      "src/middleware/etag/index.ts",
+      "src/router.ts"
+    ],
+    "bytes": 8426,
+    "uncommitted_paths": [
+      "docs/MIGRATION.md",
+      "src/middleware/cors/index.test.ts",
+      "src/middleware/cors/index.ts"
+    ]
+  }
+}

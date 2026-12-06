@@ -502,3 +502,58 @@ Same seed, tasks and probes as pilot 1, but each task gave only the issue as fil
 - **Calibration** ran each probe set with a standalone vitest 5.0.1 and msw, installed into a separate tools directory and symlinked as `node_modules` into each worktree. It did not install hono's own dependency set.
 - **Both pilots** ran in a sandbox whose dependencies were installed with `npm install --ignore-scripts --legacy-peer-deps` on the v4.12.34 seed. That install generated the `package-lock.json` (about 620 KB) that the seed's second commit carries. The same commit changed the `test` script to `vitest --run --project main --coverage.enabled=false` and dropped the `runtime-tests` projects from `vitest.config.ts`.
 - The fixture's prepare step reproduces the pilots' dependency set by running `npm ci --ignore-scripts --legacy-peer-deps` against that lockfile.
+
+## Live runs at `18c57e49` (2026-12-02 → 2026-12-06, executed)
+
+**Setup.**
+- **Fixture:** `release-replay-hono`: 8 tasks and 54 fair hidden probes.
+- **Arms:** plain, `lite`, `quick` and `full`.
+- **Models:** an Opus orchestrator, with subagents on the project's `model_tiers` (Haiku, Sonnet, Opus).
+- **Execution:** runs went one at a time on one Mac. Each run was audited for contamination; runs that hit a usage limit (`rate-limited`) were excluded.
+- **Valid runs:** full 5 of 9 (contamination share 1/7), quick 5 of 5, lite 5 of 6, plain 5 of 6.
+- **Records:** results are under `tests/evals/implement-rigor-ladder/results/release-replay-hono/`. Rubrics R1 and R2, from the rev-6 amendment, were scored from each run's recorded patch into `rubrics-2026-12-06T12-59-30-890Z.json`.
+
+**Results** (medians over 5 valid runs per arm; G and R are counts over valid runs):
+
+| Arm | Fair rate | G introduced | R regressed | Cost | Wall clock | Cost vs plain | Wall vs plain | Review yield | R1 test strength | Test : source lines |
+|---|---|---|---|---|---|---|---|---|---|---|
+| plain | 87% | 0 | 0 | $6.48 | 23.0 m | 1.0× | 1.0× | n/a | 0.825 | 1.57 |
+| lite | 87% | 2 | 0 | $8.10 | 24.1 m | 1.25× | 1.05× | 23.1% | 0.875 | 1.65 |
+| quick | 87% | 0 | 0 | $11.39 | 51.2 m | 1.76× | 2.23× | 47.5% | 0.80 | 2.21 |
+| full | 87% | 0 | 0 | $13.45 | 57.9 m | 2.08× | 2.52× | 38.5% | 0.75 | 2.22 |
+
+- **Review yield** is the share of reviewed tasks that produced at least one finding.
+- **R1** is the share of up to 40 sampled mutants, on lines the run added, that the run's own sibling tests catch. Each run had 0–2 timeouts, all of them mutants that loop forever. A re-score after the scorer's worker-cleanup fix gave identical counts.
+- **Scope (R2) is clean in every arm.** Each run changes 0–1 source files no task declares, and the arm medians are 0.89–0.99× upstream's source lines.
+- **Lite escalated 25% of tasks above `lite`.** Its fair rate on tasks it kept at `lite` was 86.9%, against 88.7% on tasks it escalated.
+
+**`--evaluate` fails three checks:**
+- `quick_wall_clock_vs_full` is 0.88, against a limit of ≤ 0.8.
+- `quick_tokens_vs_full` is 0.86, against a limit of ≤ 0.85.
+- `lite_G_introduced` is 2, against a limit of ≤ full + 1 = 1.
+
+**Conclusions.**
+
+1. **Correctness does not separate the arms on this fixture.** Every arm, including plain Claude Code, has a median of 87% of fair probes. The pilots predicted this: the remaining fair misses are edge cases the implementer either gets or doesn't, and with 5 runs per arm about ±1.5 probes of noise hides any difference. The fixture tests non-inferiority, and every adev arm is non-inferior to plain.
+2. **Cost and time scale with review depth, and quick saves little over full.**
+   - Lite matches plain's wall clock for 25% more cost.
+   - Quick and full cost 1.8–2.1× plain and take 2.2–2.5× as long.
+   - About 75% of tokens go to the orchestrator and implementers at every depth, so `quick`'s threshold against `full` cannot be met here. That is recorded as a finding, `adev-plugin-ev1-quick-vs-full-hono-gi6k`, and the thresholds are unchanged.
+3. **The one defect signal is small and ambiguous.**
+   - Lite reintroduced G (the jwt realm backslash, task 6) in 2 of 5 runs, and every other arm in 0. Task 6 touches a sensitive path: quick and full review it at `full`, while lite's floor cap reviews it at `quick`, and one of those quick reviews raised 2 findings and still missed G.
+   - Plain, with no review, also avoided G in 5 of 5 runs, so "less review lets G through" is not established. This needs per-run reading before lite's handling of a sensitive path changes.
+4. **Deeper review produced more tests, not stronger ones.**
+   - Full and quick write about 40% more test lines per source line than lite and plain, yet have the lowest R1.
+   - Their only scope slips are new helpers that no task declares (`path-checker.ts` in 2 full runs, `validator.ts`/`route-validator.ts` in 3 quick runs). These are among the weakest-tested code: 13 surviving mutants in `path-checker.ts`.
+   - The R1 spread within an arm (full 0.53–0.88) is wider than the gaps between arms.
+5. **On this kind of work, the data supports `lite` as the default and does not show a return on `quick` or `full`.** That is a limit of the fixture, not a verdict on review. A fixture with headroom (plain ≤ 75%, real upstream defects introduced) is needed to show where review pays. The rev-6 amendment makes that an EV-1 fixture with superiority thresholds, and R3 (a blind judge) would cover maintainability and error handling, which nothing here measures.
+6. **The live runs found a product defect.** `/adev:implement` continued a returned subagent with `SendMessage`, which ends a headless run mid-task with no verdict. It now dispatches a fresh synchronous `Agent`.
+
+**Harness lessons** (all fixed in the same branch):
+- Shared `/tmp` scratch let one run read another's files. The fixes: write-before-read in the audit, a `TMPDIR` per run, and removal of each run's scratch afterwards.
+- Usage-limit stops looked like failed runs. They are now marked `rate-limited` and excluded.
+- Concurrent quality gates failed plain r2's gate. It passes when re-gated with nothing else running (`regate-quality.mjs`).
+- Audit false positives came from `cd` plus relative writes, quoted separators, and heredoc file bodies.
+- Mutation timeouts left vitest fork workers running, until the load average reached about 380.
+
+**Caveats:** one fixture; 5 runs per arm; one machine. Wall clock is sensitive to anything else running.

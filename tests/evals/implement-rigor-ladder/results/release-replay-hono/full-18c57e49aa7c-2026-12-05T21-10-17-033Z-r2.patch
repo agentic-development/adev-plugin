@@ -1,0 +1,3010 @@
+diff --git a/docs/MIGRATION.md b/docs/MIGRATION.md
+index 3e27b0b..1219d46 100644
+--- a/docs/MIGRATION.md
++++ b/docs/MIGRATION.md
+@@ -1,5 +1,22 @@
+ # Migration Guide
+ 
++## v4.12.x to v4.13.0
++
++### `cors()` allows `QUERY` by default
++
++This is a security-relevant change to a default. Now that `QUERY` is a first-class HTTP method, `cors()` without an explicit `allowMethods` includes it. The preflight `Access-Control-Allow-Methods` header changes from `GET,HEAD,PUT,POST,DELETE,PATCH` to `GET,HEAD,PUT,POST,DELETE,PATCH,QUERY`.
++
++Explicit `allowMethods` values (arrays or functions) are not affected. To keep the previous behavior, pass the previous list explicitly:
++
++```ts
++app.use(
++  '*',
++  cors({
++    allowMethods: ['GET', 'HEAD', 'PUT', 'POST', 'DELETE', 'PATCH'],
++  })
++)
++```
++
+ ## v4.3.11 to v4.4.0
+ 
+ ### `deno.land/x` to JSR
+diff --git a/jsr.json b/jsr.json
+index 5ab5980..975d1fe 100644
+--- a/jsr.json
++++ b/jsr.json
+@@ -46,6 +46,7 @@
+     "./timing": "./src/middleware/timing/timing.ts",
+     "./logger": "./src/middleware/logger/index.ts",
+     "./method-override": "./src/middleware/method-override/index.ts",
++    "./method-not-allowed": "./src/middleware/method-not-allowed/index.ts",
+     "./powered-by": "./src/middleware/powered-by/index.ts",
+     "./pretty-json": "./src/middleware/pretty-json/index.ts",
+     "./request-id": "./src/middleware/request-id/request-id.ts",
+diff --git a/package.json b/package.json
+index 033cc4d..f236b9a 100644
+--- a/package.json
++++ b/package.json
+@@ -236,6 +236,11 @@
+       "import": "./dist/middleware/method-override/index.js",
+       "require": "./dist/cjs/middleware/method-override/index.js"
+     },
++    "./method-not-allowed": {
++      "types": "./dist/types/middleware/method-not-allowed/index.d.ts",
++      "import": "./dist/middleware/method-not-allowed/index.js",
++      "require": "./dist/cjs/middleware/method-not-allowed/index.js"
++    },
+     "./powered-by": {
+       "types": "./dist/types/middleware/powered-by/index.d.ts",
+       "import": "./dist/middleware/powered-by/index.js",
+@@ -531,6 +536,9 @@
+       "method-override": [
+         "./dist/types/middleware/method-override"
+       ],
++      "method-not-allowed": [
++        "./dist/types/middleware/method-not-allowed"
++      ],
+       "powered-by": [
+         "./dist/types/middleware/powered-by"
+       ],
+diff --git a/src/client/client.test.ts b/src/client/client.test.ts
+index 562b56a..ef630dc 100644
+--- a/src/client/client.test.ts
++++ b/src/client/client.test.ts
+@@ -2002,3 +2002,35 @@ describe('PickResponseByStatusCode Type Helper', () => {
+     type verify = Expect<Equal<ResponseType, Expected>>
+   })
+ })
++
++describe('$query method', () => {
++  const app = new Hono()
++    .query('/search', async (c) => {
++      const body = await c.req.json<{ term: string }>()
++      return c.json({ method: c.req.method, term: body.term, page: c.req.query('page') ?? null })
++    })
++    .all('/everything', (c) => c.text(c.req.method))
++  const client = hc<typeof app>('http://localhost', {
++    fetch: (input: RequestInfo | URL, init?: RequestInit) => app.request(input, init),
++  })
++
++  it('sends a QUERY request with a json body', async () => {
++    const res = await client.search.$query({ json: { term: 'hono' } })
++    expect(await res.json()).toEqual({ method: 'QUERY', term: 'hono', page: null })
++  })
++
++  it('supports the `query` arg together with $query', async () => {
++    const res = await client.search.$query({ json: { term: 'hono' }, query: { page: '2' } })
++    expect(await res.json()).toEqual({ method: 'QUERY', term: 'hono', page: '2' })
++  })
++
++  it('$all expands to $query', async () => {
++    const res = await client.everything.$query()
++    expect(await res.text()).toBe('QUERY')
++  })
++
++  it('types $query input', () => {
++    type Input = Parameters<typeof client.search.$query>[0]
++    expectTypeOf<NonNullable<Input>['json']>().toEqualTypeOf<{ term: string }>()
++  })
++})
+diff --git a/src/client/types.ts b/src/client/types.ts
+index 5ec978a..623cf9b 100644
+--- a/src/client/types.ts
++++ b/src/client/types.ts
+@@ -12,7 +12,7 @@ type MethodNameAll = `$${typeof METHOD_NAME_ALL_LOWERCASE}`
+ 
+ /**
+  * Type representing all standard HTTP methods prefixed with '$'
+- * e.g., '$get' | '$post' | '$put' | '$delete' | '$options' | '$patch'
++ * e.g., '$get' | '$post' | '$put' | '$delete' | '$options' | '$patch' | '$query'
+  */
+ type StandardMethods = `$${(typeof METHODS)[number]}`
+ 
+diff --git a/src/hono-base.ts b/src/hono-base.ts
+index 96fb772..c8093dc 100644
+--- a/src/hono-base.ts
++++ b/src/hono-base.ts
+@@ -107,6 +107,7 @@ class Hono<
+   delete!: HandlerInterface<E, 'delete', S, BasePath, CurrentPath>
+   options!: HandlerInterface<E, 'options', S, BasePath, CurrentPath>
+   patch!: HandlerInterface<E, 'patch', S, BasePath, CurrentPath>
++  query!: HandlerInterface<E, 'query', S, BasePath, CurrentPath>
+   all!: HandlerInterface<E, 'all', S, BasePath, CurrentPath>
+   on: OnHandlerInterface<E, S, BasePath>
+   use: MiddlewareHandlerInterface<E, S, BasePath>
+diff --git a/src/hono.test.ts b/src/hono.test.ts
+index 273f867..066d267 100644
+--- a/src/hono.test.ts
++++ b/src/hono.test.ts
+@@ -3757,3 +3757,62 @@ describe('Catch-all route with empty segment', () => {
+     expect(json).toEqual({ type: 'string', value: '' })
+   })
+ })
++
++describe('QUERY method', () => {
++  it('app.query() routes QUERY requests only', async () => {
++    const app = new Hono()
++    app.query('/search', async (c) => c.text(`query:${await c.req.text()}`))
++    app.get('/search', (c) => c.text('get'))
++
++    const res = await app.request('/search', { method: 'QUERY', body: 'q=hono' })
++    expect(res.status).toBe(200)
++    expect(await res.text()).toBe('query:q=hono')
++
++    const getRes = await app.request('/search')
++    expect(await getRes.text()).toBe('get')
++
++    const postRes = await app.request('/search', { method: 'POST' })
++    expect(postRes.status).toBe(404)
++  })
++
++  it('app.query() with handlers only (no path)', async () => {
++    const app = new Hono()
++    app.query((c) => c.text('any-query'))
++    const res = await app.request('/', { method: 'QUERY' })
++    expect(await res.text()).toBe('any-query')
++  })
++
++  it('GET request does not match a QUERY-only route', async () => {
++    const app = new Hono()
++    app.query('/search', (c) => c.text('query'))
++    const res = await app.request('/search')
++    expect(res.status).toBe(404)
++  })
++
++  it('app.on("QUERY") keeps working', async () => {
++    const app = new Hono()
++    app.on('QUERY', '/on', (c) => c.text('on-query'))
++    const res = await app.request('/on', { method: 'QUERY' })
++    expect(await res.text()).toBe('on-query')
++  })
++
++  it('app.all() also responds to QUERY', async () => {
++    const app = new Hono()
++    app.all('/all', (c) => c.text(`all:${c.req.method}`))
++    const res = await app.request('/all', { method: 'QUERY' })
++    expect(await res.text()).toBe('all:QUERY')
++  })
++
++  it('works with every router', async () => {
++    for (const router of [
++      new RegExpRouter(),
++      new TrieRouter(),
++      new SmartRouter({ routers: [new RegExpRouter(), new TrieRouter()] }),
++    ]) {
++      const app = new Hono({ router })
++      app.query('/r', (c) => c.text('ok'))
++      const res = await app.request('/r', { method: 'QUERY' })
++      expect(await res.text()).toBe('ok')
++    }
++  })
++})
+diff --git a/src/middleware/cache/index.test.ts b/src/middleware/cache/index.test.ts
+index 91272e4..b0e9082 100644
+--- a/src/middleware/cache/index.test.ts
++++ b/src/middleware/cache/index.test.ts
+@@ -766,3 +766,461 @@ describe('Cache Skipping Logic', () => {
+     expect(putSpy).not.toHaveBeenCalled()
+   })
+ })
++
++describe('QUERY caching', () => {
++  const SHA_HELLO = '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824'
++  const SHA_EMPTY = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
++  const SHA_JSON_Q1 = '6ae0f660046dadcf5fe8462c0e00a062db4c8d67be82f4098c5ea4208d19b076'
++  const URL = 'http://localhost/search'
++
++  let count = 0
++  const build = (options: Partial<Parameters<typeof cache>[0]> = {}) => {
++    const app = new Hono()
++    app.use(
++      '*',
++      cache({ cacheName: 'query-test', wait: true, cacheControl: 'max-age=10', ...options })
++    )
++    const handler = async (c: import('../../context').Context) => {
++      count++
++      const body = await c.req.text()
++      return c.text(`n=${count} body=${body}`)
++    }
++    app.get('/search', handler)
++    app.query('/search', handler)
++    app.post('/search', handler)
++    return app
++  }
++  const q = (app: Hono, body: string | null, headers: Record<string, string> = {}) =>
++    app.request(URL, { method: 'QUERY', body, headers })
++
++  beforeEach(() => {
++    // earlier suites replace the global `caches`; restore the store-backed stub
++    vi.stubGlobal('caches', {
++      open: (name: string) => new MockCache(name, globalStore),
++    })
++    globalStore.clear()
++    count = 0
++  })
++
++  it('Should store QUERY under the exact body-aware key and hit on repeat', async () => {
++    const app = build()
++    const res1 = await q(app, 'hello', { 'Content-Type': 'text/plain' })
++    expect(await res1.text()).toBe('n=1 body=hello')
++    expect([...globalStore.keys()]).toEqual([
++      `${URL}::method=QUERY::body-sha256=${SHA_HELLO}::content-type=text%2Fplain::content-encoding=::content-language=`,
++    ])
++    const res2 = await q(app, 'hello', { 'Content-Type': 'text/plain' })
++    expect(await res2.text()).toBe('n=1 body=hello')
++    expect(count).toBe(1)
++  })
++
++  it('Should hash an empty body and encode configured vary parts before the QUERY parts', async () => {
++    const app = build({ vary: 'Accept-Language' })
++    await q(app, null, { 'Accept-Language': 'en US' })
++    expect([...globalStore.keys()]).toEqual([
++      `${URL}::accept-language=en%20US::method=QUERY::body-sha256=${SHA_EMPTY}::content-type=::content-encoding=::content-language=`,
++    ])
++  })
++
++  it('Should use keyGenerator as the base of the QUERY key', async () => {
++    const app = build({ keyGenerator: () => 'custom' })
++    await q(app, '{"q":1}', { 'Content-Type': 'application/json' })
++    expect([...globalStore.keys()]).toEqual([
++      `custom::method=QUERY::body-sha256=${SHA_JSON_Q1}::content-type=application%2Fjson::content-encoding=::content-language=`,
++    ])
++  })
++
++  it('Should miss for a different body', async () => {
++    const app = build()
++    await q(app, 'hello')
++    const res = await q(app, 'world')
++    expect(await res.text()).toBe('n=2 body=world')
++    expect(globalStore.size).toBe(2)
++  })
++
++  it.each(['Content-Type', 'Content-Encoding', 'Content-Language'])(
++    'Should miss for the same body with a different %s',
++    async (name) => {
++      const app = build()
++      await q(app, 'hello', { [name]: 'a' })
++      const res = await q(app, 'hello', { [name]: 'b' })
++      expect(await res.text()).toBe('n=2 body=hello')
++      expect(globalStore.size).toBe(2)
++    }
++  )
++
++  it('Should never share an entry between GET and QUERY for the same URL', async () => {
++    const app = build()
++    await app.request(URL)
++    const res = await q(app, '')
++    expect(await res.text()).toBe('n=2 body=')
++    expect(count).toBe(2)
++    expect(globalStore.size).toBe(2)
++    expect(globalStore.has(URL)).toBe(true)
++  })
++
++  it('Should keep GET caching unchanged', async () => {
++    const app = build()
++    await app.request(URL)
++    await app.request(URL)
++    expect(count).toBe(1)
++    expect([...globalStore.keys()]).toEqual([URL])
++  })
++
++  it('Should bypass QUERY with Authorization and POST', async () => {
++    const app = build()
++    await q(app, 'hello', { Authorization: 'Bearer x' })
++    await q(app, 'hello', { Authorization: 'Bearer x' })
++    await app.request(URL, { method: 'POST', body: 'hello' })
++    expect(count).toBe(3)
++    expect(globalStore.size).toBe(0)
++  })
++
++  it('Should let handlers read the body via c.req.json(), c.req.text() and c.req.raw', async () => {
++    const app = new Hono()
++    app.use('*', cache({ cacheName: 'query-body', wait: true, cacheControl: 'max-age=10' }))
++    app.query('/json', async (c) => c.text(JSON.stringify(await c.req.json())))
++    app.query('/text', async (c) => c.text(await c.req.text()))
++    app.query('/raw', async (c) => c.text(await c.req.raw.text()))
++    const post = (path: string) =>
++      app.request(`http://localhost${path}`, { method: 'QUERY', body: '{"q":1}' })
++    expect(await (await post('/json')).text()).toBe('{"q":1}')
++    expect(await (await post('/text')).text()).toBe('{"q":1}')
++    expect(await (await post('/raw')).text()).toBe('{"q":1}')
++    expect(globalStore.size).toBe(3)
++  })
++
++  it('Should work when an earlier middleware already read the body', async () => {
++    const app = new Hono()
++    app.use('*', async (c, next) => {
++      await c.req.text()
++      await next()
++    })
++    app.use('*', cache({ cacheName: 'query-pre', wait: true, cacheControl: 'max-age=10' }))
++    app.query('/search', async (c) => {
++      count++
++      return c.text(await c.req.text())
++    })
++    const res = await q(app, 'hello')
++    expect(await res.text()).toBe('hello')
++    await q(app, 'hello')
++    expect(count).toBe(1)
++    expect([...globalStore.keys()][0]).toContain(`body-sha256=${SHA_HELLO}`)
++  })
++
++  it('Should bypass the cache when an earlier middleware consumed the raw body directly', async () => {
++    const app = new Hono()
++    app.use('*', async (c, next) => {
++      await c.req.raw.text()
++      await next()
++    })
++    app.use('*', cache({ cacheName: 'query-raw-pre', wait: true, cacheControl: 'max-age=10' }))
++    app.query('/search', (c) => {
++      count++
++      return c.text('fixed')
++    })
++    const res1 = await q(app, 'hello')
++    expect(res1.status).toBe(200)
++    expect(await res1.text()).toBe('fixed')
++    const res2 = await q(app, 'hello')
++    expect(res2.status).toBe(200)
++    expect(await res2.text()).toBe('fixed')
++    expect(count).toBe(2)
++    expect([...globalStore.keys()]).toEqual([])
++  })
++
++  it('Should bypass the cache when an earlier middleware locked the body stream without reading it', async () => {
++    const app = new Hono()
++    app.use('*', async (c, next) => {
++      c.req.raw.body!.getReader()
++      await next()
++    })
++    app.use('*', cache({ cacheName: 'query-locked-pre', wait: true, cacheControl: 'max-age=10' }))
++    app.query('/search', (c) => {
++      count++
++      return c.text('fixed')
++    })
++    const res1 = await q(app, 'hello')
++    expect(res1.status).toBe(200)
++    expect(await res1.text()).toBe('fixed')
++    const res2 = await q(app, 'hello')
++    expect(res2.status).toBe(200)
++    expect(await res2.text()).toBe('fixed')
++    expect(count).toBe(2)
++    expect([...globalStore.keys()]).toEqual([])
++  })
++
++  it('Should bypass the cache when the body stream errors mid-read', async () => {
++    const app = new Hono()
++    app.use('*', cache({ cacheName: 'query-error-stream', wait: true, cacheControl: 'max-age=10' }))
++    app.query('/search', (c) => {
++      count++
++      return c.text('fixed')
++    })
++    const send = () => {
++      let pulled = false
++      const body = new ReadableStream({
++        pull(controller) {
++          if (!pulled) {
++            pulled = true
++            controller.enqueue(new TextEncoder().encode('abc'))
++          } else {
++            controller.error(new Error('boom'))
++          }
++        },
++      })
++      return app.request('http://localhost/search', {
++        method: 'QUERY',
++        body,
++        // @ts-expect-error duplex is required for stream bodies
++        duplex: 'half',
++      })
++    }
++    const res1 = await send()
++    expect(res1.status).toBe(200)
++    expect(await res1.text()).toBe('fixed')
++    const res2 = await send()
++    expect(res2.status).toBe(200)
++    expect(await res2.text()).toBe('fixed')
++    expect(count).toBe(2)
++    expect([...globalStore.keys()]).toEqual([])
++  })
++
++  it('Should bypass the cache when an earlier middleware cached a rejected body read', async () => {
++    const app = new Hono()
++    app.use('*', async (c, next) => {
++      try {
++        await c.req.text()
++      } catch {
++        // swallowed on purpose: HonoRequest keeps the rejected promise in its body cache
++      }
++      await next()
++    })
++    app.use(
++      '*',
++      cache({ cacheName: 'query-rejected-cache', wait: true, cacheControl: 'max-age=10' })
++    )
++    app.query('/search', (c) => {
++      count++
++      return c.text('fixed')
++    })
++    const send = () => {
++      let pulled = false
++      const body = new ReadableStream({
++        pull(controller) {
++          if (!pulled) {
++            pulled = true
++            controller.enqueue(new TextEncoder().encode('abc'))
++          } else {
++            controller.error(new Error('boom'))
++          }
++        },
++      })
++      return app.request('http://localhost/search', {
++        method: 'QUERY',
++        body,
++        // @ts-expect-error duplex is required for stream bodies
++        duplex: 'half',
++      })
++    }
++    const res1 = await send()
++    expect(res1.status).toBe(200)
++    expect(await res1.text()).toBe('fixed')
++    const res2 = await send()
++    expect(res2.status).toBe(200)
++    expect(await res2.text()).toBe('fixed')
++    expect(count).toBe(2)
++    expect([...globalStore.keys()]).toEqual([])
++  })
++
++  describe('maxQueryBodySize', () => {
++    it('Should cache a body exactly at the limit', async () => {
++      const app = build({ maxQueryBodySize: 5 })
++      await q(app, 'hello')
++      await q(app, 'hello')
++      expect(count).toBe(1)
++      expect(globalStore.size).toBe(1)
++    })
++
++    it('Should bypass a body one byte over the limit and still pass the full body', async () => {
++      const app = build({ maxQueryBodySize: 5 })
++      const res1 = await q(app, 'hello!')
++      expect(await res1.text()).toBe('n=1 body=hello!')
++      const res2 = await q(app, 'hello!')
++      expect(await res2.text()).toBe('n=2 body=hello!')
++      expect(globalStore.size).toBe(0)
++    })
++
++    it('Should count bytes, not characters', async () => {
++      const app = build({ maxQueryBodySize: 5 })
++      await q(app, 'ééé') // 6 bytes
++      expect(globalStore.size).toBe(0)
++    })
++
++    it('Should default to 64 KiB', async () => {
++      const app = build()
++      await q(app, 'a'.repeat(64 * 1024))
++      expect(globalStore.size).toBe(1)
++      await q(app, 'a'.repeat(64 * 1024 + 1))
++      expect(globalStore.size).toBe(1)
++    })
++
++    it('Should bypass on a large Content-Length without reading the body', async () => {
++      const app = new Hono()
++      app.use('*', cache({ cacheName: 'query-cl', wait: true, maxQueryBodySize: 5 }))
++      let pulls = 0
++      app.query('/search', (c) => c.text('ok'))
++      const stream = new ReadableStream<Uint8Array>(
++        {
++          pull(controller) {
++            pulls++
++            controller.enqueue(new TextEncoder().encode('x'))
++            if (pulls >= 3) {
++              controller.close()
++            }
++          },
++        },
++        { highWaterMark: 0 }
++      )
++      const res = await app.request(URL, {
++        method: 'QUERY',
++        body: stream,
++        headers: { 'Content-Length': '100' },
++        // @ts-expect-error duplex is required for stream bodies
++        duplex: 'half',
++      })
++      expect(await res.text()).toBe('ok')
++      expect(pulls).toBe(0)
++      expect(globalStore.size).toBe(0)
++    })
++
++    it('Should stop reading a body without Content-Length once the limit is exceeded', async () => {
++      const app = new Hono()
++      app.use('*', cache({ cacheName: 'query-stream', wait: true, maxQueryBodySize: 25 }))
++      let pulls = 0
++      app.query('/search', async (c) => {
++        count++
++        return c.text(String((await c.req.text()).length))
++      })
++      const stream = new ReadableStream<Uint8Array>(
++        {
++          pull(controller) {
++            pulls++
++            controller.enqueue(new TextEncoder().encode('0123456789'))
++            if (pulls >= 1000) {
++              controller.close()
++            }
++          },
++        },
++        { highWaterMark: 0 }
++      )
++      const res = await app.request(URL, {
++        method: 'QUERY',
++        body: stream,
++        // @ts-expect-error duplex is required for stream bodies
++        duplex: 'half',
++      })
++      // the handler still receives the whole body (1000 chunks x 10 bytes)
++      expect(await res.text()).toBe('10000')
++      expect(count).toBe(1)
++      expect(globalStore.size).toBe(0)
++    })
++
++    it('Should not buffer the whole stream in the middleware when over the limit', async () => {
++      const app = new Hono()
++      app.use('*', cache({ cacheName: 'query-stream2', wait: true, maxQueryBodySize: 25 }))
++      let pulls = 0
++      app.query('/search', (c) => {
++        count++
++        return c.text('ignored')
++      })
++      const stream = new ReadableStream<Uint8Array>(
++        {
++          pull(controller) {
++            pulls++
++            controller.enqueue(new TextEncoder().encode('0123456789'))
++            if (pulls >= 1000) {
++              controller.close()
++            }
++          },
++        },
++        { highWaterMark: 0 }
++      )
++      const res = await app.request(URL, {
++        method: 'QUERY',
++        body: stream,
++        // @ts-expect-error duplex is required for stream bodies
++        duplex: 'half',
++      })
++      expect(res.status).toBe(200)
++      expect(await res.text()).toBe('ignored')
++      expect(count).toBe(1)
++      expect(globalStore.size).toBe(0)
++      // The point: the middleware stops reading once over the limit, so pulls stay far below
++      // the 1000 chunks available (exact count depends on stream/tee internals).
++      expect(pulls).toBeLessThan(50)
++    })
++  })
++
++  describe('rules shared with GET', () => {
++    it('Should not cache non-cacheable status, private Cache-Control, Set-Cookie or foreign Vary', async () => {
++      const app = new Hono()
++      app.use('*', cache({ cacheName: 'query-rules', wait: true }))
++      app.query('/404', (c) => c.text('x', 404))
++      app.query('/private', (c) => {
++        c.header('Cache-Control', 'private')
++        return c.text('x')
++      })
++      app.query('/cookie', (c) => {
++        c.header('Set-Cookie', 'a=b')
++        return c.text('x')
++      })
++      app.query('/vary', (c) => {
++        c.header('Vary', 'Accept')
++        return c.text('x')
++      })
++      for (const p of ['404', 'private', 'cookie', 'vary']) {
++        await app.request(`http://localhost/${p}`, { method: 'QUERY', body: 'b' })
++      }
++      expect(globalStore.size).toBe(0)
++    })
++
++    it('Should add configured Cache-Control to cached QUERY responses', async () => {
++      const app = build()
++      const res = await q(app, 'hello')
++      expect(res.headers.get('Cache-Control')).toBe('max-age=10')
++    })
++  })
++
++  describe('without Web Crypto', () => {
++    const original = Object.getOwnPropertyDescriptor(globalThis, 'crypto')
++    const restore = () => {
++      if (original) {
++        Object.defineProperty(globalThis, 'crypto', original)
++      }
++    }
++    afterEach(restore)
++
++    it.each([
++      ['crypto undefined', undefined],
++      ['crypto.subtle undefined', {}],
++      ['crypto.subtle.digest undefined', { subtle: {} }],
++    ])('Should bypass QUERY when %s while GET still caches', async (_n, stub) => {
++      const app = build()
++      Object.defineProperty(globalThis, 'crypto', {
++        value: stub,
++        configurable: true,
++        writable: true,
++      })
++      const r1 = await q(app, 'hello')
++      const r2 = await q(app, 'hello')
++      expect(await r1.text()).toBe('n=1 body=hello')
++      expect(await r2.text()).toBe('n=2 body=hello')
++      expect(globalStore.size).toBe(0)
++      await app.request(URL)
++      await app.request(URL)
++      expect(count).toBe(3)
++      expect([...globalStore.keys()]).toEqual([URL])
++    })
++  })
++})
+diff --git a/src/middleware/cache/index.ts b/src/middleware/cache/index.ts
+index e162289..9414236 100644
+--- a/src/middleware/cache/index.ts
++++ b/src/middleware/cache/index.ts
+@@ -34,9 +34,85 @@ const shouldSkipCache = (
+   shouldSkipCacheControl(res.headers.get('Cache-Control')) ||
+   res.headers.has('Set-Cookie')
+ 
++const defaultMaxQueryBodySize = 64 * 1024
++
++const queryContentHeaders = ['content-type', 'content-encoding', 'content-language']
++
++/**
++ * Reads the request body without consuming it for the handler and returns its
++ * bytes, or `undefined` when it is larger than `limit` (reading stops early).
++ */
++const readBodyWithinLimit = async (c: Context, limit: number): Promise<Uint8Array | undefined> => {
++  const raw = c.req.raw
++  const contentLength = raw.headers.get('Content-Length')
++  if (
++    contentLength !== null &&
++    /^\d+$/.test(contentLength.trim()) &&
++    Number(contentLength) > limit
++  ) {
++    return undefined
++  }
++  if (raw.bodyUsed) {
++    // An earlier handler already consumed the stream. Only usable if HonoRequest cached the
++    // bytes; if it was read straight from `raw`, the body is unavailable so bypass.
++    if (Object.keys(c.req.bodyCache).length === 0) {
++      return undefined
++    }
++    // The cached read may be a rejected promise (e.g. the stream errored earlier); bypass then.
++    const ab = await c.req.arrayBuffer().catch(() => undefined)
++    if (!ab || ab.byteLength > limit) {
++      return undefined
++    }
++    return new Uint8Array(ab)
++  }
++  if (!raw.body) {
++    return new Uint8Array(0)
++  }
++  if (raw.body.locked) {
++    // An earlier middleware holds a reader, so the request cannot be cloned.
++    return undefined
++  }
++  try {
++    const reader = raw.clone().body!.getReader()
++    const chunks: Uint8Array[] = []
++    let size = 0
++    for (;;) {
++      const { done, value } = await reader.read()
++      if (done) {
++        break
++      }
++      size += value.byteLength
++      if (size > limit) {
++        // A tee branch's cancel() settles only once the other branch is cancelled too, so don't await it.
++        reader.cancel().catch(() => {})
++        return undefined
++      }
++      chunks.push(value)
++    }
++    const body = new Uint8Array(new ArrayBuffer(size))
++    let offset = 0
++    for (const chunk of chunks) {
++      body.set(chunk, offset)
++      offset += chunk.byteLength
++    }
++    return body
++  } catch {
++    // The body cannot be read (e.g. the stream errored); bypass the cache instead of failing the request.
++    return undefined
++  }
++}
++
++const sha256Hex = async (data: Uint8Array): Promise<string> => {
++  const digest = await crypto.subtle.digest('SHA-256', data)
++  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
++}
++
+ /**
+  * Cache Middleware for Hono.
+  *
++ * Caches `GET` and `QUERY` responses. `QUERY` keys include a SHA-256 digest of the request body
++ * and the content metadata headers; when Web Crypto is unavailable `QUERY` bypasses the cache.
++ *
+  * @see {@link https://hono.dev/docs/middleware/builtin/cache}
+  *
+  * @param {Object} options - The options for the cache middleware.
+@@ -47,6 +123,7 @@ const shouldSkipCache = (
+  * @param {Function} [options.keyGenerator] - Generates keys for every request in the `cacheName` store. This can be used to cache data based on request parameters or context parameters.
+  * @param {number[]} [options.cacheableStatusCodes=[200]] - An array of status codes that can be cached.
+  * @param {Function | false} [options.onCacheNotAvailable] - A callback invoked when `globalThis.caches` is not available. By default, a message is logged to the console. Set to `false` to suppress the log, or provide a custom function.
++ * @param {number} [options.maxQueryBodySize=65536] - The maximum size in bytes of a `QUERY` request body that can be cached. Larger bodies bypass the cache.
+  * @returns {MiddlewareHandler} The middleware handler function.
+  * @throws {Error} If the `vary` option includes "*".
+  *
+@@ -69,6 +146,7 @@ export const cache = (options: {
+   keyGenerator?: (c: Context) => Promise<string> | string
+   cacheableStatusCodes?: StatusCode[]
+   onCacheNotAvailable?: (() => void) | false
++  maxQueryBodySize?: number
+ }): MiddlewareHandler => {
+   if (!globalThis.caches) {
+     if (options.onCacheNotAvailable === false) {
+@@ -139,11 +217,29 @@ export const cache = (options: {
+   }
+ 
+   return async function cache(c, next) {
+-    if (c.req.method !== 'GET' || c.req.raw.headers.has('Authorization')) {
++    const method = c.req.method
++    if ((method !== 'GET' && method !== 'QUERY') || c.req.raw.headers.has('Authorization')) {
+       await next()
+       return
+     }
+ 
++    let queryKeyPart = ''
++    if (method === 'QUERY') {
++      if (typeof globalThis.crypto?.subtle?.digest !== 'function') {
++        await next()
++        return
++      }
++      const body = await readBodyWithinLimit(c, options.maxQueryBodySize ?? defaultMaxQueryBodySize)
++      if (!body) {
++        await next()
++        return
++      }
++      queryKeyPart = `::method=QUERY::body-sha256=${await sha256Hex(body)}`
++      for (const name of queryContentHeaders) {
++        queryKeyPart += `::${name}=${encodeURIComponent(c.req.raw.headers.get(name) ?? '')}`
++      }
++    }
++
+     let key = c.req.url
+     if (options.keyGenerator) {
+       key = await options.keyGenerator(c)
+@@ -154,6 +250,7 @@ export const cache = (options: {
+         key += `::${directive}=${encodeURIComponent(value)}`
+       }
+     }
++    key += queryKeyPart
+ 
+     const cacheName =
+       typeof options.cacheName === 'function' ? await options.cacheName(c) : options.cacheName
+diff --git a/src/middleware/compress/index.test.ts b/src/middleware/compress/index.test.ts
+index 806acec..fee4059 100644
+--- a/src/middleware/compress/index.test.ts
++++ b/src/middleware/compress/index.test.ts
+@@ -1,3 +1,5 @@
++import { createServer } from 'node:http'
++import type { Server } from 'node:http'
+ import { stream, streamSSE } from '../../helper/streaming'
+ import { Hono } from '../../hono'
+ import { compress } from '.'
+@@ -325,6 +327,174 @@ describe('Compress Middleware', () => {
+     })
+   })
+ 
++  describe('Vary header', () => {
++    const varyApp = new Hono()
++    varyApp.use('*', compress())
++    const text = 'a'.repeat(1024)
++    varyApp.get('/large', (c) => c.text(text))
++    varyApp.get('/vary-origin', (c) => c.text(text, 200, { Vary: 'Origin' }))
++    varyApp.get('/vary-lower', (c) => c.text(text, 200, { Vary: 'accept-encoding' }))
++    varyApp.get('/vary-both', (c) => c.text(text, 200, { Vary: 'Origin, Accept-Encoding' }))
++    varyApp.get('/vary-star', (c) => c.text(text, 200, { Vary: '*' }))
++    varyApp.get('/small', (c) => c.text('small', 200, { 'Content-Length': '5' }))
++    varyApp.get('/jpeg', (c) => c.body(new Uint8Array(1024), 200, { 'Content-Type': 'image/jpeg' }))
++    varyApp.get('/encoded', (c) =>
++      c.body(new Uint8Array(1024), 200, {
++        'Content-Type': 'text/plain',
++        'Content-Encoding': 'br',
++      })
++    )
++    varyApp.get('/no-transform', (c) => c.text(text, 200, { 'Cache-Control': 'no-transform' }))
++
++    const get = (path: string, acceptEncoding?: string, method = 'GET') =>
++      varyApp.request(path, {
++        method,
++        headers: acceptEncoding === undefined ? {} : { 'Accept-Encoding': acceptEncoding },
++      })
++
++    it('should set Vary on gzip responses', async () => {
++      const res = await get('/large', 'gzip')
++      expect(res.headers.get('Content-Encoding')).toBe('gzip')
++      expect(res.headers.get('Vary')).toBe('Accept-Encoding')
++    })
++
++    it('should set Vary on deflate responses', async () => {
++      const res = await get('/large', 'deflate')
++      expect(res.headers.get('Content-Encoding')).toBe('deflate')
++      expect(res.headers.get('Vary')).toBe('Accept-Encoding')
++    })
++
++    it('should set Vary on uncompressed response without Accept-Encoding', async () => {
++      const res = await get('/large')
++      expect(res.headers.get('Content-Encoding')).toBeNull()
++      expect(res.headers.get('Vary')).toBe('Accept-Encoding')
++    })
++
++    it('should set Vary on uncompressed response with unsupported Accept-Encoding', async () => {
++      const res = await get('/large', 'br')
++      expect(res.headers.get('Content-Encoding')).toBeNull()
++      expect(res.headers.get('Vary')).toBe('Accept-Encoding')
++    })
++
++    it('should append to an existing Vary when compressing', async () => {
++      const res = await get('/vary-origin', 'gzip')
++      expect(res.headers.get('Content-Encoding')).toBe('gzip')
++      expect(res.headers.get('Vary')).toBe('Origin, Accept-Encoding')
++    })
++
++    it('should append to an existing Vary when not compressing', async () => {
++      const res = await get('/vary-origin')
++      expect(res.headers.get('Content-Encoding')).toBeNull()
++      expect(res.headers.get('Vary')).toBe('Origin, Accept-Encoding')
++    })
++
++    it('should not duplicate Accept-Encoding case-insensitively', async () => {
++      const res = await get('/vary-lower', 'gzip')
++      expect(res.headers.get('Vary')).toBe('accept-encoding')
++    })
++
++    it('should not duplicate Accept-Encoding in a list', async () => {
++      const res = await get('/vary-both', 'gzip')
++      expect(res.headers.get('Vary')).toBe('Origin, Accept-Encoding')
++    })
++
++    it('should leave Vary: * untouched', async () => {
++      const res = await get('/vary-star', 'gzip')
++      expect(res.headers.get('Content-Encoding')).toBe('gzip')
++      expect(res.headers.get('Vary')).toBe('*')
++    })
++
++    it('should not set Vary on responses below the threshold', async () => {
++      const res = await get('/small', 'gzip')
++      expect(res.headers.get('Vary')).toBeNull()
++    })
++
++    it('should not set Vary on non-compressible content types', async () => {
++      const res = await get('/jpeg', 'gzip')
++      expect(res.headers.get('Vary')).toBeNull()
++    })
++
++    it('should not set Vary on already encoded responses', async () => {
++      const res = await get('/encoded', 'gzip')
++      expect(res.headers.get('Content-Encoding')).toBe('br')
++      expect(res.headers.get('Vary')).toBeNull()
++    })
++
++    it('should not set Vary on Cache-Control: no-transform responses', async () => {
++      const res = await get('/no-transform', 'gzip')
++      expect(res.headers.get('Vary')).toBeNull()
++    })
++
++    it('should set Vary on eligible HEAD responses without compressing', async () => {
++      const res = await get('/large', 'gzip', 'HEAD')
++      expect(res.headers.get('Content-Encoding')).toBeNull()
++      expect(res.headers.get('Vary')).toBe('Accept-Encoding')
++    })
++
++    describe('immutable response headers (fetch() Response returned directly)', () => {
++      const body = 'x'.repeat(2000)
++      let server: Server
++      const immutableApp = new Hono()
++
++      beforeAll(async () => {
++        server = createServer((_req, res) => {
++          res.writeHead(200, {
++            'Content-Type': 'text/plain',
++            'Content-Length': String(body.length),
++          })
++          res.end(body)
++        })
++        await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
++        const address = server.address()
++        if (!address || typeof address === 'string') {
++          throw new Error('unexpected server address')
++        }
++        const url = `http://127.0.0.1:${address.port}/`
++        immutableApp.use('*', compress())
++        immutableApp.all('/', () => fetch(url))
++      })
++
++      afterAll(async () => {
++        server.closeAllConnections()
++        await new Promise<void>((resolve) => server.close(() => resolve()))
++      })
++
++      const gunzip = async (res: Response) => {
++        const stream = res.body!.pipeThrough(new DecompressionStream('gzip'))
++        return await new Response(stream).text()
++      }
++
++      it('should compress and set Vary with gzip', async () => {
++        const res = await immutableApp.request('/', { headers: { 'Accept-Encoding': 'gzip' } })
++        expect(res.status).toBe(200)
++        expect(res.headers.get('Content-Encoding')).toBe('gzip')
++        expect(res.headers.get('Vary')).toBe('Accept-Encoding')
++        expect(res.headers.get('Content-Type')).toBe('text/plain')
++        expect(await gunzip(res)).toBe(body)
++      })
++
++      it('should set Vary without Accept-Encoding', async () => {
++        const res = await immutableApp.request('/')
++        expect(res.status).toBe(200)
++        expect(res.headers.get('Content-Encoding')).toBeNull()
++        expect(res.headers.get('Vary')).toBe('Accept-Encoding')
++        expect(res.headers.get('Content-Type')).toBe('text/plain')
++        expect(await res.text()).toBe(body)
++      })
++
++      it('should set Vary on HEAD', async () => {
++        const res = await immutableApp.request('/', {
++          method: 'HEAD',
++          headers: { 'Accept-Encoding': 'gzip' },
++        })
++        expect(res.status).toBe(200)
++        expect(res.headers.get('Content-Encoding')).toBeNull()
++        expect(res.headers.get('Vary')).toBe('Accept-Encoding')
++        expect(res.headers.get('Content-Type')).toBe('text/plain')
++      })
++    })
++  })
++
+   describe('Encoding Option', () => {
+     const buildApp = (encoding: 'gzip' | 'deflate') => {
+       const app = new Hono()
+diff --git a/src/middleware/compress/index.ts b/src/middleware/compress/index.ts
+index 028e97d..4482b7a 100644
+--- a/src/middleware/compress/index.ts
++++ b/src/middleware/compress/index.ts
+@@ -93,7 +93,6 @@ export const compress = (options?: CompressionOptions): MiddlewareHandler => {
+       ctx.res.status === 206 || // partial content, Content-Range refers to the uncompressed bytes
+       ctx.res.headers.has('Content-Encoding') || // already encoded
+       ctx.res.headers.has('Transfer-Encoding') || // already encoded or chunked
+-      ctx.req.method === 'HEAD' || // HEAD request
+       (contentLength && Number(contentLength) < threshold) || // content-length below threshold
+       !shouldCompress(ctx.res) || // not compressible type
+       !shouldTransform(ctx.res) // cache-control: no-transform
+@@ -102,8 +101,13 @@ export const compress = (options?: CompressionOptions): MiddlewareHandler => {
+     }
+ 
+     const accepted = ctx.req.header('Accept-Encoding')
+-    const encoding = selectEncoding(accepted, candidates)
++    const encoding = ctx.req.method === 'HEAD' ? undefined : selectEncoding(accepted, candidates)
++
+     if (!encoding || !ctx.res.body) {
++      // Rebuild first: the handler's headers may be immutable (e.g. a fetch() Response)
++      ctx.res = new Response(ctx.res.body, ctx.res)
++      // The encoding is negotiated from Accept-Encoding, so caches must key on it
++      appendVaryAcceptEncoding(ctx.res.headers)
+       return
+     }
+ 
+@@ -112,6 +116,7 @@ export const compress = (options?: CompressionOptions): MiddlewareHandler => {
+     ctx.res = new Response(ctx.res.body.pipeThrough(stream), ctx.res)
+     ctx.res.headers.delete('Content-Length')
+     ctx.res.headers.set('Content-Encoding', encoding)
++    appendVaryAcceptEncoding(ctx.res.headers)
+ 
+     // Convert strong ETag to weak ETag since compressed content is not byte-identical
+     const etag = ctx.res.headers.get('ETag')
+@@ -121,6 +126,18 @@ export const compress = (options?: CompressionOptions): MiddlewareHandler => {
+   }
+ }
+ 
++const appendVaryAcceptEncoding = (headers: Headers) => {
++  const vary = headers.get('Vary')
++  if (!vary) {
++    headers.set('Vary', 'Accept-Encoding')
++    return
++  }
++  const tokens = vary.split(',').map((t) => t.trim().toLowerCase())
++  if (!tokens.includes('*') && !tokens.includes('accept-encoding')) {
++    headers.set('Vary', `${vary}, Accept-Encoding`)
++  }
++}
++
+ const shouldTransform = (res: Response) => {
+   const cacheControl = res.headers.get('Cache-Control')
+   // Don't compress for Cache-Control: no-transform
+diff --git a/src/middleware/cors/index.test.ts b/src/middleware/cors/index.test.ts
+index de81bd4..e835aee 100644
+--- a/src/middleware/cors/index.test.ts
++++ b/src/middleware/cors/index.test.ts
+@@ -478,3 +478,42 @@ describe('CORS by Middleware', () => {
+     ])
+   })
+ })
++
++describe('CORS default allowMethods includes QUERY', () => {
++  it('Preflight with default options allows QUERY exactly', async () => {
++    const app = new Hono()
++    app.use('/api/*', cors())
++    const res = await app.request(new Request('http://localhost/api/abc', { method: 'OPTIONS' }))
++    expect(res.status).toBe(204)
++    expect(res.headers.get('Access-Control-Allow-Methods')).toBe(
++      'GET,HEAD,PUT,POST,DELETE,PATCH,QUERY'
++    )
++  })
++
++  it('Explicit allowMethods array without QUERY does not include it', async () => {
++    const app = new Hono()
++    app.use('/api/*', cors({ allowMethods: ['GET', 'POST'] }))
++    const res = await app.request(new Request('http://localhost/api/abc', { method: 'OPTIONS' }))
++    expect(res.headers.get('Access-Control-Allow-Methods')).toBe('GET,POST')
++  })
++
++  it('Explicit allowMethods function result is used as-is', async () => {
++    const app = new Hono()
++    app.use('/api/*', cors({ allowMethods: () => ['GET', 'DELETE'] }))
++    const res = await app.request(new Request('http://localhost/api/abc', { method: 'OPTIONS' }))
++    expect(res.headers.get('Access-Control-Allow-Methods')).toBe('GET,DELETE')
++  })
++
++  it('Actual QUERY request with Origin gets Access-Control-Allow-Origin by default', async () => {
++    const app = new Hono()
++    app.use('/api/*', cors())
++    app.query('/api/abc', (c) => c.text('ok'))
++    const res = await app.request('http://localhost/api/abc', {
++      method: 'QUERY',
++      headers: { Origin: 'http://example.com' },
++    })
++    expect(res.status).toBe(200)
++    expect(await res.text()).toBe('ok')
++    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('*')
++  })
++})
+diff --git a/src/middleware/cors/index.ts b/src/middleware/cors/index.ts
+index 48ea57f..9be0b57 100644
+--- a/src/middleware/cors/index.ts
++++ b/src/middleware/cors/index.ts
+@@ -28,7 +28,8 @@ type CORSOptions = {
+  *
+  * @param {CORSOptions} [options] - The options for the CORS middleware.
+  * @param {string | string[] | ((origin: string, c: Context) => Promise<string | undefined | null> | string | undefined | null)} [options.origin='*'] - The value of "Access-Control-Allow-Origin" CORS header.
+- * @param {string[] | ((origin: string, c: Context) => Promise<string[]> | string[])} [options.allowMethods=['GET', 'HEAD', 'PUT', 'POST', 'DELETE', 'PATCH']] - The value of "Access-Control-Allow-Methods" CORS header.
++ * @param {string[] | ((origin: string, c: Context) => Promise<string[]> | string[])} [options.allowMethods=['GET', 'HEAD', 'PUT', 'POST', 'DELETE', 'PATCH', 'QUERY']] - The value of "Access-Control-Allow-Methods" CORS header.
++ *   The default includes `QUERY`. To exclude it, pass an explicit `allowMethods` list.
+  * @param {string[]} [options.allowHeaders=[]] - The value of "Access-Control-Allow-Headers" CORS header.
+  * @param {number} [options.maxAge] - The value of "Access-Control-Max-Age" CORS header.
+  * @param {boolean} [options.credentials] - The value of "Access-Control-Allow-Credentials" CORS header.
+@@ -63,7 +64,7 @@ type CORSOptions = {
+ export const cors = (options?: CORSOptions): MiddlewareHandler => {
+   const opts = {
+     origin: '*',
+-    allowMethods: ['GET', 'HEAD', 'PUT', 'POST', 'DELETE', 'PATCH'],
++    allowMethods: ['GET', 'HEAD', 'PUT', 'POST', 'DELETE', 'PATCH', 'QUERY'],
+     allowHeaders: [],
+     exposeHeaders: [],
+     ...options,
+diff --git a/src/middleware/etag/index.test.ts b/src/middleware/etag/index.test.ts
+index 86add51..59dd4d5 100644
+--- a/src/middleware/etag/index.test.ts
++++ b/src/middleware/etag/index.test.ts
+@@ -251,6 +251,78 @@ describe('Etag Middleware', () => {
+     expect(res.status).toBe(404)
+   })
+ 
++  it('Should return 304 for `If-None-Match: *` on QUERY requests with retained headers', async () => {
++    const app = new Hono()
++    app.use('/etag/*', etag())
++    app.query('/etag/search', async (c) => {
++      const body = await c.req.text()
++      return c.text(`result for ${body}`, 200, {
++        'Cache-Control': 'public, max-age=120',
++        Vary: 'Accept-Language',
++        'X-Custom': 'dropped',
++      })
++    })
++
++    const res = await app.request('http://localhost/etag/search', {
++      method: 'QUERY',
++      body: 'q=hono',
++      headers: {
++        'If-None-Match': '*',
++      },
++    })
++    expect(res.status).toBe(304)
++    expect(res.headers.get('ETag')).toBe('"06977e0164dc929fccd0acbe79022eda1093bde0"')
++    expect(await res.text()).toBe('')
++    expect(res.headers.get('cache-control')).toBe('public, max-age=120')
++    expect(res.headers.get('vary')).toBe('Accept-Language')
++    expect(res.headers.get('x-custom')).toBeNull()
++  })
++
++  it('Should handle conditional QUERY requests with ETag values', async () => {
++    const app = new Hono()
++    app.use('/etag/*', etag())
++    app.query('/etag/search', async (c) => c.text(`result for ${await c.req.text()}`))
++    app.query('/etag/not-found', (c) => c.text('not found', 404))
++
++    let res = await app.request('http://localhost/etag/search', {
++      method: 'QUERY',
++      body: 'q=hono',
++    })
++    expect(res.status).toBe(200)
++    expect(await res.text()).toBe('result for q=hono')
++    const etagValue = res.headers.get('ETag') as string
++    expect(etagValue).toBe('"06977e0164dc929fccd0acbe79022eda1093bde0"')
++
++    // matching ETag:
++    res = await app.request('http://localhost/etag/search', {
++      method: 'QUERY',
++      body: 'q=hono',
++      headers: { 'If-None-Match': etagValue },
++    })
++    expect(res.status).toBe(304)
++    expect(res.headers.get('ETag')).toBe(etagValue)
++    expect(await res.text()).toBe('')
++
++    // non-matching ETag:
++    res = await app.request('http://localhost/etag/search', {
++      method: 'QUERY',
++      body: 'q=hono',
++      headers: { 'If-None-Match': '"mismatch"' },
++    })
++    expect(res.status).toBe(200)
++    expect(res.headers.get('ETag')).toBe(etagValue)
++    expect(await res.text()).toBe('result for q=hono')
++
++    // `*` does not apply to error responses:
++    res = await app.request('http://localhost/etag/not-found', {
++      method: 'QUERY',
++      body: 'q=hono',
++      headers: { 'If-None-Match': '*' },
++    })
++    expect(res.status).toBe(404)
++    expect(await res.text()).toBe('not found')
++  })
++
+   it('Should not return duplicate etag header values', async () => {
+     const app = new Hono()
+     app.use('/etag/*', etag())
+diff --git a/src/middleware/etag/index.ts b/src/middleware/etag/index.ts
+index b111e07..bc62f02 100644
+--- a/src/middleware/etag/index.ts
++++ b/src/middleware/etag/index.ts
+@@ -106,7 +106,7 @@ export const etag = (options?: ETagOptions): MiddlewareHandler => {
+ 
+     const matched =
+       ifNoneMatch === '*'
+-        ? (c.req.method === 'GET' || c.req.method === 'HEAD') && res.ok
++        ? (c.req.method === 'GET' || c.req.method === 'HEAD' || c.req.method === 'QUERY') && res.ok
+         : etagMatches(etag, ifNoneMatch)
+ 
+     if (matched) {
+diff --git a/src/middleware/jwk/index.test.ts b/src/middleware/jwk/index.test.ts
+index 5ab0c3c..e3ac9ef 100644
+--- a/src/middleware/jwk/index.test.ts
++++ b/src/middleware/jwk/index.test.ts
+@@ -1077,4 +1077,143 @@ describe('JWK', () => {
+     // Note: Test for "no whitelist" was removed because alg is now required.
+     // This is a breaking change that enforces explicit algorithm specification for security.
+   })
++
++  describe('options.realm', () => {
++    const url = 'http://localhost/auth/a'
++    const missing =
++      'error="invalid_request",error_description="no authorization included in request"'
++    const structure = 'error="invalid_request",error_description="invalid credentials structure"'
++    const verification = 'error="invalid_token",error_description="token verification failure"'
++
++    type Opts = Partial<Parameters<typeof jwk>[0]>
++    const build = (realm?: string, extra: Opts = {}) => {
++      const app = new Hono()
++      app.use('/auth/*', jwk({ keys: verify_keys, alg: ['RS256'], realm, ...extra }))
++      app.get('/auth/*', (c) => c.json(c.get('jwtPayload')))
++      return app
++    }
++    const call = (app: Hono, headers: Record<string, string> = {}) =>
++      app.request(new Request(url, { headers }))
++    const signValid = () => Jwt.sign({ message: 'hello world' }, test_keys.private_keys[0])
++    const tamper = (t: string) => t.slice(0, -4) + (t.endsWith('AAAA') ? 'BBBB' : 'AAAA')
++
++    describe('default (realm not set)', () => {
++      const app = build()
++      it('Should use the request URL for a missing token', async () => {
++        const res = await call(app)
++        expect(res.status).toBe(401)
++        expect(res.headers.get('www-authenticate')).toBe(`Bearer realm="${url}",${missing}`)
++      })
++      it('Should use the request URL for a malformed header', async () => {
++        const res = await call(app, { Authorization: `Basic ${await signValid()}` })
++        expect(res.headers.get('www-authenticate')).toBe(`Bearer realm="${url}",${structure}`)
++      })
++      it('Should use the request URL for a tampered token', async () => {
++        const res = await call(app, { Authorization: `Bearer ${tamper(await signValid())}` })
++        expect(res.headers.get('www-authenticate')).toBe(`Bearer realm="${url}",${verification}`)
++      })
++    })
++
++    describe('realm: "api"', () => {
++      const app = build('api')
++      it('Should use the realm for a missing token', async () => {
++        const res = await call(app)
++        expect(res.status).toBe(401)
++        expect(await res.text()).toBe('Unauthorized')
++        expect(res.headers.get('www-authenticate')).toBe(`Bearer realm="api",${missing}`)
++      })
++      it('Should use the realm for a malformed header', async () => {
++        const res = await call(app, { Authorization: `Basic ${await signValid()}` })
++        expect(res.status).toBe(401)
++        expect(res.headers.get('www-authenticate')).toBe(`Bearer realm="api",${structure}`)
++      })
++      it('Should use the realm for a tampered token', async () => {
++        const res = await call(app, { Authorization: `Bearer ${tamper(await signValid())}` })
++        expect(res.status).toBe(401)
++        expect(res.headers.get('www-authenticate')).toBe(`Bearer realm="api",${verification}`)
++      })
++      it('Should use the realm for an expired token', async () => {
++        const expired = await Jwt.sign(
++          { exp: Math.floor(Date.now() / 1000) - 100 },
++          test_keys.private_keys[0]
++        )
++        const res = await call(app, { Authorization: `Bearer ${expired}` })
++        expect(res.status).toBe(401)
++        expect(res.headers.get('www-authenticate')).toBe(`Bearer realm="api",${verification}`)
++      })
++      it('Should use the realm for a missing cookie token', async () => {
++        const res = await call(build('api', { cookie: 'access_token' }))
++        expect(res.headers.get('www-authenticate')).toBe(`Bearer realm="api",${missing}`)
++      })
++      it('Should use the realm for an invalid cookie token', async () => {
++        const res = await call(build('api', { cookie: 'access_token' }), {
++          Cookie: `access_token=${tamper(await signValid())}`,
++        })
++        expect(res.headers.get('www-authenticate')).toBe(`Bearer realm="api",${verification}`)
++      })
++      it('Should use the realm with a keys function', async () => {
++        const res = await call(build('api', { keys: () => verify_keys }), {
++          Authorization: `Bearer ${tamper(await signValid())}`,
++        })
++        expect(res.headers.get('www-authenticate')).toBe(`Bearer realm="api",${verification}`)
++      })
++      it('Should use the realm with jwks_uri', async () => {
++        const jwksApp = build('api', {
++          keys: undefined,
++          jwks_uri: 'http://localhost/.well-known/jwks.json',
++        })
++        const res = await call(jwksApp, { Authorization: `Bearer ${tamper(await signValid())}` })
++        expect(res.status).toBe(401)
++        expect(res.headers.get('www-authenticate')).toBe(`Bearer realm="api",${verification}`)
++      })
++      it('Should still authorize a valid token', async () => {
++        const res = await call(app, { Authorization: `Bearer ${await signValid()}` })
++        expect(res.status).toBe(200)
++        expect(await res.json()).toEqual({ message: 'hello world' })
++      })
++      it('Should still authorize a valid token with jwks_uri', async () => {
++        const jwksApp = build('api', {
++          keys: undefined,
++          jwks_uri: 'http://localhost/.well-known/jwks.json',
++        })
++        const res = await call(jwksApp, { Authorization: `Bearer ${await signValid()}` })
++        expect(res.status).toBe(200)
++      })
++      it('Should still allow anonymous requests with allow_anon', async () => {
++        const res = await call(build('api', { allow_anon: true }))
++        expect(res.status).toBe(200)
++      })
++    })
++
++    describe('realm escaping', () => {
++      it('Should emit an empty realm for an empty string', async () => {
++        const res = await call(build(''))
++        expect(res.headers.get('www-authenticate')).toBe(`Bearer realm="",${missing}`)
++      })
++      it('Should escape double quotes and backslashes', async () => {
++        const res = await call(build('a"b\\c'), {
++          Authorization: `Bearer ${tamper(await signValid())}`,
++        })
++        expect(res.headers.get('www-authenticate')).toBe(
++          `Bearer realm="a\\"b\\\\c",${verification}`
++        )
++      })
++      it('Should not allow parameter injection through the realm', async () => {
++        const res = await call(build('a",error="x'))
++        expect(res.headers.get('www-authenticate')).toBe(
++          `Bearer realm="a\\",error=\\"x",${missing}`
++        )
++      })
++      it('Should not allow a trailing backslash to escape the closing quote', async () => {
++        const res = await call(build('a\\'))
++        expect(res.headers.get('www-authenticate')).toBe(`Bearer realm="a\\\\",${missing}`)
++      })
++      it('Should not affect a valid request', async () => {
++        const res = await call(build('a",error="x'), {
++          Authorization: `Bearer ${await signValid()}`,
++        })
++        expect(res.status).toBe(200)
++      })
++    })
++  })
+ })
+diff --git a/src/middleware/jwk/jwk.ts b/src/middleware/jwk/jwk.ts
+index 80ac635..05ad487 100644
+--- a/src/middleware/jwk/jwk.ts
++++ b/src/middleware/jwk/jwk.ts
+@@ -28,6 +28,7 @@ import type { VerifyOptions } from '../../utils/jwt/jwt'
+  * @param {AsymmetricAlgorithm[]} options.alg - An array of allowed asymmetric algorithms for JWT verification. Only tokens signed with these algorithms will be accepted.
+  * @param {RequestInit} [init] - Optional init options for the `fetch` request when retrieving JWKS from a URI.
+  * @param {VerifyOptions} [options.verification] - Additional options for JWK payload verification.
++ * @param {string} [options.realm] - The realm of the `WWW-Authenticate` challenge header returned with `401` responses. Backslashes and double quotes are escaped. Defaults to the request URL when not set.
+  * @returns {MiddlewareHandler} The middleware handler function.
+  *
+  * @example
+@@ -59,6 +60,8 @@ export const jwk = (
+     alg: AsymmetricAlgorithm[]
+ 
+     verification?: VerifyOptions
++
++    realm?: string
+   },
+   init?: RequestInit
+ ): MiddlewareHandler => {
+@@ -85,6 +88,7 @@ export const jwk = (
+           message: errDescription,
+           res: unauthorizedResponse({
+             ctx,
++            realm: options.realm,
+             error: 'invalid_request',
+             errDescription,
+           }),
+@@ -124,6 +128,7 @@ export const jwk = (
+         message: errDescription,
+         res: unauthorizedResponse({
+           ctx,
++          realm: options.realm,
+           error: 'invalid_request',
+           errDescription,
+         }),
+@@ -153,6 +158,7 @@ export const jwk = (
+         message: 'Unauthorized',
+         res: unauthorizedResponse({
+           ctx,
++          realm: options.realm,
+           error: 'invalid_token',
+           statusText: 'Unauthorized',
+           errDescription: 'token verification failure',
+@@ -169,15 +175,17 @@ export const jwk = (
+ 
+ function unauthorizedResponse(opts: {
+   ctx: Context
++  realm?: string
+   error: string
+   errDescription: string
+   statusText?: string
+ }) {
++  const realm = opts.realm === undefined ? opts.ctx.req.url : opts.realm.replace(/[\\"]/g, '\\$&')
+   return new Response('Unauthorized', {
+     status: 401,
+     statusText: opts.statusText,
+     headers: {
+-      'WWW-Authenticate': `Bearer realm="${opts.ctx.req.url}",error="${opts.error}",error_description="${opts.errDescription}"`,
++      'WWW-Authenticate': `Bearer realm="${realm}",error="${opts.error}",error_description="${opts.errDescription}"`,
+     },
+   })
+ }
+diff --git a/src/middleware/jwt/index.test.ts b/src/middleware/jwt/index.test.ts
+index 65d7598..61abd55 100644
+--- a/src/middleware/jwt/index.test.ts
++++ b/src/middleware/jwt/index.test.ts
+@@ -1,7 +1,7 @@
+ import { describe, expectTypeOf } from 'vitest'
+ import { Hono } from '../../hono'
+ import { HTTPException } from '../../http-exception'
+-import { jwt } from '.'
++import { jwt, sign } from '.'
+ import type { JwtVariables } from '.'
+ 
+ describe('JWT', () => {
+@@ -745,3 +745,103 @@ describe('JWT', () => {
+     })
+   })
+ })
++
++describe('JWT realm option', () => {
++  const url = 'http://localhost/auth/a'
++  const validToken =
++    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJtZXNzYWdlIjoiaGVsbG8gd29ybGQifQ.B54pAqIiLbu170tGQ1rY06Twv__0qSHTA0ioQPIOvFE'
++  const tamperedToken = validToken.slice(0, -5) + 'AAAA' + validToken.slice(-1)
++  const missing = 'error="invalid_request",error_description="no authorization included in request"'
++  const structure = 'error="invalid_request",error_description="invalid credentials structure"'
++  const verification = 'error="invalid_token",error_description="token verification failure"'
++
++  const build = (realm?: string, cookie?: string) => {
++    const app = new Hono()
++    app.use('/auth/*', jwt({ secret: 'a-secret', alg: 'HS256', realm, cookie }))
++    app.get('/auth/*', (c) => c.json(c.get('jwtPayload')))
++    return app
++  }
++  const call = (app: Hono, headers: Record<string, string> = {}) =>
++    app.request(new Request(url, { headers }))
++
++  describe('default (realm not set)', () => {
++    const app = build()
++    it('Should use the request URL for a missing token', async () => {
++      const res = await call(app)
++      expect(res.status).toBe(401)
++      expect(res.headers.get('www-authenticate')).toBe(`Bearer realm="${url}",${missing}`)
++    })
++    it('Should use the request URL for a malformed header', async () => {
++      const res = await call(app, { Authorization: `Basic ${validToken}` })
++      expect(res.headers.get('www-authenticate')).toBe(`Bearer realm="${url}",${structure}`)
++    })
++    it('Should use the request URL for a tampered token', async () => {
++      const res = await call(app, { Authorization: `Bearer ${tamperedToken}` })
++      expect(res.headers.get('www-authenticate')).toBe(`Bearer realm="${url}",${verification}`)
++    })
++  })
++
++  describe('realm: "api"', () => {
++    const app = build('api')
++    it('Should use the realm for a missing token', async () => {
++      const res = await call(app)
++      expect(res.status).toBe(401)
++      expect(await res.text()).toBe('Unauthorized')
++      expect(res.headers.get('www-authenticate')).toBe(`Bearer realm="api",${missing}`)
++    })
++    it('Should use the realm for a malformed header', async () => {
++      const res = await call(app, { Authorization: `Basic ${validToken}` })
++      expect(res.status).toBe(401)
++      expect(res.headers.get('www-authenticate')).toBe(`Bearer realm="api",${structure}`)
++    })
++    it('Should use the realm for a tampered token', async () => {
++      const res = await call(app, { Authorization: `Bearer ${tamperedToken}` })
++      expect(res.status).toBe(401)
++      expect(res.headers.get('www-authenticate')).toBe(`Bearer realm="api",${verification}`)
++    })
++    it('Should use the realm for an expired token', async () => {
++      const expired = await sign({ exp: Math.floor(Date.now() / 1000) - 100 }, 'a-secret', 'HS256')
++      const res = await call(app, { Authorization: `Bearer ${expired}` })
++      expect(res.status).toBe(401)
++      expect(res.headers.get('www-authenticate')).toBe(`Bearer realm="api",${verification}`)
++    })
++    it('Should use the realm for a missing cookie token', async () => {
++      const res = await call(build('api', 'access_token'))
++      expect(res.headers.get('www-authenticate')).toBe(`Bearer realm="api",${missing}`)
++    })
++    it('Should use the realm for an invalid cookie token', async () => {
++      const res = await call(build('api', 'access_token'), {
++        Cookie: `access_token=${tamperedToken}`,
++      })
++      expect(res.headers.get('www-authenticate')).toBe(`Bearer realm="api",${verification}`)
++    })
++    it('Should still authorize a valid token', async () => {
++      const res = await call(app, { Authorization: `Bearer ${validToken}` })
++      expect(res.status).toBe(200)
++      expect(await res.json()).toEqual({ message: 'hello world' })
++    })
++  })
++
++  describe('realm escaping', () => {
++    it('Should emit an empty realm for an empty string', async () => {
++      const res = await call(build(''))
++      expect(res.headers.get('www-authenticate')).toBe(`Bearer realm="",${missing}`)
++    })
++    it('Should escape double quotes and backslashes', async () => {
++      const res = await call(build('a"b\\c'), { Authorization: `Bearer ${tamperedToken}` })
++      expect(res.headers.get('www-authenticate')).toBe(`Bearer realm="a\\"b\\\\c",${verification}`)
++    })
++    it('Should not allow parameter injection through the realm', async () => {
++      const res = await call(build('a",error="x'))
++      expect(res.headers.get('www-authenticate')).toBe(`Bearer realm="a\\",error=\\"x",${missing}`)
++    })
++    it('Should not allow a trailing backslash to escape the closing quote', async () => {
++      const res = await call(build('a\\'))
++      expect(res.headers.get('www-authenticate')).toBe(`Bearer realm="a\\\\",${missing}`)
++    })
++    it('Should not affect a valid request', async () => {
++      const res = await call(build('a",error="x'), { Authorization: `Bearer ${validToken}` })
++      expect(res.status).toBe(200)
++    })
++  })
++})
+diff --git a/src/middleware/jwt/jwt.ts b/src/middleware/jwt/jwt.ts
+index 9827231..14e01cd 100644
+--- a/src/middleware/jwt/jwt.ts
++++ b/src/middleware/jwt/jwt.ts
+@@ -30,6 +30,7 @@ export type JwtVariables<T = any> = {
+  * @param {SignatureAlgorithm} options.alg - An algorithm type that is used for verifying (required). Available types are `HS256` | `HS384` | `HS512` | `RS256` | `RS384` | `RS512` | `PS256` | `PS384` | `PS512` | `ES256` | `ES384` | `ES512` | `EdDSA`.
+  * @param {string} [options.headerName='Authorization'] - The name of the header to look for the JWT token. Default is 'Authorization'.
+  * @param {VerifyOptions} [options.verification] - Additional options for JWT payload verification.
++ * @param {string} [options.realm] - The realm of the `WWW-Authenticate` challenge header returned with `401` responses. Backslashes and double quotes are escaped. Defaults to the request URL when not set.
+  * @returns {MiddlewareHandler} The middleware handler function.
+  *
+  * @example
+@@ -58,6 +59,7 @@ export const jwt = (options: {
+   alg: SignatureAlgorithm
+   headerName?: string
+   verification?: VerifyOptions
++  realm?: string
+ }): MiddlewareHandler => {
+   const verifyOpts = options.verification || {}
+ 
+@@ -86,6 +88,7 @@ export const jwt = (options: {
+           message: errDescription,
+           res: unauthorizedResponse({
+             ctx,
++            realm: options.realm,
+             error: 'invalid_request',
+             errDescription,
+           }),
+@@ -122,6 +125,7 @@ export const jwt = (options: {
+         message: errDescription,
+         res: unauthorizedResponse({
+           ctx,
++          realm: options.realm,
+           error: 'invalid_request',
+           errDescription,
+         }),
+@@ -143,6 +147,7 @@ export const jwt = (options: {
+         message: 'Unauthorized',
+         res: unauthorizedResponse({
+           ctx,
++          realm: options.realm,
+           error: 'invalid_token',
+           statusText: 'Unauthorized',
+           errDescription: 'token verification failure',
+@@ -159,15 +164,17 @@ export const jwt = (options: {
+ 
+ function unauthorizedResponse(opts: {
+   ctx: Context
++  realm?: string
+   error: string
+   errDescription: string
+   statusText?: string
+ }) {
++  const realm = opts.realm === undefined ? opts.ctx.req.url : opts.realm.replace(/[\\"]/g, '\\$&')
+   return new Response('Unauthorized', {
+     status: 401,
+     statusText: opts.statusText,
+     headers: {
+-      'WWW-Authenticate': `Bearer realm="${opts.ctx.req.url}",error="${opts.error}",error_description="${opts.errDescription}"`,
++      'WWW-Authenticate': `Bearer realm="${realm}",error="${opts.error}",error_description="${opts.errDescription}"`,
+     },
+   })
+ }
+diff --git a/src/middleware/method-not-allowed/index.test.ts b/src/middleware/method-not-allowed/index.test.ts
+new file mode 100644
+index 0000000..f338c01
+--- /dev/null
++++ b/src/middleware/method-not-allowed/index.test.ts
+@@ -0,0 +1,232 @@
++import { Hono } from '../../hono'
++import { methodNotAllowed } from '.'
++
++const setup = () => {
++  const app = new Hono()
++  app.use('*', methodNotAllowed({ app }))
++  return app
++}
++
++describe('Method Not Allowed Middleware', () => {
++  it('returns 405 with Allow listing GET, HEAD, POST for an unsupported method', async () => {
++    const app = setup()
++    app.get('/items', (c) => c.text('list'))
++    app.post('/items', (c) => c.text('create'))
++    const res = await app.request('/items', { method: 'PUT' })
++    expect(res.status).toBe(405)
++    expect(await res.text()).toBe('Method Not Allowed')
++    expect(res.headers.get('Allow')).toBe('GET, HEAD, POST')
++  })
++
++  it('lists methods in registration order', async () => {
++    const app = setup()
++    app.post('/items', (c) => c.text('create'))
++    app.get('/items', (c) => c.text('list'))
++    const res = await app.request('/items', { method: 'DELETE' })
++    expect(res.status).toBe(405)
++    expect(res.headers.get('Allow')).toBe('POST, GET, HEAD')
++  })
++
++  it('orders methods by registration on the path, not across the app', async () => {
++    const app = setup()
++    app.get('/b', (c) => c.text('b'))
++    app.post('/a', (c) => c.text('post a'))
++    app.get('/a', (c) => c.text('get a'))
++    const res = await app.request('/a', { method: 'PUT' })
++    expect(res.status).toBe(405)
++    expect(res.headers.get('Allow')).toBe('POST, GET, HEAD')
++    const resB = await app.request('/b', { method: 'PUT' })
++    expect(resB.status).toBe(405)
++    expect(resB.headers.get('Allow')).toBe('GET, HEAD')
++  })
++
++  it('keeps a terminal app.all 404 in a sub-app with a custom onError', async () => {
++    const app = new Hono()
++    const sub = new Hono()
++    sub.onError((err, c) => c.text(`error: ${err.message}`, 500))
++    sub.get('/x', (c) => c.text('x'))
++    sub.all('/x', (c) => c.text('nope', 404))
++    sub.get('/y', (c) => c.text('y'))
++    app.use('*', methodNotAllowed({ app }))
++    app.route('/api', sub)
++    const res = await app.request('/api/x', { method: 'POST' })
++    expect(res.status).toBe(404)
++    expect(await res.text()).toBe('nope')
++    expect(res.headers.get('Allow')).toBeNull()
++    const mismatch = await app.request('/api/y', { method: 'POST' })
++    expect(mismatch.status).toBe(405)
++    expect(mismatch.headers.get('Allow')).toBe('GET, HEAD')
++  })
++
++  it('does not add HEAD when the path has no GET route', async () => {
++    const app = setup()
++    app.post('/items', (c) => c.text('create'))
++    const res = await app.request('/items', { method: 'GET' })
++    expect(res.status).toBe(405)
++    expect(res.headers.get('Allow')).toBe('POST')
++  })
++
++  it('includes QUERY routes', async () => {
++    const app = setup()
++    app.get('/search', (c) => c.text('get'))
++    app.query('/search', (c) => c.text('query'))
++    const res = await app.request('/search', { method: 'DELETE' })
++    expect(res.status).toBe(405)
++    expect(res.headers.get('Allow')).toBe('GET, HEAD, QUERY')
++  })
++
++  it('de-duplicates methods registered more than once', async () => {
++    const app = setup()
++    app.get('/items', (c) => c.text('a'))
++    app.get('/items', (c) => c.text('b'))
++    app.on('HEAD', '/items', (c) => c.text('h'))
++    const res = await app.request('/items', { method: 'POST' })
++    expect(res.headers.get('Allow')).toBe('GET, HEAD')
++  })
++
++  it('works with parameterized paths', async () => {
++    const app = setup()
++    app.get('/users/:id', (c) => c.text(c.req.param('id')))
++    app.delete('/users/:id', (c) => c.text('deleted'))
++    const res = await app.request('/users/42', { method: 'POST' })
++    expect(res.status).toBe(405)
++    expect(res.headers.get('Allow')).toBe('GET, HEAD, DELETE')
++  })
++
++  it('keeps 404 for an unknown path', async () => {
++    const app = setup()
++    app.get('/items', (c) => c.text('list'))
++    const res = await app.request('/nothing', { method: 'POST' })
++    expect(res.status).toBe(404)
++    expect(await res.text()).toBe('404 Not Found')
++    expect(res.headers.get('Allow')).toBeNull()
++  })
++
++  it('does not alter a registered method', async () => {
++    const app = setup()
++    app.get('/items', (c) => c.text('list'))
++    app.post('/items', (c) => c.text('create'))
++    const res = await app.request('/items', { method: 'POST' })
++    expect(res.status).toBe(200)
++    expect(await res.text()).toBe('create')
++    expect(res.headers.get('Allow')).toBeNull()
++  })
++
++  it('serves HEAD through a GET route', async () => {
++    const app = setup()
++    app.get('/items', (c) => c.text('list'))
++    const res = await app.request('/items', { method: 'HEAD' })
++    expect(res.status).toBe(200)
++    expect(await res.text()).toBe('')
++  })
++
++  it('returns 405 for HEAD when the path has no GET route', async () => {
++    const app = setup()
++    app.post('/items', (c) => c.text('create'))
++    const res = await app.request('/items', { method: 'HEAD' })
++    expect(res.status).toBe(405)
++    expect(res.headers.get('Allow')).toBe('POST')
++  })
++
++  it('keeps a 404 returned by a handler of a registered method', async () => {
++    const app = setup()
++    app.get('/items/:id', (c) => c.text('gone', 404))
++    app.post('/items/:id', (c) => c.text('create'))
++    const res = await app.request('/items/1', { method: 'GET' })
++    expect(res.status).toBe(404)
++    expect(await res.text()).toBe('gone')
++    expect(res.headers.get('Allow')).toBeNull()
++  })
++
++  it('never returns 405 for a path handled by app.all', async () => {
++    const app = setup()
++    app.get('/any', (c) => c.text('get'))
++    app.all('/any', (c) => c.text('missing', 404))
++    const res = await app.request('/any', { method: 'PUT' })
++    expect(res.status).toBe(404)
++    expect(await res.text()).toBe('missing')
++  })
++
++  it('is not affected by other middleware on the path', async () => {
++    const app = new Hono()
++    app.use('*', methodNotAllowed({ app }))
++    app.use('/items', async (c, next) => {
++      await next()
++      c.header('X-Test', 'yes')
++    })
++    app.get('/items', (c) => c.text('list'))
++    const res = await app.request('/items', { method: 'PUT' })
++    expect(res.status).toBe(405)
++    expect(res.headers.get('Allow')).toBe('GET, HEAD')
++  })
++
++  it('works when the middleware is registered before the routes and via route()', async () => {
++    const app = new Hono()
++    const sub = new Hono()
++    sub.get('/things', (c) => c.text('things'))
++    sub.post('/things', (c) => c.text('new'))
++    app.use('*', methodNotAllowed({ app }))
++    app.route('/api', sub)
++    const res = await app.request('/api/things', { method: 'PATCH' })
++    expect(res.status).toBe(405)
++    expect(res.headers.get('Allow')).toBe('GET, HEAD, POST')
++    const ok = await app.request('/api/things')
++    expect(ok.status).toBe(200)
++  })
++
++  it('returns 404 without the middleware', async () => {
++    const app = new Hono()
++    app.get('/items', (c) => c.text('list'))
++    const res = await app.request('/items', { method: 'PUT' })
++    expect(res.status).toBe(404)
++    expect(res.headers.get('Allow')).toBeNull()
++  })
++
++  describe('onMethodNotAllowed', () => {
++    it('builds a custom response, receives the allowed methods, and gets Allow added', async () => {
++      const app = new Hono()
++      app.use(
++        '*',
++        methodNotAllowed({
++          app,
++          onMethodNotAllowed: (c, allowed) =>
++            c.json({ error: 'nope', allowed }, 405, { 'X-Custom': '1' }),
++        })
++      )
++      app.get('/items', (c) => c.text('list'))
++      app.post('/items', (c) => c.text('create'))
++      const res = await app.request('/items', { method: 'PUT' })
++      expect(res.status).toBe(405)
++      expect(await res.json()).toEqual({ error: 'nope', allowed: ['GET', 'HEAD', 'POST'] })
++      expect(res.headers.get('X-Custom')).toBe('1')
++      expect(res.headers.get('Allow')).toBe('GET, HEAD, POST')
++    })
++
++    it('keeps an Allow header set by the custom response', async () => {
++      const app = new Hono()
++      app.use(
++        '*',
++        methodNotAllowed({
++          app,
++          onMethodNotAllowed: () =>
++            new Response('custom', { status: 405, headers: { Allow: 'GET' } }),
++        })
++      )
++      app.get('/items', (c) => c.text('list'))
++      app.post('/items', (c) => c.text('create'))
++      const res = await app.request('/items', { method: 'PUT' })
++      expect(await res.text()).toBe('custom')
++      expect(res.headers.get('Allow')).toBe('GET')
++    })
++
++    it('is not called when the path is unknown', async () => {
++      const app = new Hono()
++      const handler = vi.fn(() => new Response('x', { status: 405 }))
++      app.use('*', methodNotAllowed({ app, onMethodNotAllowed: handler }))
++      app.get('/items', (c) => c.text('list'))
++      const res = await app.request('/other', { method: 'PUT' })
++      expect(res.status).toBe(404)
++      expect(handler).not.toHaveBeenCalled()
++    })
++  })
++})
+diff --git a/src/middleware/method-not-allowed/index.ts b/src/middleware/method-not-allowed/index.ts
+new file mode 100644
+index 0000000..569359b
+--- /dev/null
++++ b/src/middleware/method-not-allowed/index.ts
+@@ -0,0 +1,109 @@
++/**
++ * @module
++ * Method Not Allowed Middleware for Hono.
++ */
++
++import type { Context } from '../../context'
++import type { Hono } from '../../hono'
++import type { MiddlewareHandler } from '../../types'
++import { findTargetHandler, isMiddleware } from '../../utils/handler'
++
++type MethodNotAllowedOptions = {
++  // eslint-disable-next-line @typescript-eslint/no-explicit-any
++  app: Hono<any, any, any>
++  onMethodNotAllowed?: (c: Context, allowedMethods: string[]) => Response | Promise<Response>
++}
++
++/**
++ * Method Not Allowed Middleware for Hono.
++ *
++ * Turns the `404 Not Found` returned for a registered path with an unsupported
++ * method into `405 Method Not Allowed` with an `Allow` header. Paths with no
++ * routes at all, and 404 responses returned by handlers of a registered method,
++ * are left untouched.
++ *
++ * Note: a route registered with `app.all()` covers every method and therefore
++ * never yields a 405. Because `app.use()` and `app.all()` both register the
++ * method `ALL`, a matching `ALL` handler that takes fewer than two parameters
++ * (i.e. does not accept `next`) is treated as a terminal `app.all()` handler.
++ * Limitation: an `app.all()` handler declared with a `next` parameter is treated as middleware.
++ *
++ * @see {@link https://hono.dev/docs/middleware/builtin/method-not-allowed}
++ *
++ * @param {MethodNotAllowedOptions} options - The options for the middleware.
++ * @param {Hono} options.app - The instance of Hono used in your application.
++ * @param {Function} [options.onMethodNotAllowed] - Builds a custom response. It receives the
++ *   Context and the allowed methods. If the returned response has no `Allow` header, the
++ *   middleware adds one.
++ * @returns {MiddlewareHandler} The middleware handler function.
++ *
++ * @example
++ * ```ts
++ * const app = new Hono()
++ *
++ * app.use('*', methodNotAllowed({ app }))
++ *
++ * app.get('/items', (c) => c.text('list'))
++ * app.post('/items', (c) => c.text('create'))
++ * // PUT /items -> 405, Allow: GET, HEAD, POST
++ * ```
++ */
++export const methodNotAllowed = (options: MethodNotAllowedOptions): MiddlewareHandler =>
++  async function methodNotAllowed(c, next) {
++    await next()
++    if (c.res.status !== 404) {
++      return
++    }
++
++    const { app } = options
++    const path = c.req.path
++    // Hono serves HEAD through GET routes
++    const method = c.req.method === 'HEAD' ? 'GET' : c.req.method
++
++    const matchedRoutes = (m: string) =>
++      app.router.match(m, path)[0].map(([[handler, route]]) => ({ handler, route }))
++
++    const covered = matchedRoutes(method).some(({ handler, route }) =>
++      // `ALL` handlers that accept `next` are middleware; the others are terminal `app.all()` handlers.
++      // Handlers wrapped by `app.route()` (custom `onError`) are unwrapped before checking.
++      route.method === 'ALL' ? !isMiddleware(findTargetHandler(handler)) : true
++    )
++    if (covered) {
++      return
++    }
++
++    // Order methods by the registration position of the earliest route matching this path
++    const registration = new Map(app.routes.map((r, i) => [r, i]))
++    const found: { method: string; index: number }[] = []
++    for (const m of new Set(app.routes.map((r) => r.method))) {
++      if (m === 'ALL') {
++        continue
++      }
++      const indexes = matchedRoutes(m)
++        .filter((r) => r.route.method === m)
++        .map((r) => registration.get(r.route) ?? Infinity)
++      if (indexes.length > 0) {
++        found.push({ method: m, index: Math.min(...indexes) })
++      }
++    }
++    if (found.length === 0) {
++      return
++    }
++    let allowed = found.sort((x, y) => x.index - y.index).map((f) => f.method)
++    if (allowed.includes('GET')) {
++      // HEAD goes right after GET
++      allowed = allowed.filter((m) => m !== 'HEAD')
++      allowed.splice(allowed.indexOf('GET') + 1, 0, 'HEAD')
++    }
++
++    const res = options.onMethodNotAllowed
++      ? await options.onMethodNotAllowed(c, allowed)
++      : new Response('Method Not Allowed', { status: 405 })
++    if (!res.headers.has('Allow')) {
++      const headers = new Headers(res.headers)
++      headers.set('Allow', allowed.join(', '))
++      c.res = new Response(res.body, { status: res.status, statusText: res.statusText, headers })
++    } else {
++      c.res = res
++    }
++  }
+diff --git a/src/router.ts b/src/router.ts
+index 180b1e6..ec12588 100644
+--- a/src/router.ts
++++ b/src/router.ts
+@@ -14,7 +14,7 @@ export const METHOD_NAME_ALL_LOWERCASE = 'all' as const
+ /**
+  * Array of supported HTTP methods.
+  */
+-export const METHODS = ['get', 'post', 'put', 'delete', 'options', 'patch'] as const
++export const METHODS = ['get', 'post', 'put', 'delete', 'options', 'patch', 'query'] as const
+ /**
+  * Error message indicating that a route cannot be added because the matcher is already built.
+  */
+diff --git a/src/router/reg-exp-router/node.ts b/src/router/reg-exp-router/node.ts
+index b17cd9f..e0188bc 100644
+--- a/src/router/reg-exp-router/node.ts
++++ b/src/router/reg-exp-router/node.ts
+@@ -42,6 +42,41 @@ function compareKey(a: string, b: string): number {
+   return a.length === b.length ? (a < b ? -1 : 1) : b.length - a.length
+ }
+ 
++const isWildcardKey = (key: string): boolean =>
++  key === ONLY_WILDCARD_REG_EXP_STR || key === TAIL_WILDCARD_REG_EXP_STR
++
++/**
++ * Parse a path token into `[paramName, nodeKey]`, or `null` for a literal character.
++ * Throws PATH_ERROR for param regexps that RegExpRouter does not support.
++ */
++export function parseToken(token: string, isLast: boolean): [string, string] | null {
++  const pattern =
++    token === '*'
++      ? isLast
++        ? ['', '', ONLY_WILDCARD_REG_EXP_STR] // '*' matches to all the trailing paths
++        : ['', '', LABEL_REG_EXP_STR]
++      : token === '/*'
++        ? ['', '', TAIL_WILDCARD_REG_EXP_STR] // '/path/to/*' is /\/path\/to(?:|/.*)$
++        : token.match(/^\:([^\{\}]+)(?:\{(.+)\})?$/)
++  if (!pattern) {
++    return null
++  }
++
++  const name = pattern[1]
++  let regexpStr = pattern[2] || LABEL_REG_EXP_STR
++  if (name && pattern[2]) {
++    if (regexpStr === '.*') {
++      throw PATH_ERROR
++    }
++    regexpStr = regexpStr.replace(/^\((?!\?:)(?=[^)]+\)$)/, '(?:') // (a|b) => (?:a|b)
++    if (/\((?!\?:)/.test(regexpStr)) {
++      // prefix(?:a|b) is allowed, but prefix(a|b) is not
++      throw PATH_ERROR
++    }
++  }
++  return [name, regexpStr]
++}
++
+ export class Node {
+   #index?: number
+   #varIndex?: number
+@@ -67,29 +102,11 @@ export class Node {
+     }
+ 
+     const [token, ...restTokens] = tokens
+-    const pattern =
+-      token === '*'
+-        ? restTokens.length === 0
+-          ? ['', '', ONLY_WILDCARD_REG_EXP_STR] // '*' matches to all the trailing paths
+-          : ['', '', LABEL_REG_EXP_STR]
+-        : token === '/*'
+-          ? ['', '', TAIL_WILDCARD_REG_EXP_STR] // '/path/to/*' is /\/path\/to(?:|/.*)$
+-          : token.match(/^\:([^\{\}]+)(?:\{(.+)\})?$/)
++    const parsed = parseToken(token, restTokens.length === 0)
+ 
+     let node
+-    if (pattern) {
+-      const name = pattern[1]
+-      let regexpStr = pattern[2] || LABEL_REG_EXP_STR
+-      if (name && pattern[2]) {
+-        if (regexpStr === '.*') {
+-          throw PATH_ERROR
+-        }
+-        regexpStr = regexpStr.replace(/^\((?!\?:)(?=[^)]+\)$)/, '(?:') // (a|b) => (?:a|b)
+-        if (/\((?!\?:)/.test(regexpStr)) {
+-          // prefix(?:a|b) is allowed, but prefix(a|b) is not
+-          throw PATH_ERROR
+-        }
+-      }
++    if (parsed) {
++      const [name, regexpStr] = parsed
+ 
+       node = this.#children[regexpStr]
+       if (!node) {
+@@ -160,3 +177,145 @@ export class Node {
+     return '(?:' + strList.join('|') + ')'
+   }
+ }
++
++/**
++ * Incremental, registration-time conflict detector for one method's path set.
++ *
++ * `probe()` never mutates and may only err on the side of reporting a *suspect* conflict:
++ * it never misses a path set that the sorted build in `Node.insert` would reject, but it may
++ * flag sets the build accepts. The router confirms every suspect with the real sorted build,
++ * so rejections are exact.
++ *
++ * Why suspects: the build inserts dynamic paths by ascending length, and some sibling conflicts
++ * depend on which sibling is created first (a wildcard created after a non-wildcard sibling
++ * throws, the reverse does not; likewise one-char param regexps and long literal tokens).
++ * Here each node remembers the shortest dynamic path through it (its creation time in the
++ * build), so a path that would change the creation order next to such a sibling is flagged.
++ * Symmetric conflicts (literal vs pattern, pattern vs pattern, duplicate leaves) are detected
++ * regardless of the registration order. Static paths leave a trace too (the build checks them
++ * last), so a later dynamic path can detect a conflict with them.
++ */
++export class PathCheckNode {
++  #children: Record<string, PathCheckNode> = Object.create(null)
++  #size = 0 // all children
++  #wildcards = 0 // wildcard children
++  #patterns = 0 // children checked against every sibling by the build: see #isPattern
++  #weak = 0 // children whose conflicts with siblings depend on the creation order: see #isWeak
++  #maxWildcardMinLen = -1
++  #minNonWildcardMinLen = Infinity
++  #maxChildMinLen = -1
++
++  #dynamic = false
++  #isPattern = false // pattern token, or key longer than one char
++  #isWeak = false // one-char param regexp, or literal token longer than one char
++  #minLen = Infinity // length of the shortest dynamic path through this node
++  #dynamicEnd = false
++  #staticEnd = false
++
++  #wouldConflictOnCreate(
++    key: string,
++    isPatternToken: boolean,
++    isStatic: boolean,
++    pathLength: number
++  ): boolean {
++    if (isWildcardKey(key)) {
++      // the build rejects a wildcard created after a non-wildcard sibling
++      return this.#minNonWildcardMinLen <= pathLength
++    }
++    const isPattern = isPatternToken || key.length > 1
++    if (isStatic) {
++      return isPattern ? this.#size - this.#wildcards > 0 : this.#patterns > 0
++    }
++    // a wildcard sibling only conflicts when it ends up being created after this child
++    const beforeWildcard = pathLength <= this.#maxWildcardMinLen
++    if (isPattern) {
++      return isPatternToken !== key.length > 1
++        ? this.#size > 0
++        : this.#size - this.#wildcards > 0 || beforeWildcard
++    }
++    return this.#patterns > 0 || beforeWildcard
++  }
++
++  /** @returns true when the path is suspected to be unsupported alongside the existing paths */
++  probe(
++    keys: readonly string[],
++    patterns: readonly boolean[],
++    isStatic: boolean,
++    pathLength: number
++  ): boolean {
++    let node: PathCheckNode = this
++    for (let i = 0, len = keys.length; i < len; i++) {
++      const key = keys[i]
++      const child = node.#children[key]
++      if (!child) {
++        return node.#wouldConflictOnCreate(key, patterns[i], isStatic, pathLength)
++      }
++      if (!isStatic && !isWildcardKey(key)) {
++        const weakToken = patterns[i] !== key.length > 1
++        if (
++          // may now be created before a wildcard sibling
++          pathLength <= node.#maxWildcardMinLen ||
++          // only traced by static paths so far: the build creates it for the first time
++          (!child.#dynamic &&
++            (node.#wildcards > 0 || (child.#isPattern ? node.#size > 1 : node.#patterns > 0))) ||
++          // order-dependent siblings
++          (node.#size > 1 &&
++            (node.#weak > 0 || child.#isWeak || weakToken) &&
++            pathLength <= node.#maxChildMinLen) ||
++          // a pattern token reusing a literal-looking child
++          (weakToken && !child.#isWeak && node.#size > 1)
++        ) {
++          return true
++        }
++      }
++      node = child
++    }
++    return isStatic ? node.#dynamicEnd : node.#dynamicEnd || node.#staticEnd
++  }
++
++  insert(
++    keys: readonly string[],
++    patterns: readonly boolean[],
++    isStatic: boolean,
++    pathLength: number
++  ): void {
++    // eslint-disable-next-line @typescript-eslint/no-this-alias
++    let node: PathCheckNode = this
++    for (let i = 0, len = keys.length; i < len; i++) {
++      const key = keys[i]
++      const isWildcard = isWildcardKey(key)
++      let child = node.#children[key]
++      if (!child) {
++        child = node.#children[key] = new PathCheckNode()
++        node.#size++
++        if (isWildcard) {
++          node.#wildcards++
++        }
++      }
++      if (!child.#isPattern && !isWildcard && (patterns[i] || key.length > 1)) {
++        child.#isPattern = true
++        node.#patterns++
++      }
++      if (!isStatic) {
++        child.#dynamic = true
++        if (!isWildcard && !child.#isWeak && patterns[i] !== key.length > 1) {
++          child.#isWeak = true
++          node.#weak++
++        }
++        child.#minLen = Math.min(child.#minLen, pathLength)
++      }
++      node.#maxChildMinLen = Math.max(node.#maxChildMinLen, child.#minLen)
++      if (isWildcard) {
++        node.#maxWildcardMinLen = Math.max(node.#maxWildcardMinLen, child.#minLen)
++      } else {
++        node.#minNonWildcardMinLen = Math.min(node.#minNonWildcardMinLen, child.#minLen)
++      }
++      node = child
++    }
++    if (isStatic) {
++      node.#staticEnd = true
++    } else {
++      node.#dynamicEnd = true
++    }
++  }
++}
+diff --git a/src/router/reg-exp-router/router.test.ts b/src/router/reg-exp-router/router.test.ts
+index 736c2ca..550a985 100644
+--- a/src/router/reg-exp-router/router.test.ts
++++ b/src/router/reg-exp-router/router.test.ts
+@@ -1,6 +1,7 @@
+ import type { ParamStash } from '../../router'
+ import { UnsupportedPathError } from '../../router'
+ import { runTest } from '../common.case.test'
++import { Hono } from '../../hono'
+ import { RegExpRouter } from './router'
+ 
+ describe('RegExpRouter', () => {
+@@ -37,105 +38,408 @@ describe('RegExpRouter', () => {
+     })
+   })
+ 
+-  describe('UnsupportedPathError', () => {
+-    describe('Ambiguous', () => {
++  describe('UnsupportedPathError is raised at registration', () => {
++    const throwsAt = (adds: [string, string][]): number => {
+       const router = new RegExpRouter<string>()
++      for (let i = 0; i < adds.length; i++) {
++        try {
++          router.add(adds[i][0], adds[i][1], `h${i}`)
++        } catch (e) {
++          expect(e).toBeInstanceOf(UnsupportedPathError)
++          return i
++        }
++      }
++      return -1
++    }
+ 
+-      router.add('GET', '/:user/entries', 'get user entries')
+-      router.add('GET', '/entry/:name', 'get entry')
+-      router.add('POST', '/entry', 'create entry')
++    it('ambiguous /:user/entries + /entry/:name', () => {
++      expect(
++        throwsAt([
++          ['GET', '/:user/entries'],
++          ['GET', '/entry/:name'],
++          ['POST', '/entry'],
++        ])
++      ).toBe(1)
++    })
+ 
+-      it('GET /entry/entries', () => {
+-        expect(() => {
+-          router.match('GET', '/entry/entries')
+-        }).toThrowError(UnsupportedPathError)
+-      })
++    it('multiple handlers with different label', () => {
++      expect(
++        throwsAt([
++          ['GET', '/:type/:id'],
++          ['GET', '/:class/:id'],
++          ['GET', '/:model/:id'],
++        ])
++      ).toBe(1)
+     })
+ 
+-    describe('Multiple handlers with different label', () => {
++    it('add() throws UnsupportedPathError for the conflicting route', () => {
+       const router = new RegExpRouter<string>()
+-
+       router.add('GET', '/:type/:id', ':type')
+-      router.add('GET', '/:class/:id', ':class')
+-      router.add('GET', '/:model/:id', ':model')
+-
+-      it('GET /entry/123', () => {
+-        expect(() => {
+-          router.match('GET', '/entry/123')
+-        }).toThrowError(UnsupportedPathError)
+-      })
++      expect(() => router.add('GET', '/:class/:id', ':class')).toThrowError(UnsupportedPathError)
+     })
+ 
+     it('parent', () => {
+-      const router = new RegExpRouter<string>()
+-      router.add('GET', '/:id/:action', 'foo')
+-      router.add('GET', '/posts/:id', 'bar')
+-      expect(() => {
+-        router.match('GET', '/')
+-      }).toThrowError(UnsupportedPathError)
++      expect(
++        throwsAt([
++          ['GET', '/:id/:action'],
++          ['GET', '/posts/:id'],
++        ])
++      ).toBe(1)
+     })
+ 
+     it('child', () => {
+-      const router = new RegExpRouter<string>()
+-      router.add('GET', '/posts/:id', 'foo')
+-      router.add('GET', '/:id/:action', 'bar')
+-
+-      expect(() => {
+-        router.match('GET', '/')
+-      }).toThrowError(UnsupportedPathError)
++      expect(
++        throwsAt([
++          ['GET', '/posts/:id'],
++          ['GET', '/:id/:action'],
++        ])
++      ).toBe(1)
+     })
+ 
+     describe('static and dynamic', () => {
+       it('static first', () => {
+-        const router = new RegExpRouter<string>()
+-        router.add('GET', '/reg-exp/router', 'foo')
+-        router.add('GET', '/reg-exp/:id', 'bar')
+-
+-        expect(() => {
+-          router.match('GET', '/')
+-        }).toThrowError(UnsupportedPathError)
++        expect(
++          throwsAt([
++            ['GET', '/reg-exp/router'],
++            ['GET', '/reg-exp/:id'],
++          ])
++        ).toBe(1)
+       })
+ 
+       it('long label', () => {
+-        const router = new RegExpRouter<string>()
+-        router.add('GET', '/reg-exp/router', 'foo')
+-        router.add('GET', '/reg-exp/:service', 'bar')
+-
+-        expect(() => {
+-          router.match('GET', '/')
+-        }).toThrowError(UnsupportedPathError)
++        expect(
++          throwsAt([
++            ['GET', '/reg-exp/router'],
++            ['GET', '/reg-exp/:service'],
++          ])
++        ).toBe(1)
+       })
+ 
+       it('dynamic first', () => {
++        expect(
++          throwsAt([
++            ['GET', '/reg-exp/:id'],
++            ['GET', '/reg-exp/router'],
++          ])
++        ).toBe(1)
++      })
++    })
++
++    it('different regular expression', () => {
++      expect(
++        throwsAt([
++          ['GET', '/:id/:action{create|update}'],
++          ['GET', '/:id/:action{delete}'],
++        ])
++      ).toBe(1)
++    })
++
++    it('{.*} regexp throws at the add that carries it', () => {
++      expect(
++        throwsAt([
++          ['GET', '/ok'],
++          ['GET', '/files/:name{.*}'],
++        ])
++      ).toBe(1)
++    })
++
++    it('capturing group throws at the add that carries it', () => {
++      expect(throwsAt([['GET', '/foo/:capture{ba(r|z)}']])).toBe(0)
++    })
++
++    describe('per method', () => {
++      it('GET static + POST dynamic is supported', () => {
+         const router = new RegExpRouter<string>()
+-        router.add('GET', '/reg-exp/:id', 'bar')
+-        router.add('GET', '/reg-exp/router', 'foo')
++        router.add('GET', '/reg-exp/router', 'get-static')
++        router.add('POST', '/reg-exp/:id', 'post-dyn')
++        expect(router.match('GET', '/reg-exp/router')[0]).toEqual([['get-static', {}]])
++        expect(router.match('POST', '/reg-exp/router')[0]).toEqual([['post-dyn', { id: 1 }]])
++      })
++
++      it('ALL dynamic then GET static throws', () => {
++        expect(
++          throwsAt([
++            ['ALL', '/reg-exp/:id'],
++            ['GET', '/reg-exp/router'],
++          ])
++        ).toBe(1)
++      })
++
++      it('GET static then ALL dynamic throws', () => {
++        expect(
++          throwsAt([
++            ['GET', '/reg-exp/router'],
++            ['ALL', '/reg-exp/:id'],
++          ])
++        ).toBe(1)
++      })
+ 
+-        expect(() => {
+-          router.match('GET', '/')
+-        }).toThrowError(UnsupportedPathError)
++      it('ALL registered before the method first appears still conflicts', () => {
++        expect(
++          throwsAt([
++            ['ALL', '/reg-exp/:id'],
++            ['PUT', '/other'],
++            ['PUT', '/reg-exp/router'],
++          ])
++        ).toBe(2)
+       })
+     })
+ 
+-    it('different regular expression', () => {
++    describe('verdict follows the build order (length), not the registration order', () => {
++      it('wildcard longer than a sibling route conflicts in both orders', () => {
++        expect(
++          throwsAt([
++            ['GET', '/:x/y'],
++            ['GET', '/:longname/*'],
++          ])
++        ).toBe(1)
++        expect(
++          throwsAt([
++            ['GET', '/:longname/*'],
++            ['GET', '/:x/y'],
++          ])
++        ).toBe(1)
++      })
++
++      it('wildcard shorter than a sibling route is supported in both orders', () => {
++        expect(
++          throwsAt([
++            ['GET', '/:longname/y'],
++            ['GET', '/:x/*'],
++          ])
++        ).toBe(-1)
++        expect(
++          throwsAt([
++            ['GET', '/:x/*'],
++            ['GET', '/:longname/y'],
++          ])
++        ).toBe(-1)
++      })
++    })
++  })
++
++  describe('no false positives', () => {
++    it('routes then ALL /api/*', () => {
+       const router = new RegExpRouter<string>()
+-      router.add('GET', '/:id/:action{create|update}', 'foo')
+-      router.add('GET', '/:id/:action{delete}', 'bar')
+-      expect(() => {
+-        router.match('GET', '/')
+-      }).toThrowError(UnsupportedPathError)
+-    })
+-
+-    describe('Capture Group', () => {
+-      describe('Complex capturing group', () => {
+-        it('GET request', () => {
+-          const router = new RegExpRouter<string>()
+-          router.add('GET', '/foo/:capture{ba(r|z)}', 'ok')
+-          expect(() => {
+-            router.match('GET', '/foo/bar')
+-          }).toThrowError(UnsupportedPathError)
++      router.add('GET', '/api/foo/:id', 'route')
++      router.add('ALL', '/api/*', 'mw')
++      expect(router.match('GET', '/api/foo/1')[0]).toEqual([
++        ['route', { id: 1 }],
++        ['mw', {}],
++      ])
++    })
++
++    it('routes then ALL *', () => {
++      const router = new RegExpRouter<string>()
++      router.add('GET', '/api/foo/:id', 'route')
++      router.add('GET', '/static', 'static')
++      router.add('ALL', '*', 'mw')
++      expect(router.match('GET', '/api/foo/1')[0]).toEqual([
++        ['route', { id: 1 }],
++        ['mw', {}],
++      ])
++      expect(router.match('GET', '/static')[0]).toEqual([
++        ['static', {}],
++        ['mw', {}],
++      ])
++    })
++
++    it('wildcard then routes', () => {
++      const router = new RegExpRouter<string>()
++      router.add('ALL', '/api/*', 'mw')
++      router.add('GET', '/api/foo/:id', 'route')
++      router.add('GET', '/api/bar', 'bar')
++      expect(router.match('GET', '/api/foo/1')[0]).toEqual([
++        ['mw', {}],
++        ['route', { id: 1 }],
++      ])
++      expect(router.match('GET', '/api/bar')[0]).toEqual([
++        ['mw', {}],
++        ['bar', {}],
++      ])
++    })
++
++    it('optional parameter', () => {
++      const router = new RegExpRouter<string>()
++      router.add('GET', '/animals/:type?', 'animals')
++      router.add('GET', '/other', 'other')
++      expect(router.match('GET', '/animals')[0]).toEqual([['animals', {}]])
++      expect(router.match('GET', '/animals/cat')[0]).toEqual([['animals', { type: 1 }]])
++    })
++
++    it('duplicate dynamic path with another handler', () => {
++      const router = new RegExpRouter<string>()
++      router.add('GET', '/a/:id', 'first')
++      router.add('GET', '/a/:id', 'second')
++      expect(router.match('GET', '/a/1')[0]).toEqual([
++        ['first', { id: 1 }],
++        ['second', { id: 1 }],
++      ])
++    })
++  })
++
++  describe('atomic add', () => {
++    it('a rejected add leaves the router untouched', () => {
++      const router = new RegExpRouter<string>()
++      router.add('GET', '/reg-exp/:id', 'dyn')
++      expect(() => router.add('GET', '/reg-exp/router', 'static')).toThrowError(
++        UnsupportedPathError
++      )
++      router.add('GET', '/other', 'other')
++      expect(router.match('GET', '/reg-exp/router')[0]).toEqual([['dyn', { id: 1 }]])
++      expect(router.match('GET', '/other')[0]).toEqual([['other', {}]])
++    })
++
++    it('a rejected ALL add does not leak into any method', () => {
++      const router = new RegExpRouter<string>()
++      router.add('GET', '/x/:id', 'get-dyn')
++      router.add('POST', '/x/router', 'post-static')
++      expect(() => router.add('ALL', '/x/:other', 'all')).toThrowError(UnsupportedPathError)
++      router.add('PUT', '/y', 'put')
++      expect(router.match('GET', '/x/1')[0]).toEqual([['get-dyn', { id: 1 }]])
++      expect(router.match('POST', '/x/router')[0]).toEqual([['post-static', {}]])
++      expect(router.match('PUT', '/x/1')[0]).toEqual([])
++      expect(router.match('PUT', '/y')[0]).toEqual([['put', {}]])
++    })
++
++    it('a rejected add of a new method does not create the method', () => {
++      const router = new RegExpRouter<string>()
++      router.add('ALL', '/z/:id', 'all')
++      expect(() => router.add('PUT', '/z/router', 'put')).toThrowError(UnsupportedPathError)
++      expect(router.match('PUT', '/z/router')[0]).toEqual([['all', { id: 1 }]])
++    })
++  })
++
++  describe('differential against the deferred build', () => {
++    class UncheckedRouter<T> extends RegExpRouter<T> {
++      constructor() {
++        super()
++        this.eagerPathCheck = false
++      }
++      build() {
++        return this.buildAllMatchers()
++      }
++    }
++
++    const mulberry32 = (seed: number) => () => {
++      seed = (seed + 0x6d2b79f5) | 0
++      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
++      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
++      return ((t ^ (t >>> 14)) >>> 0) / 4294967296
++    }
++
++    const literals = ['a', 'b', 'ab', 'api']
++    const dynamics = [':id', ':name', ':id{[0-9]+}', ':id{[a-z]+}', '*']
++    const methods = ['GET', 'POST', 'ALL']
++
++    const generateSet = (rand: () => number): [string, string][] => {
++      const pick = <U>(list: U[]): U => list[Math.floor(rand() * list.length)]
++      const count = 2 + Math.floor(rand() * 5)
++      const set: [string, string][] = []
++      for (let i = 0; i < count; i++) {
++        const segs: string[] = []
++        const len = 1 + Math.floor(rand() * 3)
++        for (let j = 0; j < len; j++) {
++          segs.push(rand() < 0.55 ? pick(literals) : pick(dynamics))
++        }
++        let path = '/' + segs.join('/')
++        const r = rand()
++        if (r < 0.15) {
++          path += '/*'
++        } else if (r < 0.25 && /:[a-z]+(\{[^}]+\})?$/.test(path)) {
++          path += '?'
++        } else if (r < 0.3) {
++          path = '/*'
++        }
++        set.push([pick(methods), path])
++      }
++      return set
++    }
++
++    const reference = (set: [string, string][]): number => {
++      for (let k = 1; k <= set.length; k++) {
++        const router = new UncheckedRouter<string>()
++        set.slice(0, k).forEach(([m, p], i) => router.add(m, p, `h${i}`))
++        try {
++          router.build()
++        } catch (e) {
++          if (e instanceof UnsupportedPathError) {
++            return k - 1
++          }
++          throw e
++        }
++      }
++      return -1
++    }
++
++    const actual = (set: [string, string][]): number => {
++      const router = new RegExpRouter<string>()
++      for (let i = 0; i < set.length; i++) {
++        try {
++          router.add(set[i][0], set[i][1], `h${i}`)
++        } catch (e) {
++          if (e instanceof UnsupportedPathError) {
++            return i
++          }
++          throw e
++        }
++      }
++      return -1
++    }
++
++    it('reports the same first failing add as the deferred build (seed 20240607, 600 sets)', () => {
++      const rand = mulberry32(20240607)
++      const expected: number[] = []
++      const got: number[] = []
++      for (let n = 0; n < 600; n++) {
++        const set = generateSet(rand)
++        expected.push(reference(set))
++        got.push(actual(set))
++      }
++      expect(got).toEqual(expected)
++      expect(expected.filter((i) => i >= 0).length).toBe(454)
++      expect(expected.filter((i) => i < 0).length).toBe(146)
++    })
++
++    it('matches identically for supported sets (seed 77, 1000 sets)', () => {
++      const rand = mulberry32(77)
++      const probes = ['/', '/a', '/a/b', '/api/1', '/ab/a/b', '/b/12/a', '/a/b/a/b']
++      for (let n = 0; n < 1000; n++) {
++        const set = generateSet(rand)
++        if (reference(set) >= 0) {
++          continue
++        }
++        const checked = new RegExpRouter<string>()
++        const unchecked = new UncheckedRouter<string>()
++        set.forEach(([m, p], i) => {
++          checked.add(m, p, `h${i}`)
++          unchecked.add(m, p, `h${i}`)
+         })
+-      })
++        for (const method of ['GET', 'POST', 'PUT']) {
++          for (const probe of probes) {
++            expect(checked.match(method, probe)[0]).toEqual(unchecked.match(method, probe)[0])
++          }
++        }
++      }
++    })
++  })
++
++  describe('Hono app falls back to TrieRouter', () => {
++    it('serves /reg-exp/router and /reg-exp/:id', async () => {
++      const app = new Hono()
++      app.get('/reg-exp/router', (c) => c.text('static'))
++      app.get('/reg-exp/:id', (c) => c.text(`dynamic ${c.req.param('id')}`))
++
++      let res = await app.request('/reg-exp/router')
++      expect(res.status).toBe(200)
++      expect(await res.text()).toBe('static')
++
++      res = await app.request('/reg-exp/42')
++      expect(res.status).toBe(200)
++      expect(await res.text()).toBe('dynamic 42')
++
++      res = await app.request('/nothing')
++      expect(res.status).toBe(404)
+     })
+   })
+ })
+diff --git a/src/router/reg-exp-router/router.ts b/src/router/reg-exp-router/router.ts
+index 6876db7..5bbb9d1 100644
+--- a/src/router/reg-exp-router/router.ts
++++ b/src/router/reg-exp-router/router.ts
+@@ -9,7 +9,8 @@ import type { HandlerData, StaticMap, Matcher, MatcherMap } from './matcher'
+ import { match, emptyParam } from './matcher'
+ import { PATH_ERROR } from './node'
+ import type { ParamAssocArray } from './node'
+-import { Trie } from './trie'
++import type { CheckedPath } from './trie'
++import { PathChecker, Trie, isStaticPath, prepareCheckedPath } from './trie'
+ 
+ type HandlerWithMetadata<T> = [T, number] // [handler, paramCount]
+ 
+@@ -31,6 +32,37 @@ function clearWildcardRegExpCache() {
+   wildcardRegExpCache = Object.create(null)
+ }
+ 
++const compareByStaticFlagAndLength = (
++  [isStaticA, pathA]: [boolean, string, ...unknown[]],
++  [isStaticB, pathB]: [boolean, string, ...unknown[]]
++): number => (isStaticA ? 1 : isStaticB ? -1 : pathA.length - pathB.length)
++
++/**
++ * Exact verdict of the matcher build for one method's path set (in registration order):
++ * dynamic paths sorted by length are inserted, then static paths are checked.
++ */
++function arePathsSupported(paths: string[]): boolean {
++  const trie = new Trie()
++  const sorted = paths
++    .map((path) => [isStaticPath(path), path] as [boolean, string])
++    .sort(compareByStaticFlagAndLength)
++  try {
++    for (let i = 0, j = -1, len = sorted.length; i < len; i++) {
++      const [pathErrorCheckOnly, path] = sorted[i]
++      if (!pathErrorCheckOnly) {
++        j++
++      }
++      trie.insert(path, j, pathErrorCheckOnly)
++    }
++  } catch (e) {
++    if (e === PATH_ERROR) {
++      return false
++    }
++    throw e
++  }
++  return true
++}
++
+ function buildMatcherFromPreprocessedRoutes<T>(
+   routes: [string, HandlerWithMetadata<T>[]][]
+ ): Matcher<T> {
+@@ -42,11 +74,9 @@ function buildMatcherFromPreprocessedRoutes<T>(
+ 
+   const routesWithStaticPathFlag = routes
+     .map(
+-      (route) => [!/\*|\/:/.test(route[0]), ...route] as [boolean, string, HandlerWithMetadata<T>[]]
+-    )
+-    .sort(([isStaticA, pathA], [isStaticB, pathB]) =>
+-      isStaticA ? 1 : isStaticB ? -1 : pathA.length - pathB.length
++      (route) => [isStaticPath(route[0]), ...route] as [boolean, string, HandlerWithMetadata<T>[]]
+     )
++    .sort(compareByStaticFlagAndLength)
+ 
+   const staticMap: StaticMap<T> = Object.create(null)
+   for (let i = 0, j = -1, len = routesWithStaticPathFlag.length; i < len; i++) {
+@@ -123,12 +153,53 @@ export class RegExpRouter<T> implements Router<T> {
+   name: string = 'RegExpRouter'
+   #middleware?: Record<string, Record<string, HandlerWithMetadata<T>[]>>
+   #routes?: Record<string, Record<string, HandlerWithMetadata<T>[]>>
++  // incremental path checkers; each method's checker covers its own paths plus the `ALL` ones
++  #checkers: Record<string, PathChecker> = { [METHOD_NAME_ALL]: new PathChecker() }
++  #allChecked: CheckedPath[] = [] // the `ALL` paths, to seed the checker of a new method
++
++  /** @internal Set to false to defer UnsupportedPathError to the matcher build (used by tests). */
++  protected eagerPathCheck: boolean = true
+ 
+   constructor() {
+     this.#middleware = { [METHOD_NAME_ALL]: Object.create(null) }
+     this.#routes = { [METHOD_NAME_ALL]: Object.create(null) }
+   }
+ 
++  /**
++   * Throws UnsupportedPathError if registering `paths` would make the matcher build fail for any
++   * method. Does not mutate anything. The incremental checker only flags suspects (never misses
++   * a conflict); each suspect is confirmed with the real sorted build of that one method.
++   */
++  #checkPaths(method: string, checked: CheckedPath[], isWildcard: boolean) {
++    const middleware = this.#middleware!
++    const routes = this.#routes!
++    const map = isWildcard ? middleware : routes
++
++    for (const m of method === METHOD_NAME_ALL ? Object.keys(map) : [method]) {
++      const source = map[m] || map[METHOD_NAME_ALL] // a new method starts from the `ALL` paths
++      const checker = this.#checkers[m] || this.#checkers[METHOD_NAME_ALL]
++      const added: string[] = []
++      let suspect: string | undefined
++      for (const c of checked) {
++        if (!source[c.path]) {
++          added.push(c.path)
++          if (suspect === undefined && checker.probe(c)) {
++            suspect = c.path
++          }
++        }
++      }
++
++      if (suspect !== undefined) {
++        const own = middleware[m] ? m : METHOD_NAME_ALL
++        const mw = Object.keys(middleware[own])
++        const rt = Object.keys(routes[own])
++        if (!arePathsSupported(isWildcard ? [...mw, ...added, ...rt] : [...mw, ...rt, ...added])) {
++          throw new UnsupportedPathError(suspect)
++        }
++      }
++    }
++  }
++
+   add(method: string, path: string, handler: T) {
+     const middleware = this.#middleware
+     const routes = this.#routes
+@@ -137,6 +208,22 @@ export class RegExpRouter<T> implements Router<T> {
+       throw new Error(MESSAGE_MATCHER_IS_ALREADY_BUILT)
+     }
+ 
++    if (path === '/*') {
++      path = '*'
++    }
++    const isWildcard = /\*$/.test(path)
++    const paths = isWildcard ? [path] : checkOptionalParameter(path) || [path]
++
++    let checked: CheckedPath[] = []
++    if (this.eagerPathCheck) {
++      try {
++        checked = paths.map(prepareCheckedPath)
++      } catch (e) {
++        throw e === PATH_ERROR ? new UnsupportedPathError(path) : e
++      }
++      this.#checkPaths(method, checked, isWildcard)
++    }
++
+     if (!middleware[method]) {
+       ;[middleware, routes].forEach((handlerMap) => {
+         handlerMap[method] = Object.create(null)
+@@ -146,13 +233,23 @@ export class RegExpRouter<T> implements Router<T> {
+       })
+     }
+ 
+-    if (path === '/*') {
+-      path = '*'
++    if (this.eagerPathCheck) {
++      if (!this.#checkers[method]) {
++        const checker = (this.#checkers[method] = new PathChecker())
++        this.#allChecked.forEach((c) => checker.insert(c))
++      }
++      for (const m of method === METHOD_NAME_ALL ? Object.keys(this.#checkers) : [method]) {
++        checked.forEach((c) => this.#checkers[m].insert(c))
++      }
++      if (method === METHOD_NAME_ALL) {
++        const map = isWildcard ? middleware : routes
++        this.#allChecked.push(...checked.filter((c) => !map[METHOD_NAME_ALL][c.path]))
++      }
+     }
+ 
+     const paramCount = (path.match(/\/:/g) || []).length
+ 
+-    if (/\*$/.test(path)) {
++    if (isWildcard) {
+       const re = buildWildcardRegExp(path)
+       if (method === METHOD_NAME_ALL) {
+         Object.keys(middleware).forEach((m) => {
+@@ -186,7 +283,6 @@ export class RegExpRouter<T> implements Router<T> {
+       return
+     }
+ 
+-    const paths = checkOptionalParameter(path) || [path]
+     for (let i = 0, len = paths.length; i < len; i++) {
+       const path = paths[i]
+ 
+diff --git a/src/router/reg-exp-router/trie.ts b/src/router/reg-exp-router/trie.ts
+index f7daaca..e063bf5 100644
+--- a/src/router/reg-exp-router/trie.ts
++++ b/src/router/reg-exp-router/trie.ts
+@@ -1,45 +1,110 @@
+ import type { Context, ParamAssocArray } from './node'
+-import { Node } from './node'
++import { Node, PATH_ERROR, PathCheckNode, parseToken } from './node'
+ 
+ export type ReplacementMap = number[]
+ 
+-export class Trie {
+-  #context: Context = { varIndex: 0 }
+-  #root: Node = new Node()
+-
+-  insert(path: string, index: number, pathErrorCheckOnly: boolean): ParamAssocArray {
+-    const paramAssoc: ParamAssocArray = []
++const tokenize = (path: string): string[] => {
++  const groups: [string, string][] = [] // [mark, original string]
++  for (let i = 0; ; ) {
++    let replaced = false
++    path = path.replace(/\{[^}]+\}/g, (m) => {
++      const mark = `@\\${i}`
++      groups[i] = [mark, m]
++      i++
++      replaced = true
++      return mark
++    })
++    if (!replaced) {
++      break
++    }
++  }
+ 
+-    const groups: [string, string][] = [] // [mark, original string]
+-    for (let i = 0; ; ) {
+-      let replaced = false
+-      path = path.replace(/\{[^}]+\}/g, (m) => {
+-        const mark = `@\\${i}`
+-        groups[i] = [mark, m]
+-        i++
+-        replaced = true
+-        return mark
+-      })
+-      if (!replaced) {
++  /**
++   *  - pattern (:label, :label{0-9]+}, ...)
++   *  - /* wildcard
++   *  - character
++   */
++  const tokens = path.match(/(?::[^\/]+)|(?:\/\*$)|./g) || []
++  for (let i = groups.length - 1; i >= 0; i--) {
++    const [mark] = groups[i]
++    for (let j = tokens.length - 1; j >= 0; j--) {
++      if (tokens[j].indexOf(mark) !== -1) {
++        tokens[j] = tokens[j].replace(mark, groups[i][1])
+         break
+       }
+     }
++  }
++  return tokens
++}
++
++export const isStaticPath = (path: string): boolean => !/\*|\/:/.test(path)
+ 
+-    /**
+-     *  - pattern (:label, :label{0-9]+}, ...)
+-     *  - /* wildcard
+-     *  - character
+-     */
+-    const tokens = path.match(/(?::[^\/]+)|(?:\/\*$)|./g) || []
+-    for (let i = groups.length - 1; i >= 0; i--) {
+-      const [mark] = groups[i]
+-      for (let j = tokens.length - 1; j >= 0; j--) {
+-        if (tokens[j].indexOf(mark) !== -1) {
+-          tokens[j] = tokens[j].replace(mark, groups[i][1])
+-          break
+-        }
++export interface CheckedPath {
++  path: string
++  isStatic: boolean
++  keys: string[]
++  patterns: boolean[]
++  // static path with an invalid pattern token: the build may or may not reach that token
++  invalid: boolean
++}
++
++/**
++ * Tokenize a path once for the incremental checkers.
++ * @throws PATH_ERROR when a dynamic path is invalid on its own
++ */
++export const prepareCheckedPath = (path: string): CheckedPath => {
++  const isStatic = isStaticPath(path)
++  const tokens = tokenize(path)
++  const keys: string[] = []
++  const patterns: boolean[] = []
++  for (let i = 0, len = tokens.length; i < len; i++) {
++    let parsed
++    try {
++      parsed = parseToken(tokens[i], i === len - 1)
++    } catch (e) {
++      if (e === PATH_ERROR && isStatic) {
++        return { path, isStatic, keys, patterns, invalid: true }
+       }
++      throw e
+     }
++    keys.push(parsed ? parsed[1] : tokens[i])
++    patterns.push(parsed !== null)
++  }
++  return { path, isStatic, keys, patterns, invalid: false }
++}
++
++/**
++ * Incremental registration-time check for one method's path set.
++ * See `PathCheckNode` for the exactness contract.
++ */
++export class PathChecker {
++  #root = new PathCheckNode()
++  // set once a static path with an invalid pattern token is accepted; its effect on later paths
++  // depends on how far the build would walk, so every later path is confirmed by the real build
++  #alwaysSuspect = false
++
++  /** @returns true when the path is suspected to conflict */
++  probe({ path, isStatic, keys, patterns, invalid }: CheckedPath): boolean {
++    return invalid || this.#alwaysSuspect || this.#root.probe(keys, patterns, isStatic, path.length)
++  }
++
++  insert({ path, isStatic, keys, patterns, invalid }: CheckedPath): void {
++    if (invalid) {
++      this.#alwaysSuspect = true
++      return
++    }
++    this.#root.insert(keys, patterns, isStatic, path.length)
++  }
++}
++
++export class Trie {
++  #context: Context = { varIndex: 0 }
++  #root: Node = new Node()
++
++  insert(path: string, index: number, pathErrorCheckOnly: boolean): ParamAssocArray {
++    const paramAssoc: ParamAssocArray = []
++
++    const tokens = tokenize(path)
+ 
+     this.#root.insert(tokens, index, paramAssoc, this.#context, pathErrorCheckOnly)
+ 

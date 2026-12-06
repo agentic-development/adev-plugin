@@ -114,3 +114,4 @@
 {"event":"validator_report","step":"validate","validator":"validate.check-4-constitution","severity":"error","verdict":"PASS_WITH_NOTES","notes":"no boundary/principle violations; minor: snake_case locals by_task/fair_by_task at release-replay-sandbox.mjs:179,182 mirror wire keys","ts":"2026-11-29T18:22:36.092Z"}
 {"event":"validator_report","step":"validate","validator":"validate.check-2-spec-compliance","severity":"error","verdict":"PASS_WITH_NOTES","notes":"12/16 AC pass, AC2 live calibration + AC13 + AC14 pending Task 13; warn: live audit allows all of tmpdir() (run-ab-eval.mjs:1380)","ts":"2026-11-29T18:25:20.197Z"}
 {"event":"step_completed","step":"validate","verdict":"PASS_WITH_NOTES","ts":"2026-11-29T18:26:06.306Z"}
+{"event":"code_drift_detected","drift_source":"tests/lib/evals/release-replay-fixture-files.test.mjs","drift_at":"2026-12-02T23:17:08.066Z","ts":"2026-12-02T23:17:08.067Z"}

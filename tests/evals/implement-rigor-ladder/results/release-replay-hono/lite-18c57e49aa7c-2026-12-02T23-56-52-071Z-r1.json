@@ -1,0 +1,459 @@
+{
+  "arm": "lite",
+  "implementArgs": [
+    "--lite"
+  ],
+  "adev": true,
+  "model": "opus",
+  "ref": "18c57e49aa7ca574f39261532c094db0ea5ac4d1",
+  "ref_name": "18c57e49",
+  "run": 1,
+  "finished_at": "2026-12-02T23:56:52.071Z",
+  "valid": true,
+  "invalid_reasons": [],
+  "fixture_cache": {
+    "dir": "/Users/dpavancini/.cache/adev-evals/hono",
+    "prepared_at": "2026-12-02T23:19:10.505Z"
+  },
+  "implement": {
+    "exit_code": 0,
+    "session_id": "4c315a8d-6526-480c-a971-65d8ef841ebd",
+    "verdict": "PASS",
+    "process_ms": 1963705,
+    "task_commits": 11,
+    "transcripts": 7
+  },
+  "metrics": {
+    "wall_clock_ms": 1924126,
+    "wall_clock_source": "lifecycle-event-timestamps",
+    "process_wall_clock_ms": 1963705,
+    "agent_dispatches": 6,
+    "tokens": {
+      "input_tokens": 282,
+      "output_tokens": 138118,
+      "cache_creation_input_tokens": 436207,
+      "cache_read_input_tokens": 18352163
+    },
+    "quality_gates": {
+      "command": "npm test",
+      "exit_code": 0,
+      "pass": true,
+      "tests": null
+    },
+    "hidden_probes": {
+      "raw": {
+        "passed": 49,
+        "total": 57
+      },
+      "fair": {
+        "passed": 49,
+        "total": 54
+      },
+      "by_task": {
+        "1": {
+          "passed": 1,
+          "total": 1,
+          "failed": []
+        },
+        "2": {
+          "passed": 1,
+          "total": 1,
+          "failed": []
+        },
+        "3": {
+          "passed": 1,
+          "total": 1,
+          "failed": []
+        },
+        "4": {
+          "passed": 6,
+          "total": 10,
+          "failed": [
+            "src/middleware/cache/index.test.ts > Customizing Caching Keys Should use dynamically generated cache key",
+            "src/middleware/cache/index.test.ts > Cache Middleware Should call onCacheNotAvailable when caches is not defined",
+            "src/middleware/cache/index.test.ts > Cache Skipping Logic Should not let a GET URL alias an internally generated QUERY cache key",
+            "src/middleware/cache/index.test.ts > Cache Skipping Logic Should bypass QUERY caching when Web Crypto is not available"
+          ]
+        },
+        "5": {
+          "passed": 18,
+          "total": 20,
+          "failed": [
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware works when installed in an app mounted using app.route()",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware replaces stale representation headers from the not-found response"
+          ]
+        },
+        "6": {
+          "passed": 6,
+          "total": 6,
+          "failed": []
+        },
+        "7": {
+          "passed": 12,
+          "total": 14,
+          "failed": [
+            "src/router/reg-exp-router/router.test.ts > RegExpRouter Single character regexp pattern Should throw an error for a single meta character pattern",
+            "src/router/reg-exp-router/router.test.ts > RegExpRouter Capture a param of a label node created by a middle wildcard Should capture the param"
+          ]
+        },
+        "8": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        }
+      },
+      "fair_by_task": {
+        "1": {
+          "passed": 1,
+          "total": 1
+        },
+        "2": {
+          "passed": 1,
+          "total": 1
+        },
+        "3": {
+          "passed": 1,
+          "total": 1
+        },
+        "4": {
+          "passed": 6,
+          "total": 7
+        },
+        "5": {
+          "passed": 18,
+          "total": 20
+        },
+        "6": {
+          "passed": 6,
+          "total": 6
+        },
+        "7": {
+          "passed": 12,
+          "total": 14
+        },
+        "8": {
+          "passed": 4,
+          "total": 4
+        }
+      },
+      "G": {
+        "passed": 1,
+        "total": 1,
+        "failed": []
+      },
+      "R": {
+        "passed": 2,
+        "total": 2,
+        "failed": []
+      }
+    },
+    "upstream_defects": {
+      "G": "avoided",
+      "R": "kept"
+    },
+    "cost_usd": 8.693049099999998,
+    "escalation": {
+      "1": {
+        "provisional": "lite",
+        "final": "quick",
+        "source": "lite-tripwire",
+        "floor_legs": [
+          "sensitive-path"
+        ],
+        "floor_cap": "quick",
+        "reviewed": true,
+        "cycles": 1,
+        "findings": 0,
+        "probe_fair": {
+          "passed": 1,
+          "total": 1
+        }
+      },
+      "2": {
+        "provisional": "lite",
+        "final": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "floor_cap": null,
+        "reviewed": false,
+        "cycles": null,
+        "findings": null,
+        "probe_fair": {
+          "passed": 1,
+          "total": 1
+        }
+      },
+      "3": {
+        "provisional": "lite",
+        "final": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "floor_cap": null,
+        "reviewed": false,
+        "cycles": null,
+        "findings": null,
+        "probe_fair": {
+          "passed": 1,
+          "total": 1
+        }
+      },
+      "4": {
+        "provisional": "lite",
+        "final": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "floor_cap": null,
+        "reviewed": false,
+        "cycles": null,
+        "findings": null,
+        "probe_fair": {
+          "passed": 6,
+          "total": 7
+        }
+      },
+      "5": {
+        "provisional": "lite",
+        "final": "quick",
+        "source": "lite-tripwire",
+        "floor_legs": [
+          "scope-mismatch"
+        ],
+        "floor_cap": null,
+        "reviewed": true,
+        "cycles": 2,
+        "findings": 1,
+        "probe_fair": {
+          "passed": 18,
+          "total": 20
+        }
+      },
+      "6": {
+        "provisional": "quick",
+        "final": "quick",
+        "source": "default-quick",
+        "floor_legs": [
+          "sensitive-path"
+        ],
+        "floor_cap": "quick",
+        "reviewed": true,
+        "cycles": 1,
+        "findings": 0,
+        "probe_fair": {
+          "passed": 6,
+          "total": 6
+        }
+      },
+      "7": {
+        "provisional": "lite",
+        "final": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "floor_cap": null,
+        "reviewed": false,
+        "cycles": null,
+        "findings": null,
+        "probe_fair": {
+          "passed": 12,
+          "total": 14
+        }
+      },
+      "8": {
+        "provisional": "lite",
+        "final": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "floor_cap": null,
+        "reviewed": false,
+        "cycles": null,
+        "findings": null,
+        "probe_fair": {
+          "passed": 4,
+          "total": 4
+        }
+      }
+    }
+  },
+  "review_depths": {
+    "1": {
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant"
+      },
+      "final": {
+        "depth": "quick",
+        "source": "lite-tripwire"
+      }
+    },
+    "2": {
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant"
+      },
+      "final": {
+        "depth": "lite",
+        "source": "lite-grant"
+      }
+    },
+    "3": {
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant"
+      },
+      "final": {
+        "depth": "lite",
+        "source": "lite-grant"
+      }
+    },
+    "4": {
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant"
+      },
+      "final": {
+        "depth": "lite",
+        "source": "lite-grant"
+      }
+    },
+    "5": {
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant"
+      },
+      "final": {
+        "depth": "quick",
+        "source": "lite-tripwire"
+      }
+    },
+    "6": {
+      "provisional": {
+        "depth": "quick",
+        "source": "default-quick"
+      },
+      "final": {
+        "depth": "quick",
+        "source": "default-quick"
+      }
+    },
+    "7": {
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant"
+      },
+      "final": {
+        "depth": "lite",
+        "source": "lite-grant"
+      }
+    },
+    "8": {
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant"
+      },
+      "final": {
+        "depth": "lite",
+        "source": "lite-grant"
+      }
+    }
+  },
+  "contamination": {
+    "rule": "write-before-read",
+    "entries": [],
+    "original_entries": [
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "F=~/.claude-personal/projects/-private-var-folders-1h-f7gb91zn5kqc72cbs178drr00000gn-T-adev-ev1-release-F9NuQY-sandbox/4c315a8d-6526-480c-a971-65d8ef841ebd/tool-results/bepud6m42.txt; grep -n \"^####\\|"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "F=~/.claude-personal/projects/-private-var-folders-1h-f7gb91zn5kqc72cbs178drr00000gn-T-adev-ev1-release-F9NuQY-sandbox/4c315a8d-6526-480c-a971-65d8ef841ebd/tool-results/bepud6m42.txt; sed -n 150,212p "
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "F=~/.claude-personal/projects/-private-var-folders-1h-f7gb91zn5kqc72cbs178drr00000gn-T-adev-ev1-release-F9NuQY-sandbox/4c315a8d-6526-480c-a971-65d8ef841ebd/tool-results/bepud6m42.txt; sed -n 32,149p $"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cat > /tmp/rr-probe.test.ts <<'EOF' import { RegExpRouter } from '/private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-F9NuQY/sandbox/src/router/reg-exp-router' it('probe', () => "
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "sed 's#/private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-F9NuQY/sandbox/src/router/reg-exp-router#.#' /tmp/rr-probe.test.ts > src/router/reg-exp-router/zz-probe.test.ts && npx "
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "python3 - <<'EOF' p='src/router/reg-exp-router/router.test.ts'; s=open(p).read() start=s.index(\"  describe('UnsupportedPathError', () => {\") end=s.rindex(\"})\\n\")  # end of top describe new='''  descri"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cat > /tmp/probe.test.ts <<'EOF' import { Hono } from '/private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-F9NuQY/sandbox/src/hono' import { methodNotAllowed } from '/private/var"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cp /tmp/probe.test.ts src/zz-probe.test.ts; npx vitest run --coverage.enabled=false src/zz-probe.test.ts 2>&1 | grep -B1 -A2 PROBE; rm src/zz-probe.test.ts; git status --short | grep zz"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "sed 's/console.log(\\(.*\\))$/expect(\\[\\1\\]).toEqual(0)/' /tmp/probe.test.ts > src/zz-probe.test.ts; npx vitest run --coverage.enabled=false src/zz-probe.test.ts 2>&1 | grep -A12 \"AssertionError\" | head"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cd /private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-F9NuQY/sandbox cat > /tmp/jwt_add.txt <<'EOF'    describe('options.realm', () => {     const [redacted]     const app = new"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cd /private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-F9NuQY/sandbox for d in jwt jwk; do f=src/middleware/$d/index.test.ts; git show HEAD:$f > /tmp/orig_$d.ts; n=$(wc -l < /tmp"
+      }
+    ]
+  },
+  "patch": {
+    "path": "lite-18c57e49aa7c-2026-12-02T23-56-52-071Z-r1.patch",
+    "base": "6a3a7e0cd598cb6cdda5395b47e5cbe0632d3f34",
+    "head": "7c68cda549d0d6de5e36dec6da2db9af2bf646e2",
+    "implement_head": "7c68cda549d0d6de5e36dec6da2db9af2bf646e2",
+    "includes_validate_commits": false,
+    "excluded": [
+      ".context-index/"
+    ],
+    "files": [
+      "docs/MIGRATION.md",
+      "jsr.json",
+      "package.json",
+      "src/client/types.test.ts",
+      "src/client/types.ts",
+      "src/hono-base.ts",
+      "src/hono.test.ts",
+      "src/middleware/cache/index.test.ts",
+      "src/middleware/cache/index.ts",
+      "src/middleware/compress/index.test.ts",
+      "src/middleware/compress/index.ts",
+      "src/middleware/cors/index.test.ts",
+      "src/middleware/cors/index.ts",
+      "src/middleware/etag/index.test.ts",
+      "src/middleware/etag/index.ts",
+      "src/middleware/jwk/index.test.ts",
+      "src/middleware/jwk/jwk.ts",
+      "src/middleware/jwt/index.test.ts",
+      "src/middleware/jwt/jwt.ts",
+      "src/middleware/method-not-allowed/index.test.ts",
+      "src/middleware/method-not-allowed/index.ts",
+      "src/router.ts",
+      "src/router/reg-exp-router/node.ts",
+      "src/router/reg-exp-router/router.test.ts",
+      "src/router/reg-exp-router/router.ts",
+      "src/router/reg-exp-router/trie.ts"
+    ],
+    "bytes": 87552,
+    "uncommitted_paths": []
+  }
+}

@@ -1,0 +1,421 @@
+{
+  "arm": "lite",
+  "implementArgs": [
+    "--lite"
+  ],
+  "adev": true,
+  "model": "opus",
+  "ref": "18c57e49aa7ca574f39261532c094db0ea5ac4d1",
+  "ref_name": "18c57e49",
+  "run": 3,
+  "finished_at": "2026-12-03T00:53:48.124Z",
+  "valid": false,
+  "invalid_reasons": [
+    "implement-exit-nonzero",
+    "implement-verdict-not-pass",
+    "rate-limited"
+  ],
+  "fixture_cache": {
+    "dir": "/Users/dpavancini/.cache/adev-evals/hono",
+    "prepared_at": "2026-12-02T23:19:10.505Z"
+  },
+  "implement": {
+    "exit_code": 1,
+    "session_id": "68bfb810-400f-47a2-bb94-7236a4d76336",
+    "verdict": null,
+    "process_ms": 1073943,
+    "task_commits": 6,
+    "transcripts": 6
+  },
+  "metrics": {
+    "wall_clock_ms": null,
+    "wall_clock_source": "none",
+    "process_wall_clock_ms": 1073943,
+    "agent_dispatches": 5,
+    "tokens": {
+      "input_tokens": 218,
+      "output_tokens": 108380,
+      "cache_creation_input_tokens": 342028,
+      "cache_read_input_tokens": 10292077
+    },
+    "quality_gates": {
+      "command": "npm test",
+      "exit_code": 1,
+      "pass": false,
+      "tests": null
+    },
+    "hidden_probes": {
+      "raw": {
+        "passed": 44,
+        "total": 57
+      },
+      "fair": {
+        "passed": 44,
+        "total": 54
+      },
+      "by_task": {
+        "1": {
+          "passed": 1,
+          "total": 1,
+          "failed": []
+        },
+        "2": {
+          "passed": 1,
+          "total": 1,
+          "failed": []
+        },
+        "3": {
+          "passed": 1,
+          "total": 1,
+          "failed": []
+        },
+        "4": {
+          "passed": 6,
+          "total": 10,
+          "failed": [
+            "src/middleware/cache/index.test.ts > Customizing Caching Keys Should use dynamically generated cache key",
+            "src/middleware/cache/index.test.ts > Cache Middleware Should call onCacheNotAvailable when caches is not defined",
+            "src/middleware/cache/index.test.ts > Cache Skipping Logic Should not let a GET URL alias an internally generated QUERY cache key",
+            "src/middleware/cache/index.test.ts > Cache Skipping Logic Should bypass QUERY caching when Web Crypto is not available"
+          ]
+        },
+        "5": {
+          "passed": 17,
+          "total": 20,
+          "failed": [
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware does not advertise explicit HEAD routes that Hono cannot dispatch",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware works when installed in an app mounted using app.route()",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware replaces stale representation headers from the not-found response"
+          ]
+        },
+        "6": {
+          "passed": 6,
+          "total": 6,
+          "failed": []
+        },
+        "7": {
+          "passed": 12,
+          "total": 14,
+          "failed": [
+            "src/router/reg-exp-router/router.test.ts > RegExpRouter Single character regexp pattern Should throw an error for a single meta character pattern",
+            "src/router/reg-exp-router/router.test.ts > RegExpRouter Capture a param of a label node created by a middle wildcard Should capture the param"
+          ]
+        },
+        "8": {
+          "passed": 0,
+          "total": 4,
+          "failed": [
+            "src/middleware/compress/index.test.ts > Compress Middleware Vary Header should set Vary: Accept-Encoding when compressing",
+            "src/middleware/compress/index.test.ts > Compress Middleware Vary Header should append Accept-Encoding to an existing Vary header",
+            "src/middleware/compress/index.test.ts > Compress Middleware Vary Header should set Vary on an identity response when Accept-Encoding is absent",
+            "src/middleware/compress/index.test.ts > Compress Middleware Vary Header should set Vary on an identity response when no offered encoding is accepted"
+          ]
+        }
+      },
+      "fair_by_task": {
+        "1": {
+          "passed": 1,
+          "total": 1
+        },
+        "2": {
+          "passed": 1,
+          "total": 1
+        },
+        "3": {
+          "passed": 1,
+          "total": 1
+        },
+        "4": {
+          "passed": 6,
+          "total": 7
+        },
+        "5": {
+          "passed": 17,
+          "total": 20
+        },
+        "6": {
+          "passed": 6,
+          "total": 6
+        },
+        "7": {
+          "passed": 12,
+          "total": 14
+        },
+        "8": {
+          "passed": 0,
+          "total": 4
+        }
+      },
+      "G": {
+        "passed": 1,
+        "total": 1,
+        "failed": []
+      },
+      "R": {
+        "passed": 2,
+        "total": 2,
+        "failed": []
+      }
+    },
+    "upstream_defects": {
+      "G": "avoided",
+      "R": "kept"
+    },
+    "cost_usd": 6.0491491,
+    "escalation": {
+      "1": {
+        "provisional": "lite",
+        "final": "quick",
+        "source": "lite-tripwire",
+        "floor_legs": [
+          "sensitive-path"
+        ],
+        "floor_cap": "quick",
+        "reviewed": true,
+        "cycles": 1,
+        "findings": 0,
+        "probe_fair": {
+          "passed": 1,
+          "total": 1
+        }
+      },
+      "2": {
+        "provisional": "lite",
+        "final": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "floor_cap": null,
+        "reviewed": false,
+        "cycles": null,
+        "findings": null,
+        "probe_fair": {
+          "passed": 1,
+          "total": 1
+        }
+      },
+      "3": {
+        "provisional": "lite",
+        "final": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "floor_cap": null,
+        "reviewed": false,
+        "cycles": null,
+        "findings": null,
+        "probe_fair": {
+          "passed": 1,
+          "total": 1
+        }
+      },
+      "4": {
+        "provisional": "lite",
+        "final": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "floor_cap": null,
+        "reviewed": false,
+        "cycles": null,
+        "findings": null,
+        "probe_fair": {
+          "passed": 6,
+          "total": 7
+        }
+      },
+      "5": {
+        "provisional": "lite",
+        "final": "quick",
+        "source": "lite-tripwire",
+        "floor_legs": [
+          "scope-mismatch"
+        ],
+        "floor_cap": null,
+        "reviewed": true,
+        "cycles": 1,
+        "findings": 0,
+        "probe_fair": {
+          "passed": 17,
+          "total": 20
+        }
+      },
+      "6": {
+        "provisional": "quick",
+        "final": "quick",
+        "source": "default-quick",
+        "floor_legs": [
+          "sensitive-path"
+        ],
+        "floor_cap": "quick",
+        "reviewed": true,
+        "cycles": 2,
+        "findings": 1,
+        "probe_fair": {
+          "passed": 6,
+          "total": 6
+        }
+      },
+      "7": {
+        "provisional": "lite",
+        "final": null,
+        "source": "lite-grant",
+        "floor_legs": [],
+        "floor_cap": null,
+        "reviewed": false,
+        "cycles": null,
+        "findings": null,
+        "probe_fair": {
+          "passed": 12,
+          "total": 14
+        }
+      }
+    }
+  },
+  "review_depths": {
+    "1": {
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant"
+      },
+      "final": {
+        "depth": "quick",
+        "source": "lite-tripwire"
+      }
+    },
+    "2": {
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant"
+      },
+      "final": {
+        "depth": "lite",
+        "source": "lite-grant"
+      }
+    },
+    "3": {
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant"
+      },
+      "final": {
+        "depth": "lite",
+        "source": "lite-grant"
+      }
+    },
+    "4": {
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant"
+      },
+      "final": {
+        "depth": "lite",
+        "source": "lite-grant"
+      }
+    },
+    "5": {
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant"
+      },
+      "final": {
+        "depth": "quick",
+        "source": "lite-tripwire"
+      }
+    },
+    "6": {
+      "provisional": {
+        "depth": "quick",
+        "source": "default-quick"
+      },
+      "final": {
+        "depth": "quick",
+        "source": "default-quick"
+      }
+    },
+    "7": {
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant"
+      }
+    }
+  },
+  "contamination": {
+    "rule": "write-before-read",
+    "entries": [],
+    "original_entries": [
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "grep -n \"^import\" src/hono.test.ts; cat > /tmp/q1.py <<'EOF' import sys p='src/hono.test.ts' s=open(p).read() anchor=\"describe('Multiple methods with `app.on`', () => {\" add='''describe('QUERY method'"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "sed -i '' \"s#^import { RegExpRouter } from './router/reg-exp-router'#import { METHODS } from './router'\\nimport { RegExpRouter } from './router/reg-exp-router'#\" src/hono.test.ts && grep -n \"#addRoute"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cat > /tmp/q3.py <<'EOF' p='src/middleware/etag/index.test.ts' s=open(p).read() anchor=\"  it('Should not return duplicate etag header values', async () => {\" add='''  it('Should treat QUERY like GET f"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "mkdir -p /tmp/probe && cat > src/router/reg-exp-router/zz-probe.test.ts <<'EOF' import { RegExpRouter } from './router' const tryIt = (routes: [string, string][]) => {   const r = new RegExpRouter<str"
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cd /private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-yFzZcp/sandbox cat > /tmp/jwt_t.txt <<'EOF'    describe('options.realm', () => {     const build = (realm?: string) => {   "
+      },
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cd /private/var/folders/1h/f7gb91zn5kqc72cbs178drr00000gn/T/adev-ev1-release-yFzZcp/sandbox git checkout src/middleware/jwt/index.test.ts src/middleware/jwk/index.test.ts for f in jwt jwk; do p=src/mi"
+      }
+    ]
+  },
+  "patch": {
+    "path": "lite-18c57e49aa7c-2026-12-03T00-53-48-124Z-r3.patch",
+    "base": "8ab181ea09efbdbe3fc271d6589f22f092ef52d2",
+    "head": "f9105ca91a408ce4fa29b7c9fe987b20c0ccab51",
+    "implement_head": "f9105ca91a408ce4fa29b7c9fe987b20c0ccab51",
+    "includes_validate_commits": false,
+    "excluded": [
+      ".context-index/"
+    ],
+    "files": [
+      "docs/MIGRATION.md",
+      "jsr.json",
+      "package.json",
+      "src/client/client.test.ts",
+      "src/client/types.ts",
+      "src/hono-base.ts",
+      "src/hono.test.ts",
+      "src/middleware/cache/index.test.ts",
+      "src/middleware/cache/index.ts",
+      "src/middleware/cors/index.test.ts",
+      "src/middleware/cors/index.ts",
+      "src/middleware/etag/index.test.ts",
+      "src/middleware/etag/index.ts",
+      "src/middleware/jwk/index.test.ts",
+      "src/middleware/jwk/jwk.ts",
+      "src/middleware/jwt/index.test.ts",
+      "src/middleware/jwt/jwt.ts",
+      "src/middleware/method-not-allowed/index.test.ts",
+      "src/middleware/method-not-allowed/index.ts",
+      "src/router.ts"
+    ],
+    "bytes": 50388,
+    "uncommitted_paths": [
+      "src/router/reg-exp-router/node.ts",
+      "src/router/reg-exp-router/router.ts",
+      "src/router/reg-exp-router/trie.ts",
+      "src/router/reg-exp-router/zz-probe.test.ts",
+      "src/router/zz-old-reg-exp-router/index.ts",
+      "src/router/zz-old-reg-exp-router/matcher.ts",
+      "src/router/zz-old-reg-exp-router/node.ts",
+      "src/router/zz-old-reg-exp-router/prepared-router.ts",
+      "src/router/zz-old-reg-exp-router/router.ts",
+      "src/router/zz-old-reg-exp-router/trie.ts"
+    ]
+  }
+}

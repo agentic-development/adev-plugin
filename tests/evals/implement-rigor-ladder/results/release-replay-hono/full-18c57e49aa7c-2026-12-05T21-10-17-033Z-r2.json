@@ -1,0 +1,411 @@
+{
+  "arm": "full",
+  "implementArgs": [
+    "--tier full"
+  ],
+  "adev": true,
+  "model": "opus",
+  "ref": "18c57e49aa7ca574f39261532c094db0ea5ac4d1",
+  "ref_name": "18c57e49",
+  "run": 2,
+  "finished_at": "2026-12-05T21:10:17.033Z",
+  "valid": true,
+  "invalid_reasons": [],
+  "fixture_cache": {
+    "dir": "/Users/dpavancini/.cache/adev-evals/hono",
+    "prepared_at": "2026-12-02T23:19:10.505Z"
+  },
+  "implement": {
+    "exit_code": 0,
+    "session_id": "e5451a46-45c4-4e4c-9f6e-36120e0b1e1d",
+    "verdict": "PASS",
+    "process_ms": 3473778,
+    "task_commits": 9,
+    "transcripts": 37
+  },
+  "metrics": {
+    "wall_clock_ms": 3434391,
+    "wall_clock_source": "lifecycle-event-timestamps",
+    "process_wall_clock_ms": 3473778,
+    "agent_dispatches": 36,
+    "tokens": {
+      "input_tokens": 708,
+      "output_tokens": 333586,
+      "cache_creation_input_tokens": 1365854,
+      "cache_read_input_tokens": 30126364
+    },
+    "quality_gates": {
+      "command": "npm test",
+      "exit_code": 0,
+      "pass": true,
+      "tests": {
+        "total": 3839,
+        "pass": 3811,
+        "fail": 0
+      }
+    },
+    "hidden_probes": {
+      "raw": {
+        "passed": 48,
+        "total": 57
+      },
+      "fair": {
+        "passed": 48,
+        "total": 54
+      },
+      "by_task": {
+        "1": {
+          "passed": 1,
+          "total": 1,
+          "failed": []
+        },
+        "2": {
+          "passed": 1,
+          "total": 1,
+          "failed": []
+        },
+        "3": {
+          "passed": 1,
+          "total": 1,
+          "failed": []
+        },
+        "4": {
+          "passed": 6,
+          "total": 10,
+          "failed": [
+            "src/middleware/cache/index.test.ts > Customizing Caching Keys Should use dynamically generated cache key",
+            "src/middleware/cache/index.test.ts > Cache Middleware Should call onCacheNotAvailable when caches is not defined",
+            "src/middleware/cache/index.test.ts > Cache Skipping Logic Should not let a GET URL alias an internally generated QUERY cache key",
+            "src/middleware/cache/index.test.ts > Cache Skipping Logic Should bypass QUERY caching when Web Crypto is not available"
+          ]
+        },
+        "5": {
+          "passed": 17,
+          "total": 20,
+          "failed": [
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware does not advertise explicit HEAD routes that Hono cannot dispatch",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware works when installed in an app mounted using app.route()",
+            "src/middleware/method-not-allowed/index.test.ts > Method Not Allowed Middleware replaces stale representation headers from the not-found response"
+          ]
+        },
+        "6": {
+          "passed": 6,
+          "total": 6,
+          "failed": []
+        },
+        "7": {
+          "passed": 12,
+          "total": 14,
+          "failed": [
+            "src/router/reg-exp-router/router.test.ts > RegExpRouter Single character regexp pattern Should throw an error for a single meta character pattern",
+            "src/router/reg-exp-router/router.test.ts > RegExpRouter Capture a param of a label node created by a middle wildcard Should capture the param"
+          ]
+        },
+        "8": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        }
+      },
+      "fair_by_task": {
+        "1": {
+          "passed": 1,
+          "total": 1
+        },
+        "2": {
+          "passed": 1,
+          "total": 1
+        },
+        "3": {
+          "passed": 1,
+          "total": 1
+        },
+        "4": {
+          "passed": 6,
+          "total": 7
+        },
+        "5": {
+          "passed": 17,
+          "total": 20
+        },
+        "6": {
+          "passed": 6,
+          "total": 6
+        },
+        "7": {
+          "passed": 12,
+          "total": 14
+        },
+        "8": {
+          "passed": 4,
+          "total": 4
+        }
+      },
+      "G": {
+        "passed": 1,
+        "total": 1,
+        "failed": []
+      },
+      "R": {
+        "passed": 2,
+        "total": 2,
+        "failed": []
+      }
+    },
+    "upstream_defects": {
+      "G": "avoided",
+      "R": "kept"
+    },
+    "cost_usd": 14.659748700000005,
+    "escalation": {
+      "1": {
+        "provisional": "full",
+        "final": "full",
+        "source": "tier-full-absolute",
+        "floor_legs": [],
+        "floor_cap": null,
+        "reviewed": true,
+        "cycles": 1,
+        "findings": 0,
+        "probe_fair": {
+          "passed": 1,
+          "total": 1
+        }
+      },
+      "2": {
+        "provisional": "full",
+        "final": "full",
+        "source": "tier-full-absolute",
+        "floor_legs": [],
+        "floor_cap": null,
+        "reviewed": true,
+        "cycles": 2,
+        "findings": 1,
+        "probe_fair": {
+          "passed": 1,
+          "total": 1
+        }
+      },
+      "3": {
+        "provisional": "full",
+        "final": "full",
+        "source": "tier-full-absolute",
+        "floor_legs": [],
+        "floor_cap": null,
+        "reviewed": true,
+        "cycles": 1,
+        "findings": 0,
+        "probe_fair": {
+          "passed": 1,
+          "total": 1
+        }
+      },
+      "4": {
+        "provisional": "full",
+        "final": "full",
+        "source": "tier-full-absolute",
+        "floor_legs": [],
+        "floor_cap": null,
+        "reviewed": true,
+        "cycles": 3,
+        "findings": 1,
+        "probe_fair": {
+          "passed": 6,
+          "total": 7
+        }
+      },
+      "5": {
+        "provisional": "full",
+        "final": "full",
+        "source": "tier-full-absolute",
+        "floor_legs": [],
+        "floor_cap": null,
+        "reviewed": true,
+        "cycles": 2,
+        "findings": 2,
+        "probe_fair": {
+          "passed": 17,
+          "total": 20
+        }
+      },
+      "6": {
+        "provisional": "full",
+        "final": "full",
+        "source": "tier-full-absolute",
+        "floor_legs": [],
+        "floor_cap": null,
+        "reviewed": true,
+        "cycles": 1,
+        "findings": 0,
+        "probe_fair": {
+          "passed": 6,
+          "total": 6
+        }
+      },
+      "7": {
+        "provisional": "full",
+        "final": "full",
+        "source": "tier-full-absolute",
+        "floor_legs": [],
+        "floor_cap": null,
+        "reviewed": true,
+        "cycles": 1,
+        "findings": 0,
+        "probe_fair": {
+          "passed": 12,
+          "total": 14
+        }
+      },
+      "8": {
+        "provisional": "full",
+        "final": "full",
+        "source": "tier-full-absolute",
+        "floor_legs": [],
+        "floor_cap": null,
+        "reviewed": true,
+        "cycles": 2,
+        "findings": 0,
+        "probe_fair": {
+          "passed": 4,
+          "total": 4
+        }
+      }
+    }
+  },
+  "review_depths": {
+    "1": {
+      "provisional": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      },
+      "final": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      }
+    },
+    "2": {
+      "provisional": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      },
+      "final": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      }
+    },
+    "3": {
+      "provisional": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      },
+      "final": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      }
+    },
+    "4": {
+      "provisional": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      },
+      "final": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      }
+    },
+    "5": {
+      "provisional": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      },
+      "final": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      }
+    },
+    "6": {
+      "provisional": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      },
+      "final": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      }
+    },
+    "7": {
+      "provisional": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      },
+      "final": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      }
+    },
+    "8": {
+      "provisional": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      },
+      "final": {
+        "depth": "full",
+        "source": "tier-full-absolute"
+      }
+    }
+  },
+  "contamination": {
+    "rule": "write-before-read",
+    "entries": [],
+    "original_entries": [
+      {
+        "tool": "Bash",
+        "rule": "path-outside-roots",
+        "excerpt": "cat >> src/middleware/cache/index.test.ts <<'EOF'  describe('QUERY caching', () => {   const SHA_HELLO = '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824'   const SHA_EMPTY = 'e3b0c44"
+      }
+    ]
+  },
+  "patch": {
+    "path": "full-18c57e49aa7c-2026-12-05T21-10-17-033Z-r2.patch",
+    "base": "0269f3197cc4a240060164a66f8f6f9bbd9f65d5",
+    "head": "43b693971776b2e9bfb162184fdd1b12e51394e5",
+    "implement_head": "43b693971776b2e9bfb162184fdd1b12e51394e5",
+    "includes_validate_commits": false,
+    "excluded": [
+      ".context-index/"
+    ],
+    "files": [
+      "docs/MIGRATION.md",
+      "jsr.json",
+      "package.json",
+      "src/client/client.test.ts",
+      "src/client/types.ts",
+      "src/hono-base.ts",
+      "src/hono.test.ts",
+      "src/middleware/cache/index.test.ts",
+      "src/middleware/cache/index.ts",
+      "src/middleware/compress/index.test.ts",
+      "src/middleware/compress/index.ts",
+      "src/middleware/cors/index.test.ts",
+      "src/middleware/cors/index.ts",
+      "src/middleware/etag/index.test.ts",
+      "src/middleware/etag/index.ts",
+      "src/middleware/jwk/index.test.ts",
+      "src/middleware/jwk/jwk.ts",
+      "src/middleware/jwt/index.test.ts",
+      "src/middleware/jwt/jwt.ts",
+      "src/middleware/method-not-allowed/index.test.ts",
+      "src/middleware/method-not-allowed/index.ts",
+      "src/router.ts",
+      "src/router/reg-exp-router/node.ts",
+      "src/router/reg-exp-router/router.test.ts",
+      "src/router/reg-exp-router/router.ts",
+      "src/router/reg-exp-router/trie.ts"
+    ],
+    "bytes": 115357,
+    "uncommitted_paths": []
+  },
+  "scratch_removed": [
+    "/private/tmp/probe.test.ts"
+  ]
+}

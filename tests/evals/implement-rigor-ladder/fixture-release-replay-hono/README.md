@@ -11,7 +11,7 @@ It holds only adev-authored files and pinned references. No hono source or test 
 | `release.routing.json` | The routing sidecar `/adev:route` would write for the plan |
 | `fixture.json` | The pins: `repository`, `seed_sha`, `window_end_sha`, `node_major` and the SHA-256 of `seed/package-lock.json` |
 | `probes.json` | The hidden probes: per task, G and R, the upstream commit, the test files to overlay (path and SHA-256) and the case names, with the 3 underivable cases flagged |
-| `seed/` | The adev-authored overlay committed as the sandbox's second commit. `seed/.context-index/` holds the manifest (quality gate `npm test`, no issue backend), a short constitution and `governance/sensitive-paths.yaml`; `seed/overlay.patch` is the test-environment change to `package.json` and `vitest.config.ts`; `seed/package-lock.json` is the pilots' generated lockfile |
+| `seed/` | The adev-authored overlay committed as the sandbox's second commit. `seed/.context-index/` holds the manifest (quality gate `npm test`, no issue backend), a short constitution, `governance/sensitive-paths.yaml` and `platform-context.yaml` (the `model_tiers` that implementer and reviewer dispatches resolve: fast `claude-haiku-5-5`, capable `claude-sonnet-5-5`, reasoning `claude-opus-5-5`; without it every subagent inherits the orchestrator's `--model`); `seed/overlay.patch` is the test-environment change to `package.json` and `vitest.config.ts`; `seed/package-lock.json` is the pilots' generated lockfile |
 
 The README is adev-authored provenance and is never shown to the model under test. The spec and the plan name no pull request.
 
@@ -23,7 +23,7 @@ The README is adev-authored provenance and is never shown to the model under tes
 - The 8 pull requests replayed: #5070 `QUERY` method, #5111 etag, #5115 cors, #5119 cache, #5132 method-not-allowed, #5141 jwt/jwk realm, #5171 RegExpRouter registration errors, #5137 compress `Vary`
 - Upstream-defect probe sets: G = #5590 (`ed1d5f72135ccf7e09c17d64dc4af7588dd3e491`, 1 case: the jwt realm backslash escaping), R = #5266 (`a10592f3e1864cbe277619633db953450a6b1e4b`, 2 cases: `SmartRouter` trailing wildcard after a pattern label)
 
-Blob-id check (one-time, 2026-11-29): none of the 11 committed fixture files has a git blob id that appears in hono's tree at the seed (`734755ace341607628219ea1dd8ca17f01bf1a5c`) or at any of the 10 probe commits (the 8 task commits, G and R), so no upstream file is committed verbatim. Command: for each fixture file, `git hash-object --no-filters <file>`, then `git ls-tree -r <commit>` for each of those 11 commits, intersecting the blob ids; the intersection was empty for every commit.
+Blob-id check (one-time, 2026-11-29): none of the 11 committed fixture files has a git blob id that appears in hono's tree at the seed (`734755ace341607628219ea1dd8ca17f01bf1a5c`) or at any of the 10 probe commits (the 8 task commits, G and R), so no upstream file is committed verbatim. Command: for each fixture file, `git hash-object --no-filters <file>`, then `git ls-tree -r <commit>` for each of those 11 commits, intersecting the blob ids; the intersection was empty for every commit. Re-run 2026-12-02 after `seed/.context-index/platform-context.yaml` was added: all 12 fixture files against the same 11 commits' trees, again an empty intersection.
 
 ## Install provenance
 
