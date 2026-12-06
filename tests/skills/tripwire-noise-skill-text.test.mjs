@@ -12,7 +12,7 @@ import { join, relative } from "node:path";
 import { PLUGIN_ROOT } from "../helpers.mjs";
 
 const SIDECAR_COMMIT_RE = /commit the (routing )?sidecar|sidecar must (therefore )?be committed/i;
-const PREDICATE_ROOTS = ["skills"];
+const PREDICATE_ROOTS = ["skills", "docs"];
 
 function markdownUnder(root) {
   const out = [];

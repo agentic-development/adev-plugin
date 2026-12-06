@@ -50,7 +50,7 @@ This file is the CLI counterpart to [`skill-reference.md`](skill-reference.md) (
 | `plan` | List the governance and sensitive paths a plan task names but does not declare (`check-declared`) | `lib/cli/plan.mjs` |
 | `artifact` | Atomically commit lifecycle artifacts into place | `lib/cli/artifact.mjs` |
 | `route` | Emit/render the plan routing sidecar | `lib/cli/route.mjs` |
-| `implement` | `/adev:implement` helpers: validate tier flags and capture the run base (`check-flags`), read a task's routing entry (`read-routing`), form batches (`batches`), resolve review depth (`resolve-depth`), start a task in a `lite`-authorized run (`task-begin`), snapshot the worktree (`snapshot-base`), list tasks run without per-task review or under the lite cap (`lite-report`) | `lib/cli/implement.mjs` |
+| `implement` | `/adev:implement` helpers: land the spec's lifecycle files before the run base (`land-artifacts`), validate tier flags and capture the run base (`check-flags`), read a task's routing entry (`read-routing`), form batches (`batches`), resolve review depth (`resolve-depth`), start a task in a `lite`-authorized run (`task-begin`), snapshot the worktree (`snapshot-base`), list tasks run without per-task review or under the lite cap (`lite-report`) | `lib/cli/implement.mjs` |
 | `specify` | Revise a BLOCKED spec (revision N → N+1) | `lib/cli/specify.mjs` |
 | `decisions` | List open operator decisions on a spec's blockers sidecar and record the answers | `lib/cli/decisions.mjs` |
 | `prototype` | Prototype helpers (charter discovery, preview server) | `lib/cli/prototype.mjs` |
@@ -650,7 +650,7 @@ adev route render-sidecar --plan .context-index/specs/features/auth/login.plan.m
 
 ### `implement`
 
-**Purpose:** The verbs `/adev:implement` runs so that no runtime decision lives in skill prose: `implement check-flags` validates tier flags and captures the run base, `implement read-routing` reads one task's routing entry, `implement batches` forms batches, `implement resolve-depth` resolves each task's review depth (`full`, `quick` or `lite`), `implement task-begin` folds a `lite` task's start into one call, `implement snapshot-base` records the pre-task worktree, and `implement lite-report` lists the tasks a run implemented without per-task review or held to one reviewer under the lite cap. See [Core Concepts → Graduated Rigor Tiers](concepts.md#graduated-rigor-tiers) for the ladder these verbs implement.
+**Purpose:** The verbs `/adev:implement` runs so that no runtime decision lives in skill prose: `implement land-artifacts` commits the spec's lifecycle files before the run base is captured, `implement check-flags` validates tier flags and captures the run base, `implement read-routing` reads one task's routing entry, `implement batches` forms batches, `implement resolve-depth` resolves each task's review depth (`full`, `quick` or `lite`), `implement task-begin` folds a `lite` task's start into one call, `implement snapshot-base` records the pre-task worktree, and `implement lite-report` lists the tasks a run implemented without per-task review or held to one reviewer under the lite cap. See [Core Concepts → Graduated Rigor Tiers](concepts.md#graduated-rigor-tiers) for the ladder these verbs implement.
 
 **Signature:** `implement read-routing --plan <path> --task-id <id> [--agents-allowlist <csv>]`
 
@@ -663,9 +663,35 @@ Exit codes: `0` success (entry JSON on stdout), `1` argument error / `INVALID_PL
 
 **Implementation:** `lib/cli/implement.mjs`. **Called by:** `/adev:implement`, `/adev:route`.
 
+#### `implement land-artifacts`
+
+**Purpose:** `/adev:implement`'s landing step, run once per invocation before `check-flags` captures `run_base` (and, under `--parallel`, before any group worktree exists). It commits the spec's lifecycle files so `run_base` holds them: lite authorization reads the routing sidecar at `run_base`, and the `lite` tripwire no longer sees a task add its own spec's files.
+
+**Signature:**
+```
+implement land-artifacts --spec <spec-path> --plan <plan-path>
+```
+
+**Landing set.** The spec; `<spec-stem>.review.md` and `<spec-stem>.blockers.md`; the plan and its `<plan-stem>.routing.json` sidecar; `.context-index/lifecycle-state/<slug>.jsonl` with `<slug>` from `slugFromSpec`; and, when the spec's frontmatter has `amends: <base>`, the base spec's lifecycle log. Every path must resolve inside the project root (after `realpath` of its nearest existing ancestor) and not be malformed, both slugs must match `^[a-z0-9][a-z0-9._-]*$`, and the commit scope (the spec's `charter:` value, else its directory name) must match `^[a-z0-9][a-z0-9-]*$`.
+
+**Selection.** A missing path is skipped. A gitignored path is listed under `ignored` and not landed. Every other path is landed when it is untracked or differs from `HEAD` in the working tree or the index, so a tracked spec or sidecar the operator edited lands too.
+
+**Commit.** Untracked landed paths are marked with `git add --intent-to-add`, then `git commit --only` commits exactly the landed paths with the message `docs(<charter>): land lifecycle artifacts for <slug>` and a `Spec: <spec-path>` trailer. Other staged changes stay staged and uncommitted. Hooks run as for any commit; on a failure the intent-to-add marks are reset. Every git call is an argv array with no shell. The commit is local and is never pushed. A landed `.review.md` or `.blockers.md` is committed as its producer wrote it and is not re-validated: the plan gate still stops a run whose review did not pass.
+
+**Output.** `{ "landed": [<paths>], "ignored": [<paths>], "commit": "<sha>" | null }`, paths sorted. With nothing to land, git is not written to and the output is `{ "landed": [], "ignored": [], "commit": null }`. The skill prints `landed <n> lifecycle file(s) in <short-sha>: <paths>` when `commit` is non-null.
+
+**Example:**
+```
+adev implement land-artifacts --spec .context-index/specs/features/auth/login.spec.md --plan .context-index/specs/features/auth/login.plan.md
+```
+
+Exit codes: `0` success; `1` argument error (the usage line), `LAND_PATH_REJECTED` (a landing-set path outside the root or malformed, a bad slug, no valid charter name; before any git call), `LAND_ARTIFACTS_FAILED` (a detached `HEAD`, a git failure, or a rejected commit). On exit `1` the skill stops before any lifecycle event.
+
+**Implementation:** `lib/cli/implement.mjs`. **Called by:** `/adev:implement` only.
+
 #### `implement check-flags`
 
-**Purpose:** `/adev:implement`'s first action, before `adev gate require` and the step-started event. It rejects conflicting tier flags and malformed risk policies before any lifecycle event is written, and captures `run_base`, the commit every later `resolve-depth` and `batches` call reads governance from.
+**Purpose:** `/adev:implement`'s first action after the `land-artifacts` landing step, before `adev gate require` and the step-started event. It rejects conflicting tier flags and malformed risk policies before any lifecycle event is written, and captures `run_base`, the commit every later `resolve-depth` and `batches` call reads governance from.
 
 **Signature:**
 ```
@@ -754,7 +780,7 @@ The JSON output is the resolver's result plus `review_cycles`:
 
 `lite_denied`, `lite_source`, `escalated_from` and `floor_cap` are verb output only. The `review_depth_resolved` event carries two optional keys beyond its fixed set, `undeclared_count` and `undeclared_paths`, written only when the result carries them; `reportReviewDepthResolved` refuses them (`EVENT_SCHEMA_INVALID`) unless the count is a positive integer at least the number of paths, there are at most 20 paths, and each path is a non-empty, at most 512-byte, relative path with no empty, `.` or `..` segment and none of the characters above or a control character.
 
-A final pass on a task that resolved `lite` provisionally runs the tripwire over every file the task touched against `--base-sha`. A sensitive-path or boundary hit gives `quick` under the lite cap (`floor_cap: quick`); a `routing`, `critical-finding` or `risk-level` leg gives `full`. Every touched path outside the declared set is then classified by content: a governance artifact (a context-index change that is not allowed bookkeeping, the run's plan file or its routing sidecar, or a malformed path) gives `quick` with leg `governance-artifact`, and a symlink or gitlink gives `quick` with leg `special-entry`, both with `floor_cap: null`. Any other undeclared path that is neither exempt nor an exact provider-mirror regeneration of a canonical skill file in the task's scope leaves the task `lite` and is reported in `undeclared_count` and `undeclared_paths`. See [Core Concepts → Graduated Rigor Tiers](concepts.md#graduated-rigor-tiers) for the exemptions and the bookkeeping rule.
+A final pass on a task that resolved `lite` provisionally runs the tripwire over every file the task touched against `--base-sha`. A sensitive-path or boundary hit gives `quick` under the lite cap (`floor_cap: quick`); a `routing`, `critical-finding` or `risk-level` leg gives `full`. Every touched path outside the declared set is then classified by content: a governance artifact (a context-index change that is not allowed bookkeeping, the run's plan file or its routing sidecar, or a malformed path) gives `quick` with leg `governance-artifact`, and a symlink or gitlink gives `quick` with leg `special-entry`, both with `floor_cap: null`. Any other undeclared path that is neither exempt nor an exact provider-mirror regeneration of a canonical skill file in the task's scope leaves the task `lite` and is reported in `undeclared_count` and `undeclared_paths`. Allowed bookkeeping also covers an append to any spec's lifecycle log made only of valid `spec_amended` or `code_drift_detected` events (at most 20 lines and 64 KiB), and a charter `Status` cell moving forward from `—`. See [Core Concepts → Graduated Rigor Tiers](concepts.md#graduated-rigor-tiers) for the exemptions and the bookkeeping rule.
 
 **Example:**
 ```

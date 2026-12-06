@@ -314,7 +314,7 @@ This page documents every skill in the plugin. Skills are organized by lifecycle
 
 **Expected Output:** A routing table showing each task's scores and recommended execution mode, with the decisions written to the sibling `<plan-stem>.routing.json` sidecar. The plan file is not modified. Inspect the sidecar as a markdown table with `adev route render-sidecar --plan <path>`.
 
-The summary also prints `lite-eligible: <count> of <total>`: the tasks that meet `/adev:implement`'s routing condition for `lite` (routed `auto-agent` or `assisted-agent`; scores are not consulted), computed by `liteEligible` in `lib/implement/review-depth.mjs`. It is an eligibility signal, never an authorization: route never passes or recommends `lite`. Commit the sidecar before an implement run that uses `lite`, because implement reads it from the run's base commit.
+The summary also prints `lite-eligible: <count> of <total>`: the tasks that meet `/adev:implement`'s routing condition for `lite` (routed `auto-agent` or `assisted-agent`; scores are not consulted), computed by `liteEligible` in `lib/implement/review-depth.mjs`. It is an eligibility signal, never an authorization: route never passes or recommends `lite`. Implement reads the sidecar from the run's base commit; `/adev:implement`'s landing step (`adev implement land-artifacts`) commits it, with the spec's other lifecycle files, before that commit is captured.
 
 **Related Guides:** [Build Phase](build-phase.md)
 
