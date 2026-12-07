@@ -352,16 +352,42 @@ test("an explicit or typed choice creates a missing risk-policies.yaml", async (
   }
 });
 
-test("--mode full replacing an illegal high: lite says so", (t) => {
+test("--mode full over an existing high: lite overwrites it silently, like any other value", (t) => {
   const seeded = "policies:\n  high:\n    implement_mode: lite\n  medium:\n    implement_mode: quick\n";
   const root = fixture(t, { preset: "standard", policies: seeded });
   const r = run(root, ["--mode", "full"]);
   assert.equal(r.code, 0, r.stderr);
-  assert.match(r.stdout, /Replaced illegal high\.implement_mode: lite with full/);
+  assert.doesNotMatch(r.stdout, /Replaced illegal/);
   assert.equal(
     policiesText(root),
     "policies:\n  high:\n    implement_mode: full\n  medium:\n    implement_mode: full\n  low:\n    implement_mode: full\n",
   );
+});
+
+test("--mode lite over an existing high: lite leaves high byte-identical", (t) => {
+  const seeded = "policies:\n  high:\n    implement_mode: lite\n  medium:\n    implement_mode: quick\n";
+  const root = fixture(t, { preset: "standard", policies: seeded });
+  const r = run(root, ["--mode", "lite"]);
+  assert.equal(r.code, 0, r.stderr);
+  assert.match(r.stdout, /Wrote: implement_mode: lite \(medium, low\)/);
+  assert.equal(
+    policiesText(root),
+    "policies:\n  high:\n    implement_mode: lite\n  medium:\n    implement_mode: lite\n  low:\n    implement_mode: lite\n",
+  );
+});
+
+test("no output of any mode mentions high-risk specs", (t) => {
+  for (const mode of ["lite", "quick", "full"]) {
+    const root = fixture(t, { preset: "standard" });
+    const r = run(root, ["--mode", mode]);
+    assert.equal(r.code, 0, r.stderr);
+    assert.doesNotMatch(r.stdout, /high-risk/, mode);
+  }
+  const root = fixture(t, { preset: "standard" });
+  const r = run(root, [], { tty: true, stdin: "lite\n" });
+  assert.equal(r.code, 0, r.stderr);
+  assert.match(r.stdout, /\[lite warning\]/);
+  assert.doesNotMatch(r.stdout, /high-risk/);
 });
 
 test("an interactive lite choice prints the warning before the write", (t) => {
