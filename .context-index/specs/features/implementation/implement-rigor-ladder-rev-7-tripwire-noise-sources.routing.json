@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "_generated_by": "/adev:route — do not hand-edit; re-run instead.",
+  "entries": [
+    {
+      "task_id": "t1",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.8,
+        "novelty": 0.8
+      },
+      "rationale": "Bounds, regexes and negative cases fully specified; rewrites an existing test and edits one cross-cutting spec's figures in place (CON-2 settled). Two files, mechanical."
+    },
+    {
+      "task_id": "t2",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.8,
+        "novelty": 0.6
+      },
+      "rationale": "Exhaustive AC and payload table, single module; but it widens an integrity tripwire exemption (prefix check, git blob reads, per-line JSON payload validation, BD-2 caps), so a checkpoint is warranted."
+    },
+    {
+      "task_id": "t3",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.4,
+        "novelty": 0.6
+      },
+      "rationale": "New git-writing verb (intent-to-add, commit --only, rollback, realpath containment) plus implement SKILL.md, references, provider mirrors and tests across 3+ modules; spec prescribes the git argv exactly."
+    },
+    {
+      "task_id": "t4",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.4,
+        "novelty": 0.6
+      },
+      "rationale": "New plan verb namespace registered in the shared cli/index.mjs router, cross-charter plan skill edits, docs and mirrors; region parsing and candidate filtering combine several existing helpers."
+    },
+    {
+      "task_id": "t5",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.8,
+        "blast_radius": 0.8,
+        "novelty": 0.8
+      },
+      "rationale": "Docs-only prose edits at named headings plus widening one regex predicate test to docs/; wording is described rather than verbatim, but the pattern is routine."
+    },
+    {
+      "task_id": "t6",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.6,
+        "novelty": 0.6
+      },
+      "rationale": "Record-aware replay filter, tripSource attribution with landing-set derivation at replayed refs, regenerated measured data, and governance edits to ADR 0020 and the implemented spec body (escalates by design, DEC-1)."
+    }
+  ]
+}

@@ -75,7 +75,7 @@ const TWO_RUNS = [
 test("counts only tasks whose latest final-pass event after the latest implement start has depth lite", (t) => {
   const repo = fixtureRepo(t, TWO_RUNS);
   const out = okJson(liteReport(repo, "--spec", SPEC, "--json"));
-  assert.deepEqual(out, { count: 1, task_ids: ["2"], since: RUN2_TS, capped: [] });
+  assert.deepEqual(out, { count: 1, task_ids: ["2"], since: RUN2_TS, capped: [], undeclared: [] });
 });
 
 test("reads raw events, not the reviewDepthResolutions projection", (t) => {
@@ -87,7 +87,7 @@ test("reads raw events, not the reviewDepthResolutions projection", (t) => {
     depthEvent("2026-11-02T10:01:00.000Z", "2", "quick", { source: "default-quick" }),
   ]);
   const out = okJson(liteReport(repo, "--spec", SPEC, "--json"));
-  assert.deepEqual(out, { count: 0, task_ids: [], since: RUN2_TS, capped: [] });
+  assert.deepEqual(out, { count: 0, task_ids: [], since: RUN2_TS, capped: [], undeclared: [] });
 });
 
 test("no implement start event → count 0", (t) => {
@@ -96,13 +96,13 @@ test("no implement start event → count 0", (t) => {
     depthEvent("2026-11-01T10:01:00.000Z", "1", "lite"),
   ]);
   const out = okJson(liteReport(repo, "--spec", SPEC, "--json"));
-  assert.deepEqual(out, { count: 0, task_ids: [], since: null, capped: [] });
+  assert.deepEqual(out, { count: 0, task_ids: [], since: null, capped: [], undeclared: [] });
 });
 
 test("a missing lifecycle log → count 0", (t) => {
   const repo = fixtureRepo(t);
   const out = okJson(liteReport(repo, "--spec", SPEC, "--json"));
-  assert.deepEqual(out, { count: 0, task_ids: [], since: null, capped: [] });
+  assert.deepEqual(out, { count: 0, task_ids: [], since: null, capped: [], undeclared: [] });
 });
 
 test("only the final pass counts: a provisional-only lite task is not counted", (t) => {
@@ -113,7 +113,7 @@ test("only the final pass counts: a provisional-only lite task is not counted", 
     depthEvent("2026-11-01T10:03:00.000Z", "2", "lite"),
   ]);
   const out = okJson(liteReport(repo, "--spec", SPEC, "--json"));
-  assert.deepEqual(out, { count: 1, task_ids: ["2"], since: RUN1_TS, capped: [] });
+  assert.deepEqual(out, { count: 1, task_ids: ["2"], since: RUN1_TS, capped: [], undeclared: [] });
 });
 
 test("an implement step_completed or step_failed event does not open a new window", (t) => {
@@ -124,7 +124,7 @@ test("an implement step_completed or step_failed event does not open a new windo
     { ts: "2026-11-01T12:00:00.000Z", event: "step_failed", step: "implement" },
   ]);
   const out = okJson(liteReport(repo, "--spec", SPEC, "--json"));
-  assert.deepEqual(out, { count: 1, task_ids: ["1"], since: RUN1_TS, capped: [] });
+  assert.deepEqual(out, { count: 1, task_ids: ["1"], since: RUN1_TS, capped: [], undeclared: [] });
 });
 
 test("tasks are folded per (plan, task_id)", (t) => {
@@ -135,7 +135,7 @@ test("tasks are folded per (plan, task_id)", (t) => {
     depthEvent("2026-11-01T10:03:00.000Z", "1", "full", { plan: OTHER_PLAN, source: "lite-tripwire" }),
   ]);
   const out = okJson(liteReport(repo, "--spec", SPEC, "--json"));
-  assert.deepEqual(out, { count: 1, task_ids: ["1"], since: RUN1_TS, capped: [] });
+  assert.deepEqual(out, { count: 1, task_ids: ["1"], since: RUN1_TS, capped: [], undeclared: [] });
 });
 
 test("an id shared by two plans in one window is listed once and counted per (plan, task_id)", (t) => {
@@ -146,7 +146,7 @@ test("an id shared by two plans in one window is listed once and counted per (pl
     depthEvent("2026-11-01T10:03:00.000Z", "2", "lite", { plan: PLAN }),
   ]);
   const out = okJson(liteReport(repo, "--spec", SPEC, "--json"));
-  assert.deepEqual(out, { count: 3, task_ids: ["1", "2"], since: RUN1_TS, capped: [] });
+  assert.deepEqual(out, { count: 3, task_ids: ["1", "2"], since: RUN1_TS, capped: [], undeclared: [] });
 });
 
 test("events whose plan or task_id is not a string are skipped", (t) => {
@@ -158,7 +158,7 @@ test("events whose plan or task_id is not a string are skipped", (t) => {
     depthEvent("2026-11-01T10:04:00.000Z", "3", "lite"),
   ]);
   const out = okJson(liteReport(repo, "--spec", SPEC, "--json"));
-  assert.deepEqual(out, { count: 1, task_ids: ["3"], since: RUN1_TS, capped: [] });
+  assert.deepEqual(out, { count: 1, task_ids: ["3"], since: RUN1_TS, capped: [], undeclared: [] });
 });
 
 test("matches the event shapes written by reportStep and reportReviewDepthResolved", (t) => {
@@ -177,7 +177,7 @@ test("matches the event shapes written by reportStep and reportReviewDepthResolv
   }
   const startTs = JSON.parse(readFileSync(join(repo, LOG), "utf8").split("\n")[0]).ts;
   const out = okJson(liteReport(repo, "--spec", SPEC, "--json"));
-  assert.deepEqual(out, { count: 1, task_ids: ["4"], since: startTs, capped: [] });
+  assert.deepEqual(out, { count: 1, task_ids: ["4"], since: startTs, capped: [], undeclared: [] });
 });
 
 test("text mode prints the advisory line only when count > 0", (t) => {
@@ -205,12 +205,12 @@ test("a final-pass quick with a sensitive-path or boundary leg is listed as capp
     depthEvent("2026-11-01T10:02:00.000Z", "2", "quick", { source: "default-quick", floorLegs: ["sensitive-path"] }),
     depthEvent("2026-11-01T10:03:00.000Z", "3", "lite"),
     depthEvent("2026-11-01T10:04:00.000Z", "3", "quick", { source: "lite-tripwire", floorLegs: ["boundary"] }),
-    depthEvent("2026-11-01T10:05:00.000Z", "4", "quick", { source: "lite-tripwire", floorLegs: ["scope-mismatch"] }),
+    depthEvent("2026-11-01T10:05:00.000Z", "4", "quick", { source: "lite-tripwire", floorLegs: ["governance-artifact"] }),
     depthEvent("2026-11-01T10:06:00.000Z", "5", "full", { source: "default-quick", floorLegs: ["sensitive-path", "routing"] }),
     depthEvent("2026-11-01T10:07:00.000Z", "6", "quick", { source: "default-quick" }),
   ]);
   const out = okJson(liteReport(repo, "--spec", SPEC, "--json"));
-  assert.deepEqual(out, { count: 1, task_ids: ["1"], since: RUN1_TS, capped: ["2", "3"] });
+  assert.deepEqual(out, { count: 1, task_ids: ["1"], since: RUN1_TS, capped: ["2", "3"], undeclared: [] });
 });
 
 test("capped follows the same window and latest-final-event rules as lite", (t) => {
@@ -223,7 +223,7 @@ test("capped follows the same window and latest-final-event rules as lite", (t) 
     depthEvent("2026-11-02T10:03:00.000Z", "3", "full", { source: "default-quick", floorLegs: ["boundary", "critical-finding"] }),
   ]);
   const out = okJson(liteReport(repo, "--spec", SPEC, "--json"));
-  assert.deepEqual(out, { count: 0, task_ids: [], since: RUN2_TS, capped: [] });
+  assert.deepEqual(out, { count: 0, task_ids: [], since: RUN2_TS, capped: [], undeclared: [] });
 });
 
 test("text mode names capped tasks as one reviewer under the lite cap", (t) => {
@@ -269,4 +269,53 @@ test("a spec path that is not a .spec.md exits 1 with INVALID_SPEC_PATH", (t) =>
   assert.equal(r.status, 1);
   assert.match(r.stderr, /INVALID_SPEC_PATH/);
   assert.equal(r.stdout, "");
+});
+
+// BEH-10: the undeclared advisory is read from the same raw final-pass lite
+// event, written here through reportReviewDepthResolved.
+test("undeclared lists only in-window lite tasks, written and read back through the real event", (t) => {
+  const repo = fixtureRepo(t);
+  const final = (taskId, depth, extra = {}) => reportReviewDepthResolved(repo, SPEC, {
+    plan: PLAN, task_id: taskId, pass: "final", depth,
+    source: depth === "lite" ? "lite-grant" : "lite-tripwire",
+    floor_applied: depth !== "lite", floor_legs: depth === "lite" ? [] : ["governance-artifact"],
+    ...extra,
+  });
+  reportStep(repo, SPEC, { step: "implement", status: "started" });
+  final("9", "lite", { undeclared_count: 1, undeclared_paths: ["lib/old.mjs"] });
+  reportStep(repo, SPEC, { step: "implement", status: "started" });
+  final("1", "lite", { undeclared_count: 2, undeclared_paths: ["lib/a.mjs", "src/b.mjs"] });
+  final("2", "quick");
+  final("3", "lite", { undeclared_count: 3, undeclared_paths: ["app/x.mjs"] });
+  final("4", "lite");
+
+  const out = okJson(liteReport(repo, "--spec", SPEC, "--json"));
+  assert.deepEqual(out.undeclared, [
+    { task_id: "1", count: 2, paths: ["lib/a.mjs", "src/b.mjs"] },
+    { task_id: "3", count: 3, paths: ["app/x.mjs"] },
+  ]);
+  assert.deepEqual(out.task_ids, ["1", "3", "4"]);
+
+  const r = liteReport(repo, "--spec", SPEC);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(
+    r.stdout,
+    "implemented without per-task review: 3 task(s) (1, 3, 4)\n"
+    + "1 touched 2 undeclared path(s) without per-task review: lib/a.mjs, src/b.mjs\n"
+    + "3 touched 3 undeclared path(s) without per-task review: app/x.mjs (+2 not listed)\n",
+  );
+});
+
+test("a lite task whose later final pass escalated has no undeclared entry", (t) => {
+  const repo = fixtureRepo(t);
+  reportStep(repo, SPEC, { step: "implement", status: "started" });
+  reportReviewDepthResolved(repo, SPEC, {
+    plan: PLAN, task_id: "1", pass: "final", depth: "lite", source: "lite-grant",
+    floor_applied: false, floor_legs: [], undeclared_count: 1, undeclared_paths: ["lib/a.mjs"],
+  });
+  reportReviewDepthResolved(repo, SPEC, {
+    plan: PLAN, task_id: "1", pass: "final", depth: "quick", source: "lite-tripwire",
+    floor_applied: true, floor_legs: ["special-entry"],
+  });
+  assert.deepEqual(okJson(liteReport(repo, "--spec", SPEC, "--json")).undeclared, []);
 });

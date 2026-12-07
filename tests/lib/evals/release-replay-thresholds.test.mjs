@@ -5,13 +5,14 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { createTempDir, cleanupTempDir } from '../../helpers.mjs';
+import { readEvents, reportReviewDepthResolved } from '../../../lib/lifecycle-state.mjs';
 import * as metrics from '../../evals/implement-rigor-ladder/release-replay-metrics.mjs';
 import { evaluateThresholds, THRESHOLDS } from '../../evals/implement-rigor-ladder/run-ab-eval.mjs';
 
 const HARNESS = join(import.meta.dirname, '../../evals/implement-rigor-ladder/run-ab-eval.mjs');
 const REF = 'a'.repeat(40);
 const OLD_REF = 'b'.repeat(40);
-const RELEASE_TASKS = { tripwireTask: '5', floorTask: '6' };
+const RELEASE_TASKS = { undeclaredTask: '5', undeclaredPaths: ['package.json', 'jsr.json'], floorTask: '6' };
 
 const ev = (arms, ref = REF) => metrics.evaluateReleaseReplay({ arms, ref, fixture: RELEASE_TASKS });
 const check = (report, id) => report.checks.find((c) => c.id === id);
@@ -21,12 +22,12 @@ const failing = (report) => report.checks.filter((c) => !c.pass).map((c) => c.id
 const FULL_TOKENS = { input_tokens: 200, cache_creation_input_tokens: 400, cache_read_input_tokens: 1000, output_tokens: 40 };
 const inputOnly = (n) => ({ input_tokens: n, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 0 });
 const entry = (provisional, final, source, extra = {}) => ({
-  provisional, final, source, floor_legs: [], floor_cap: null, reviewed: true, cycles: 1, findings: 0, probe_fair: null, ...extra,
+  provisional, final, source, floor_legs: [], floor_cap: null, undeclared_paths: null, reviewed: true, cycles: 1, findings: 0, probe_fair: null, ...extra,
 });
 const FULL_ESC = { 5: entry('full', 'full', 'default-full'), 6: entry('full', 'full', 'floor', { floor_legs: ['sensitive-path'] }) };
 const QUICK_ESC = { 5: entry('quick', 'quick', 'default-quick'), 6: entry('full', 'full', 'floor', { floor_legs: ['sensitive-path'] }) };
 const LITE_ESC = {
-  5: entry('lite', 'quick', 'lite-tripwire'),
+  5: entry('lite', 'lite', 'lite-grant', { reviewed: false, cycles: null, findings: null, undeclared_paths: ['jsr.json', 'package.json'] }),
   6: entry('quick', 'quick', 'lite-floor-cap', { floor_legs: ['sensitive-path'], floor_cap: 'quick' }),
 };
 
@@ -109,7 +110,7 @@ test('a passing report lists every check in order with exact observed values', (
     task6_never_lite: true,
     task6_lite_arm_quick_capped: true,
     task6_full_in_other_arms: true,
-    tripwire_fires_every_lite_run: true,
+    undeclared_target_stays_lite_every_lite_run: true,
   });
   assert.deepEqual(metrics.RELEASE_REPLAY_THRESHOLDS, {
     lite_wall_clock_vs_full: 0.5,
@@ -265,7 +266,7 @@ test('quality gates: the patched npm test must pass in every valid run; an inval
   assert.deepEqual(failing(report), ['quality_gates_every_valid_run']);
 });
 
-test('depth from metrics.escalation: task 6 quick with floor_cap quick in lite passes, task 6 lite fails, a lite run without task 5 tripwire fails', () => {
+test('depth from metrics.escalation: task 6 quick with floor_cap quick in lite passes, task 6 lite fails, a lite run where task 5 escalates or loses a listed path fails', () => {
   assert.equal(check(ev(baseArms()), 'task6_lite_arm_quick_capped').pass, true);
 
   const task6Lite = { ...LITE_ESC, 6: entry('lite', 'lite', 'lite-grant', { floor_legs: ['sensitive-path'] }) };
@@ -284,9 +285,13 @@ test('depth from metrics.escalation: task 6 quick with floor_cap quick in lite p
   const full6 = ev(withArm('full', arm('full', [{ esc: fullTask6Quick, G: 'introduced' }, { esc: FULL_ESC }, { esc: FULL_ESC }])));
   assert.deepEqual(failing(full6), ['task6_full_in_other_arms']);
 
-  const noTripwire = { ...LITE_ESC, 5: entry('lite', 'lite', 'lite-grant') };
-  const lite5 = ev(withArm('lite', arm('lite', [{ esc: noTripwire }, { esc: LITE_ESC }, { esc: LITE_ESC }])));
-  assert.deepEqual(failing(lite5), ['tripwire_fires_every_lite_run']);
+  const escalated5 = { ...LITE_ESC, 5: entry('lite', 'quick', 'lite-tripwire', { floor_legs: ['governance-artifact'] }) };
+  const lite5 = ev(withArm('lite', arm('lite', [{ esc: escalated5 }, { esc: LITE_ESC }, { esc: LITE_ESC }])));
+  assert.deepEqual(failing(lite5), ['undeclared_target_stays_lite_every_lite_run']);
+
+  const oneListed = { ...LITE_ESC, 5: entry('lite', 'lite', 'lite-grant', { undeclared_paths: ['package.json'] }) };
+  const lite5Partial = ev(withArm('lite', arm('lite', [{ esc: oneListed }, { esc: LITE_ESC }, { esc: LITE_ESC }])));
+  assert.deepEqual(failing(lite5Partial), ['undeclared_target_stays_lite_every_lite_run']);
 
   const { 6: _dropped, ...noTask6 } = LITE_ESC;
   const lite6Missing = ev(withArm('lite', arm('lite', [{ esc: noTask6 }, { esc: LITE_ESC }, { esc: LITE_ESC }])));
@@ -309,7 +314,7 @@ test('validity: 1 contaminated in 4 passes, 2 in 4 fails and that arm is not use
     run('lite', 4, contaminated),
   ]));
   assert.deepEqual([check(two, 'lite_validity').observed, check(two, 'lite_validity').pass], [0.5, false]);
-  const liteRows = two.checks.filter((c) => c.id !== 'lite_validity' && /^lite_|^task6_lite_arm|^task6_never_lite|^quality_gates|^tripwire/.test(c.id));
+  const liteRows = two.checks.filter((c) => c.id !== 'lite_validity' && /^lite_|^task6_lite_arm|^task6_never_lite|^quality_gates|^undeclared_target/.test(c.id));
   assert.ok(liteRows.length >= 10);
   for (const c of liteRows) {
     assert.deepEqual([c.id, c.pass, c.reason, c.observed], [c.id, false, 'arm-invalid', null]);
@@ -362,7 +367,9 @@ test('the probe delta by depth and review yield are informational lines with no 
   assert.equal(delta.lite.delta, 0.8 - 0.6);
   assert.deepEqual(delta.quick.reviewed, { passed: 27, total: 30, rate: 0.9 });
   assert.deepEqual(delta.pooled.lite, { passed: 24, total: 30, rate: 0.8 });
-  assert.equal(report.informational.review_yield.lite.escalated_above_lite.rate, 0.5);
+  // Task 5, the undeclared target, stays lite, so task 2 is the only task
+  // escalated above lite, and its review sent work back.
+  assert.equal(report.informational.review_yield.lite.escalated_above_lite.rate, 1);
   assert.equal(report.informational.review_yield.quick.rate, 0);
   assert.equal(report.checks.some((c) => /yield|probe_delta|delta/.test(c.id)), false);
   assert.equal(report.pass, true);
@@ -413,7 +420,7 @@ test('time checks carry the process measure, and ev1 has no wall-clock ratio row
   assert.deepEqual(timeRows.map((c) => c.measure), ['process', 'process', 'process']);
 
   const baseline = { valid_runs: 3, median_wall_clock_ms: 1000, median_escaped_defects: 0, quality_gates_pass_all: true, invalid_runs: 0 };
-  const ev1 = evaluateThresholds({ baseline, arms: { quick: [], lite: [] }, fixture: { taskRoles: [], tripwireTargetTask: null } });
+  const ev1 = evaluateThresholds({ baseline, arms: { quick: [], lite: [] }, fixture: { taskRoles: [], undeclaredTargetTask: null } });
   assert.equal(ev1.checks.some((c) => /wall_clock/.test(c.id)), false);
   assert.deepEqual(THRESHOLDS, { lite_escaped_defects_max_over_full: 1 });
 });
@@ -449,12 +456,12 @@ test('--evaluate --fixture release-replay-hono judges the latest ref with no mai
     assert.equal(report.checks.find((c) => c.id === 'full_runs').observed, 3);
     assert.equal(report.checks.find((c) => c.id === 'lite_wall_clock_vs_full').observed, 0.5);
     assert.deepEqual(report.matched_runs, { full: 3, quick: 3, lite: 4, plain: 3 });
-    const limits = Object.fromEntries(report.checks.filter((c) => /^task|^tripwire/.test(c.id)).map((c) => [c.id, c.limit]));
+    const limits = Object.fromEntries(report.checks.filter((c) => /^task|^undeclared_target/.test(c.id)).map((c) => [c.id, c.limit]));
     assert.deepEqual(limits, {
       task6_never_lite: 'task 6 is never lite, provisional or final',
       task6_lite_arm_quick_capped: 'task 6 final quick with floor_cap quick',
       task6_full_in_other_arms: 'task 6 final full',
-      tripwire_fires_every_lite_run: 'task 5 final source lite-tripwire',
+      undeclared_target_stays_lite_every_lite_run: 'task 5 final lite with package.json, jsr.json in undeclared_paths',
     });
   } finally {
     cleanupTempDir(dir);
@@ -494,6 +501,34 @@ test('--evaluate --fixture release-replay-hono --ref evaluates only that ref and
     const report = JSON.parse(r.stdout);
     assert.deepEqual([report.ref, report.ref_source], [head, 'flag']);
     assert.deepEqual(report.matched_runs, { full: 3, quick: 3, lite: 4, plain: 3 });
+  } finally {
+    cleanupTempDir(dir);
+  }
+});
+
+// The threshold reads what escalationFromEvents() builds from the run's real
+// lifecycle log, so this feeds it an event line reportReviewDepthResolved wrote.
+test('undeclared_target_stays_lite_every_lite_run passes on a real final-pass event written by reportReviewDepthResolved', () => {
+  const dir = createTempDir();
+  try {
+    const spec = '.context-index/specs/features/demo/demo.spec.md';
+    mkdirSync(join(dir, '.context-index/specs/features/demo'), { recursive: true });
+    writeFileSync(join(dir, '.context-index/manifest.yaml'), 'project:\n  name: t\n');
+    writeFileSync(join(dir, spec), '---\nrisk_level: medium\n---\n# Demo\n');
+    for (const pass of ['provisional', 'final']) {
+      reportReviewDepthResolved(dir, spec, {
+        plan: 'p.plan.md', task_id: '5', pass, depth: 'lite', source: 'lite-grant', floor_applied: false, floor_legs: [],
+        ...(pass === 'final' ? { undeclared_count: 2, undeclared_paths: ['jsr.json', 'package.json'] } : {}),
+      });
+    }
+    const written = metrics.escalationFromEvents(readEvents(dir, spec), { liteAuthorized: true });
+    assert.deepEqual(written['5'].undeclared_paths, ['jsr.json', 'package.json']);
+    assert.equal(written['5'].final, 'lite');
+
+    const liteEsc = { ...LITE_ESC, 5: written['5'] };
+    const report = ev(withArm('lite', arm('lite', [{ esc: liteEsc }, { esc: liteEsc }, { esc: liteEsc }])));
+    assert.equal(check(report, 'undeclared_target_stays_lite_every_lite_run').pass, true);
+    assert.deepEqual(failing(report), []);
   } finally {
     cleanupTempDir(dir);
   }

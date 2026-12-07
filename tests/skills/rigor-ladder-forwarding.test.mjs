@@ -141,11 +141,29 @@ test("validate emits the advisory row only when the lite count is non-zero", () 
 // would have run two stages; the advisory says so by name.
 test("validate names lite-report's capped tasks as one reviewer under the lite cap (BEH-10)", () => {
   const step = section(read(VALIDATE_SKILL), "### Step 0b: Lite-task report", "## Workspace-Aware Validation Mode");
-  assert.match(step, /\{count, task_ids, since, capped\}/);
+  assert.match(step, /\{count, task_ids, since, capped, undeclared\}/);
   assert.match(step, /one reviewer under the lite cap: <n> \(<capped>\)/);
   const template = read(VALIDATE_REPORT_FORMAT);
   assert.match(template, /> \*\*Advisory:\*\* one reviewer under the lite cap: <n> \(<capped>\)/);
   assert.match(template, /[Oo]mit[^\n]*when `capped` is empty/);
+});
+
+// WR-1 / BEH-10: validate builds one undeclared-path row per entry of
+// lite-report's --json `undeclared` list, in the exact advisory format.
+test("validate builds the undeclared-path rows from lite-report --json and omits them when empty or failed", () => {
+  const step = section(read(VALIDATE_SKILL), "### Step 0b: Lite-task report", "## Workspace-Aware Validation Mode");
+  assert.match(step, /adev implement lite-report --spec <spec-path> --json/);
+  assert.match(step, /each entry `\{task_id, count, paths\}` in the `undeclared` list/);
+  assert.match(step, /undeclared-path row in the format `references\/report-format\.md` gives/);
+  assert.match(step, /unescaped/);
+  assert.match(step, /Omit these rows when the `undeclared` list is empty or the call failed/);
+  const template = read(VALIDATE_REPORT_FORMAT);
+  assert.ok(
+    template.includes("> **Advisory:** <task_id> touched <count> undeclared path(s) without per-task review: <paths>"),
+    "report-format.md carries the exact undeclared row",
+  );
+  assert.match(template, /ends with ` \(\+<n> not listed\)`/);
+  assert.match(template, /Omit the row when `undeclared` is empty or the call failed/);
 });
 
 test("lite-report runs on every validate run, before Check 1, even when Check 1 fails fast or Check 2 is disabled", () => {

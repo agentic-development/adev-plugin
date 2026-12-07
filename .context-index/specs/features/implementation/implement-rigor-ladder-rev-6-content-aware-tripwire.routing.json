@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "_generated_by": "/adev:route — do not hand-edit; re-run instead.",
+  "entries": [
+    {
+      "task_id": "t1",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.8,
+        "blast_radius": 0.6,
+        "novelty": 1
+      },
+      "rationale": "Mechanical append of four built-in entries and one configured glob, fully specified; forced assisted-agent because both source files are sensitive paths (lib/test-strategies/**, .context-index/governance/**)."
+    },
+    {
+      "task_id": "t10",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.8,
+        "novelty": 0.8
+      },
+      "rationale": "Splits classifyTasks into two ordered roles with exact expected counts and test line targets; confined to the eval harness, two READMEs and the smoke suite."
+    },
+    {
+      "task_id": "t11",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.8,
+        "novelty": 0.6
+      },
+      "rationale": "Threshold replacement in two harnesses plus a real-event round-trip test; renames and role filters must stay consistent across runner and metrics modules."
+    },
+    {
+      "task_id": "t12",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.8,
+        "novelty": 0.4
+      },
+      "rationale": "Replays EV-5 through the git-object classifier using parent blobs and must still meet the lite>=45%/full<=20% target; measured outcome is uncertain, so a checkpoint is warranted."
+    },
+    {
+      "task_id": "t13",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.8,
+        "blast_radius": 0.6,
+        "novelty": 0.8
+      },
+      "rationale": "ADR amendment following the revision-4 pattern with an enumerated content list, plus two one-line spec notes; verification is a git diff check."
+    },
+    {
+      "task_id": "t2",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.8,
+        "blast_radius": 1,
+        "novelty": 0.8
+      },
+      "rationale": "Optional event keys with an enumerated refusal list; mirrors buildReviewRoundTrailer's refuse-don't-escape discipline; one source file plus its test."
+    },
+    {
+      "task_id": "t3",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 1,
+        "novelty": 0.4
+      },
+      "rationale": "Large new classifier: ordered rules, git-object reads, BD-1 frontmatter masking and charter Status-row diff are new logic despite a precise spec; checkpoint warranted."
+    },
+    {
+      "task_id": "t4",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.8,
+        "novelty": 0.6
+      },
+      "rationale": "Rewires liteTripwire and narrows isNeverExempt in the core resolver; combines the classifier with floor/cap leg logic and RI-1 behavior, reshaping many existing tests."
+    },
+    {
+      "task_id": "t5",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.8,
+        "blast_radius": 0.6,
+        "novelty": 0.8
+      },
+      "rationale": "One rule change (advisory no longer escalates) with an exact output shape; test updates are largely mechanical via a shared liteListed helper, though spread over four suites."
+    },
+    {
+      "task_id": "t6",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.4,
+        "novelty": 0.6
+      },
+      "rationale": "Spans lib/cli, validate skill text, report format and regenerated provider mirrors; raw-event read for lite-report and a write-then-read CLI test compose several patterns."
+    },
+    {
+      "task_id": "t7",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.8,
+        "blast_radius": 0.6,
+        "novelty": 1
+      },
+      "rationale": "Prose replacement of scope-mismatch passages in three implement references with scripted mirror regeneration; content prescribed, wording left to the implementer."
+    },
+    {
+      "task_id": "t8",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.8,
+        "blast_radius": 0.8,
+        "novelty": 1
+      },
+      "rationale": "Docs rewrite of named line ranges plus a bounded grep test over skills/docs/lib; low blast radius and mechanical."
+    },
+    {
+      "task_id": "t9",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.8,
+        "blast_radius": 0.8,
+        "novelty": 0.8
+      },
+      "rationale": "Small fixture re-seed per DEC-1; forced assisted-agent because the new preseed file matches the built-in **/auth/** sensitive path."
+    }
+  ]
+}

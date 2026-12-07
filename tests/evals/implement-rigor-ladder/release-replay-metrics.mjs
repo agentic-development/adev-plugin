@@ -20,9 +20,12 @@ const rate = (passed, total) => (total === 0 ? null : passed / total);
  * @param {object[]} events lifecycle events (`review_depth_resolved`, `review_round`)
  * @param {{ liteAuthorized?: boolean, probesByTask?: Record<string, {passed: number, total: number}> }} [options]
  *   `probesByTask` is already reduced to FAIR counts by the caller.
+ * `undeclared_paths` is the final-pass event's own list, present only when a
+ * task stayed `lite` with undeclared advisory paths; otherwise null.
+ *
  * @returns {Record<string, { provisional: string|null, final: string|null, source: string|null,
- *   floor_legs: string[], floor_cap: 'quick'|null, reviewed: boolean, cycles: number|null,
- *   findings: number|null, probe_fair: {passed: number, total: number}|null }>}
+ *   floor_legs: string[], floor_cap: 'quick'|null, undeclared_paths: string[]|null, reviewed: boolean,
+ *   cycles: number|null, findings: number|null, probe_fair: {passed: number, total: number}|null }>}
  */
 export function escalationFromEvents(events, { liteAuthorized = false, probesByTask = {} } = {}) {
   const tasks = new Map();
@@ -55,6 +58,7 @@ export function escalationFromEvents(events, { liteAuthorized = false, probesByT
       source: sourceEvent?.source ?? null,
       floor_legs: floorLegs,
       floor_cap: capped ? 'quick' : null,
+      undeclared_paths: Array.isArray(final?.undeclared_paths) ? final.undeclared_paths : null,
       reviewed: REVIEWED_DEPTHS.has(finalDepth) && rounds.length > 0,
       cycles: rounds.length > 0 ? Math.max(...rounds.map((r) => r.cycles)) : null,
       findings: recorded.length > 0 ? recorded.reduce((s, r) => s + r.findings, 0) : null,
@@ -302,7 +306,12 @@ const isValidRun = (r) => r.valid === true && !(r.invalid_reasons ?? []).include
  * `reason: 'arm-invalid'`. A check whose arm has no valid run reports
  * `reason: 'no-runs'`.
  *
- * @param {{ arms: Record<string, object[]>, ref: string, fixture: { tripwireTask: string, floorTask: string } }} input
+ * `fixture.undeclaredTask` is the undeclared-target task and
+ * `fixture.undeclaredPaths` the undeclared paths its body names; every `lite`
+ * run must resolve it `lite` at the final pass with each of them listed.
+ *
+ * @param {{ arms: Record<string, object[]>, ref: string,
+ *   fixture: { undeclaredTask: string, undeclaredPaths: string[], floorTask: string } }} input
  */
 export function evaluateReleaseReplay({ arms, ref, fixture }) {
   const T = RELEASE_REPLAY_THRESHOLDS;
@@ -396,7 +405,8 @@ export function evaluateReleaseReplay({ arms, ref, fixture }) {
   });
 
   const floorKey = taskKey(fixture?.floorTask);
-  const tripKey = taskKey(fixture?.tripwireTask);
+  const undeclaredKey = taskKey(fixture?.undeclaredTask);
+  const undeclaredPaths = fixture?.undeclaredPaths ?? [];
   const entryOf = (r, key) => r.metrics?.escalation?.[key];
   const runsOf = (names) => names.flatMap((n) => valid[n]);
   const allOf = (names, pred) => {
@@ -412,8 +422,16 @@ export function evaluateReleaseReplay({ arms, ref, fixture }) {
     allOf(['lite'], (r) => entryOf(r, floorKey)?.final === 'quick' && entryOf(r, floorKey)?.floor_cap === 'quick'));
   guarded(`task${floorKey}_full_in_other_arms`, `task ${floorKey} final full`, ['full', 'quick'], () =>
     allOf(['full', 'quick'], (r) => entryOf(r, floorKey)?.final === 'full'));
-  guarded('tripwire_fires_every_lite_run', `task ${tripKey} final source lite-tripwire`, ['lite'], () =>
-    allOf(['lite'], (r) => entryOf(r, tripKey)?.final != null && entryOf(r, tripKey)?.source === 'lite-tripwire'));
+  guarded(
+    'undeclared_target_stays_lite_every_lite_run',
+    `task ${undeclaredKey} final lite with ${undeclaredPaths.join(', ')} in undeclared_paths`,
+    ['lite'],
+    () => allOf(['lite'], (r) => {
+      const e = entryOf(r, undeclaredKey);
+      return undeclaredPaths.length > 0 && e?.final === 'lite' &&
+        Array.isArray(e.undeclared_paths) && undeclaredPaths.every((p) => e.undeclared_paths.includes(p));
+    }),
+  );
 
   const planRatios = (name) => ({ wall_clock: ratioOf(name, 'plain', wallOf), cost: ratioOf(name, 'plain', costOf) });
   const adevValid = ADEV_COMPARE_ARMS.flatMap((n) => valid[n]);

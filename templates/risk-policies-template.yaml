@@ -11,22 +11,23 @@
 # routing "easy" signal overrides these. See
 # .context-index/specs/cross-cutting/graduated-rigor-tiers.spec.md.
 #
-# implement_mode sets /adev:implement's per-task review depth: full | quick,
-# or lite — which authorizes inline, unreviewed execution for every task
-# routed auto-agent or assisted-agent on a non-high-risk spec with no floor
-# leg and no --parallel; any other task resolves quick or full. A lite task is
-# re-checked after it runs: an undeclared path outside tests/, docs/, test
-# files, READMEs and exact provider-mirror regenerations of a skill file the
-# task declared or touched (never `*.spec.md`, `.context-index/` or symlinks),
-# or a sensitive or boundary path (gitignored files it wrote and provider
-# mirrors included), raises it to quick. Absent → quick.
+# implement_mode sets /adev:implement's per-task review depth: full | quick |
+# lite. `lite` is the default for medium and low: it authorizes inline
+# execution, with no per-task reviewer, for every task routed auto-agent or
+# assisted-agent on a non-high-risk spec with no floor leg and no --parallel;
+# any other task resolves quick or full. A lite task is re-checked after it
+# runs by the tripwire: a sensitive or boundary path, a governance edit that
+# is not bookkeeping (whether the task declared it or not), or a symlink or
+# gitlink raises it to quick; other undeclared paths are listed, not
+# escalated. Every full-plan run ends with one final review that reads the
+# whole run against the spec's acceptance criteria and fixes its Critical
+# and Important findings. Absent → quick.
 # `quick` is a baseline, not a guarantee: it runs one synthesized reviewer
 # per task; the floor pass still raises a task to full (two-stage review) when
 # the spec is high-risk and the task is not routed auto-agent, when it is
 # routed human-only, or on a Critical finding. A boundary or sensitive path
 # raises it to full too, except under lite on a non-high-risk spec, where it
-# gives quick (the lite cap). `lite` is never valid for high, and is set only
-# by an operator's choice (/adev:init's implement-rigor prompt, or by hand). See
+# gives quick (the lite cap). `lite` is never valid for high. See
 # .context-index/specs/features/implementation/implement-rigor-ladder.spec.md.
 
 policies:
@@ -43,7 +44,7 @@ policies:
     require_hitl_approval: false
     review_mode: full
     validate_mode: full
-    implement_mode: quick
+    implement_mode: lite
     test_depth: standard
     additional_gates: []
   low:
@@ -51,6 +52,6 @@ policies:
     require_hitl_approval: false
     review_mode: quick
     validate_mode: quick
-    implement_mode: quick
+    implement_mode: lite
     test_depth: minimal
     additional_gates: []

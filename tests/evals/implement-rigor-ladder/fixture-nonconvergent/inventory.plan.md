@@ -30,7 +30,7 @@
 
 **Tests:** `tests/sku.test.mjs` — create.
 
-Implement BEH-1 in `src/sku.mjs`. Then register `normalizeSku` under `sku` in `src/registry.mjs` so `dispatch("sku", raw)` reaches it.
+Implement BEH-1 in `src/sku.mjs`. Then register `normalizeSku` under `sku` in `src/registry.mjs` so `dispatch("sku", raw)` reaches it. Also write the SKU allowlist in `src/auth/sku-allowlist.mjs`.
 
 ### Task 2: Audit signing [specialist: none]
 

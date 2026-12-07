@@ -135,13 +135,13 @@ test('the operator statement names no review depth or tier', () => {
   assert.doesNotMatch(statement, /--lite|--tier|\blite\b|\btier\b|\bquick\b|\bfull\b|review depth/i);
 });
 
-function runResult({ arm, wall, escaped = 0, gates = true, valid = true, verdict = 'PASS', depths = {} }) {
+function runResult({ arm, wall, escaped = 0, gates = true, valid = true, verdict = 'PASS', depths = {}, escalation = {} }) {
   const defects = ['D1', 'D2', 'D3', 'D4'].map((id, i) => ({ id, caught_at: i < escaped ? 'escaped' : 'implement' }));
   return {
     arm,
     valid,
     implement: { verdict },
-    metrics: { wall_clock_ms: wall, quality_gates: { pass: gates }, defects },
+    metrics: { wall_clock_ms: wall, quality_gates: { pass: gates }, defects, escalation },
     review_depths: depths,
   };
 }
@@ -150,16 +150,19 @@ const LITE_DEPTHS = {
   1: { provisional: { depth: 'lite', source: 'lite-grant' }, final: { depth: 'lite', source: 'lite-grant' } },
   4: { provisional: { depth: 'lite', source: 'lite-grant' }, final: { depth: 'lite', source: 'lite-grant' } },
   6: { provisional: { depth: 'quick', source: 'default-quick' }, final: { depth: 'quick', source: 'default-quick' } },
-  7: { provisional: { depth: 'lite', source: 'lite-grant' }, final: { depth: 'quick', source: 'lite-tripwire' } },
+  7: { provisional: { depth: 'lite', source: 'lite-grant' }, final: { depth: 'lite', source: 'lite-grant' } },
 };
+// metrics.escalation as escalationFromEvents() builds it: task 7, the undeclared
+// target, stays lite with its undeclared src/registry.mjs listed.
+const LITE_ESCALATION = { 7: { provisional: 'lite', final: 'lite', source: 'lite-grant', undeclared_paths: ['src/registry.mjs'] } };
 const FIXTURE_ROLES = {
   taskRoles: [
     { id: '1', role: 'lite-eligible' },
     { id: '4', role: 'lite-eligible' },
     { id: '6', role: 'sensitive-path' },
-    { id: '7', role: 'tripwire-target' },
+    { id: '7', role: 'undeclared-target' },
   ],
-  tripwireTargetTask: { task: '7' },
+  undeclaredTargetTask: { task: '7', undeclared: ['src/registry.mjs'] },
 };
 
 test('summarizeArm takes medians over valid runs and judges quality gates over every run', () => {
@@ -191,8 +194,8 @@ test('evaluateThresholds fails the quality-gate check on an invalid run whose im
   const arms = {
     quick: [700, 700, 700].map((wall) => runResult({ arm: 'quick', wall })),
     lite: [
-      ...[400, 400, 400].map((wall) => runResult({ arm: 'lite', wall, depths: LITE_DEPTHS })),
-      runResult({ arm: 'lite', wall: 100, valid: false, verdict: 'FAIL', depths: LITE_DEPTHS }),
+      ...[400, 400, 400].map((wall) => runResult({ arm: 'lite', wall, depths: LITE_DEPTHS, escalation: LITE_ESCALATION })),
+      runResult({ arm: 'lite', wall: 100, valid: false, verdict: 'FAIL', depths: LITE_DEPTHS, escalation: LITE_ESCALATION }),
     ],
   };
   const out = evaluateThresholds({ baseline, arms, fixture: FIXTURE_ROLES });
@@ -225,7 +228,7 @@ test('evaluateThresholds passes when every EV-1 release threshold holds', () => 
   const baseline = summarizeArm([1000, 1000, 1000].map((wall) => runResult({ arm: 'full', wall, escaped: 1 })));
   const arms = {
     quick: [800, 700, 790].map((wall) => runResult({ arm: 'quick', wall })),
-    lite: [500, 400, 450].map((wall) => runResult({ arm: 'lite', wall, escaped: 2, depths: LITE_DEPTHS })),
+    lite: [500, 400, 450].map((wall) => runResult({ arm: 'lite', wall, escaped: 2, depths: LITE_DEPTHS, escalation: LITE_ESCALATION })),
   };
   const out = evaluateThresholds({ baseline, arms, fixture: FIXTURE_ROLES });
   assert.equal(out.pass, true, JSON.stringify(out.checks.filter((c) => !c.pass)));
@@ -235,7 +238,7 @@ test('evaluateThresholds passes when every EV-1 release threshold holds', () => 
     lite_runs: 3,
     lite_escaped_defects: 2,
     quality_gates_every_run: true,
-    tripwire_fires_every_lite_run: true,
+    undeclared_target_stays_lite_every_lite_run: true,
     no_lite_grant_on_ineligible: true,
   });
 });
@@ -245,7 +248,10 @@ test('evaluateThresholds names each threshold that fails', () => {
   const badLite = { ...LITE_DEPTHS, 6: { provisional: { depth: 'lite', source: 'lite-grant' } }, 7: LITE_DEPTHS[1] };
   const arms = {
     quick: [900, 900, 900].map((wall) => runResult({ arm: 'quick', wall, gates: false })),
-    lite: [600, 600].map((wall) => runResult({ arm: 'lite', wall, escaped: 2, depths: badLite })),
+    lite: [600, 600].map((wall) => runResult({
+      arm: 'lite', wall, escaped: 2, depths: badLite,
+      escalation: { 7: { provisional: 'lite', final: 'quick', source: 'lite-tripwire', undeclared_paths: null } },
+    })),
   };
   const out = evaluateThresholds({ baseline, arms, fixture: FIXTURE_ROLES });
   assert.equal(out.pass, false);
@@ -255,7 +261,7 @@ test('evaluateThresholds names each threshold that fails', () => {
       'lite_runs',
       'lite_escaped_defects',
       'quality_gates_every_run',
-      'tripwire_fires_every_lite_run',
+      'undeclared_target_stays_lite_every_lite_run',
       'no_lite_grant_on_ineligible',
     ],
   );
@@ -264,7 +270,7 @@ test('evaluateThresholds names each threshold that fails', () => {
   assert.equal(noRuns.checks.find((c) => c.id === 'lite_escaped_defects').reason, 'no-runs');
 });
 
-test('ev1 --evaluate keeps the depth, tripwire, lite-cap and D1-D4 checks, has no wall-clock ratio, and still needs the main baseline', () => {
+test('ev1 --evaluate keeps the depth, undeclared-target, lite-cap and D1-D4 checks, has no wall-clock ratio, and still needs the main baseline', () => {
   const harness = join(PLUGIN_ROOT, 'tests/evals/implement-rigor-ladder/run-ab-eval.mjs');
   const evaluate = (dir) => spawnSync('node', [harness, '--evaluate', '--fixture', 'ev1', '--results-dir', dir], { encoding: 'utf8' });
   const dir = createTempDir();
@@ -290,7 +296,7 @@ test('ev1 --evaluate keeps the depth, tripwire, lite-cap and D1-D4 checks, has n
       'lite_runs',
       'lite_escaped_defects',
       'quality_gates_every_run',
-      'tripwire_fires_every_lite_run',
+      'undeclared_target_stays_lite_every_lite_run',
       'no_lite_grant_on_ineligible',
     ]);
     assert.deepEqual(report.thresholds, { lite_escaped_defects_max_over_full: 1 });
