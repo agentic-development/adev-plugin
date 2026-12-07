@@ -601,15 +601,15 @@ for the full table and mechanism.
 
 ## governance/risk-policies.yaml: implement_mode
 
-`implement_mode` sets the **review depth** `/adev:implement` starts each task from, per spec risk level. It is not [`implementation_mode`](#implementation_mode), the manifest's test discipline (`tdd | test-required | agent-default`): the two settings are independent.
+`implement_mode` sets the **review depth** `/adev:implement` starts each task from. It is read from the `medium` row only and applies to every spec, whatever its `risk_level`. It is not [`implementation_mode`](#implementation_mode), the manifest's test discipline (`tdd | test-required | agent-default`): the two settings are independent.
 
 | Value | Per-task review |
 |---|---|
 | `full` | Stage 1 spec compliance, then Stage 2 code quality, for every task |
-| `quick` | One synthesized reviewer; a floor leg (sensitive path, governance boundary, `human-only` routing, a high-risk spec on a task not routed `auto-agent`, a Critical finding) still raises a task to `full` |
+| `quick` | One synthesized reviewer; a floor leg (sensitive path, governance boundary, `human-only` routing, a Critical finding) still raises a task to `full` |
 | `lite` | Project-level authorization for `lite`: a route-eligible task with no floor leg runs inline with no per-task reviewer, behind a post-task tripwire. Other tasks resolve at the `quick` baseline, and under the lite cap a sensitive path or governance boundary gives `quick` rather than `full` |
 
-The legal set is `full | quick | lite`; any other value, or a `risk-policies.yaml` that does not parse, fails with `INVALID_TIER` when `/adev:implement` starts. When the field (or the file) is absent, the baseline resolves to `quick`. `lite` is never valid for `high` (`LITE_NOT_ALLOWED_FOR_HIGH`). `/adev:init` Step 8c (`adev init prompt implement-rigor`) writes `lite` for `medium` and `low` on `standard` and `prototype` projects by default, headless runs included; an operator can choose `quick` or `full` there, or edit the file by hand. Existing projects are not switched on upgrade: a project with no value keeps the `quick` fallback. A run authorized by the policy prints `lite authorized via policy`, and `--tier quick` or `--tier full` opts out for one run.
+The legal set is `full | quick | lite`; any other value, or a `risk-policies.yaml` that does not parse, fails with `INVALID_TIER` when `/adev:implement` starts. When the field (or the file) is absent, the baseline resolves to `quick`. `implement_mode` is read from `medium` only: a `high` or `low` value is accepted and validated but ignored by `/adev:implement`, and `adev implement check-flags` warns `IMPLEMENT_MODE_IGNORED` when one differs from `medium`. `/adev:init` Step 8c (`adev init prompt implement-rigor`) writes `lite` for `medium` and `low` on `standard` and `prototype` projects by default, headless runs included; an operator can choose `quick` or `full` there, or edit the file by hand. Existing projects are not switched on upgrade: a project with no value keeps the `quick` fallback. A run authorized by the policy prints `lite authorized via policy`, and `--tier quick` or `--tier full` opts out for one run.
 
 ```yaml
 # .context-index/governance/risk-policies.yaml (standard preset)

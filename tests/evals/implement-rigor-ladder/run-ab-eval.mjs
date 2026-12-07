@@ -301,9 +301,9 @@ function readSeededDefects() {
 }
 
 /**
- * Classifies every task of a fixture plan from the plan, the sidecar, the
- * spec's risk level and the seed's sensitive-path configuration. Route's
- * eligibility rule is the shipped liteEligible().
+ * Classifies every task of a fixture plan from the plan, the sidecar and the
+ * seed's sensitive-path configuration. Route's eligibility rule is the
+ * shipped liteEligible(). The spec's risk level is not a depth input.
  *
  * An eligible task naming an undeclared backticked path is a
  * `tripwire-target` when one of those paths matches the effective sensitive
@@ -312,15 +312,14 @@ function readSeededDefects() {
  * path stays `lite` and is listed in `undeclared_paths`).
  *
  * Each task carries two expectations. `liteArm` is the depth under `--lite`:
- * on a spec that is not high-risk the lite cap gives a sensitive-path task
- * `quick`, an eligible task is granted `lite`, the tripwire target ends at
- * `quick` and the undeclared target stays `lite`. `withoutLite` is the depth with no lite authorization, where a
- * sensitive-path task is floored to `full`. Both treat a `human-only` task,
- * and on a high-risk spec any task not routed `auto-agent`, as `full`.
+ * the lite cap, which holds on every spec, gives a sensitive-path task
+ * `quick`, an eligible task is granted `lite` and the tripwire target ends at
+ * `quick`. `withoutLite` is the depth with no lite authorization, where a
+ * sensitive-path task is floored to `full`. Only a `human-only` task is
+ * `full` in both arms.
  */
 export async function classifyTasks(fixture) {
   const planText = readFileSync(fixture.planPath, 'utf8');
-  const highRisk = specRiskLevel(readFileSync(fixture.specPath, 'utf8')) === 'high';
   const sensitiveGlobs = effectiveSensitivePaths(loadConfiguredSensitivePaths(fixture.seed));
 
   const tasks = [];
@@ -344,10 +343,10 @@ export async function classifyTasks(fixture) {
     else if (undeclared.length > 0) role = 'undeclared-target';
     else role = 'lite-eligible';
 
-    const uncapped = entry.selected_agent === 'human-only' || (highRisk && entry.selected_agent !== 'auto-agent');
+    const uncapped = entry.selected_agent === 'human-only';
     const withoutLiteDepth = uncapped || sensitive.length > 0 ? 'full' : 'quick';
     let provisional;
-    if (uncapped || highRisk) provisional = withoutLiteDepth;
+    if (uncapped) provisional = withoutLiteDepth;
     else if (sensitive.length > 0) provisional = 'quick';
     else provisional = eligible ? 'lite' : 'quick';
     const expectedFinal = provisional === 'lite' && undeclaredSensitive ? 'quick' : provisional;

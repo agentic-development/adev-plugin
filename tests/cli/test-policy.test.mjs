@@ -448,7 +448,6 @@ test("set rejects an out-of-enumeration --granularity with INVALID_TEST_GRANULAR
 const MALFORMED_POLICIES = [
   { label: "an out-of-set implement_mode", body: "policies:\n  medium:\n    implement_mode: bogus\n", code: "INVALID_TIER" },
   { label: "an unparseable file", body: "policies:\n  medium:\n    review_mode: full\n  : bad\n", code: "INVALID_TIER" },
-  { label: "high.implement_mode: lite", body: "policies:\n  high:\n    implement_mode: lite\n", code: "LITE_NOT_ALLOWED_FOR_HIGH" },
 ];
 
 test("test-policy resolve fails with INVALID_TIER on a malformed implement_mode", async () => {

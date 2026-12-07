@@ -95,25 +95,26 @@ Both skills also accept `--tier lite` and run it as `quick`, printing one line s
 
 Whatever depth each task resolves, every full-plan run ends with one final review of the whole run against the spec's acceptance criteria.
 
-**Baseline.** `--tier quick` or `--tier full` sets it for the run; otherwise the spec's risk level's `implement_mode` in `risk-policies.yaml` does; otherwise it is `quick`.
+**Baseline.** `--tier quick` or `--tier full` sets it for the run; otherwise the project-wide `implement_mode` in `risk-policies.yaml` (the `policies.medium` row) does, whatever the spec's `risk_level`; otherwise it is `quick`.
 
 **Floor legs.** Each one forces `full`, whatever the baseline:
 
-- `risk-level`: the spec is `risk_level: high` and the task is not routed `auto-agent` (a high-risk `auto-agent` task resolves `quick` and is never granted `lite`).
 - `boundary` and `sensitive-path`: a declared file (and, after the task, any touched file) crosses a governance boundary or matches a sensitive path.
 - `routing`: the task is routed `human-only`. An `assisted-agent` task keeps its human checkpoint but no longer forces `full`.
 - `critical-finding`: a reviewer raised a Critical finding.
 
-**The lite cap.** When `lite` is authorized for the run and the spec is not `risk_level: high`, a holding `boundary` or `sensitive-path` leg gives `quick` instead of `full`, on both passes and in the tripwire. Any other holding leg still gives `full`, and `--tier full` stays absolute. `resolve-depth` then reports `floor_cap: quick`.
+**The lite cap.** When `lite` is authorized for the run, a holding `boundary` or `sensitive-path` leg gives `quick` instead of `full`, on both passes and in the tripwire. Any other holding leg still gives `full`, and `--tier full` stays absolute. `resolve-depth` then reports `floor_cap: quick`.
 
 Batch membership does not change a task's depth: a batched task is reviewed at its own resolved depth.
 
 **The `lite` grant.** A task resolves `lite` only when all of these hold:
 
-1. **The operator authorized it**, by typing `--lite` or `--tier lite`, or through `implement_mode: lite` for the spec's risk level when no `--tier` was passed. An agent never adds the flag on its own judgment, and `--tier quick` or `--tier full` is the per-run opt-out from a policy authorization. A policy-sourced run prints `lite authorized via policy` at the start and in the run summary.
+1. **The operator authorized it**, by typing `--lite` or `--tier lite`, or through the project-wide `implement_mode: lite` when no `--tier` was passed. An agent never adds the flag on its own judgment, and `--tier quick` or `--tier full` is the per-run opt-out from a policy authorization. A policy-sourced run prints `lite authorized via policy` at the start and in the run summary.
 2. **Route made it eligible.** `liteEligible(entry)` in `lib/implement/review-depth.mjs` holds: the task has a routing entry routed `auto-agent` or `assisted-agent`. Scores are not consulted. A missing entry is denied `no-routing-entry` and a `human-only` entry `floor:routing`. An `assisted-agent` task granted `lite` keeps its human checkpoint before the commit. `/adev:route` prints how many tasks pass as `lite-eligible: <count> of <total>`. That count is a signal, never an authorization.
-3. **The spec is not high-risk** and no floor leg holds.
+3. **No floor leg holds.**
 4. **The run is not `--parallel`.**
+
+A spec's `risk_level` does not change a task's review depth: a task on a high-risk spec resolves exactly as one with the same routing, flags and paths on any other spec. `risk_level` still drives `/adev:review-specs` (`review_mode`), `/adev:validate` (`validate_mode`), `/adev:route`'s secondary override and test depth.
 
 Governance inputs come from one commit. The implement skill's landing step, `adev implement land-artifacts`, first commits the spec's lifecycle files (the spec, its review and blockers files, the plan, the routing sidecar and the lifecycle logs) that are untracked or changed; then `adev implement check-flags` captures `run_base` (`HEAD` at that point). Every depth call reads `risk-policies.yaml`, `boundaries.yaml`, the sensitive paths and the routing sidecar from that commit, so an inline task cannot change the inputs to its own resolution. `ROUTING_SIDECAR_MISSING` remains for a sidecar that could not be landed, for example a gitignored one: no task is granted `lite` and the run reports the warning.
 
@@ -125,7 +126,7 @@ Governance inputs come from one commit. The implement skill's landing step, `ade
 - A **declared governance edit** (a declared context-index file, the run's plan file or its `.routing.json` sidecar) changed beyond allowed bookkeeping escalates it to `quick` (leg `declared-governance`). Declaring a governance file does not exempt its edit; declared bookkeeping and declared research or hygiene records leave the task `lite` and are not listed.
 - Any other undeclared path is an **advisory**, not an escalation: the task stays `lite`, the path is counted and listed in `undeclared_count` and `undeclared_paths`, the run reports `LITE_UNDECLARED_PATHS`, and `/adev:validate` shows an advisory row naming the paths. Writes under a context index's `research/`, `hygiene/blockers/` or `hygiene/recoveries/` are advisories too.
 
-Exempt paths, which are neither escalated nor listed, are those under `tests/` or `docs/`, `*.test.<ext>` and `*.spec.<ext>` source files, `README.md` files, allowed bookkeeping, and exact provider mirror regenerations: a file under `providers/*/skills/` whose bytes are exactly what `scripts/sync-provider-skills.mjs` writes from a canonical skill file the task declared or touched. A symlink, a gitlink and a malformed path are never exempt. An escalation reports `LITE_TRIPWIRE_ESCALATED` and runs the escalated level's review loop. Escalation only goes up, and a tripwire escalation is to `quick`; only a `routing`, `critical-finding` or `risk-level` leg would give `full`.
+Exempt paths, which are neither escalated nor listed, are those under `tests/` or `docs/`, `*.test.<ext>` and `*.spec.<ext>` source files, `README.md` files, allowed bookkeeping, and exact provider mirror regenerations: a file under `providers/*/skills/` whose bytes are exactly what `scripts/sync-provider-skills.mjs` writes from a canonical skill file the task declared or touched. A symlink, a gitlink and a malformed path are never exempt. An escalation reports `LITE_TRIPWIRE_ESCALATED` and runs the escalated level's review loop. Escalation only goes up, and a tripwire escalation is to `quick`; only a `routing` or `critical-finding` leg would give `full`.
 
 **After the run.** A run with any `lite` task runs the constitution's quality gates once over the whole run, fail-fast, and a failure stops it with `QUALITY_GATES_FAILED`. The final whole-run review is skipped only when every task resolved `lite`. `/adev:validate` then calls `adev implement lite-report` and lists those tasks as "implemented without per-task review", and its spec-compliance check covers their commits.
 

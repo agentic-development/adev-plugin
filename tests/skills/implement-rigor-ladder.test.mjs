@@ -465,8 +465,9 @@ test("depth contract describes the ladder", () => {
 
 test("depth contract: quick is the baseline, every floor leg is named, full is no longer the default", () => {
   assert.match(depthContract, /`quick` is the baseline/);
-  for (const leg of ["risk-level", "routing", "boundary", "sensitive-path", "critical-finding"])
+  for (const leg of ["routing", "boundary", "sensitive-path", "critical-finding"])
     assert.match(depthContract, new RegExp(`\\| \`${leg}\` \\|`), `floor-leg table row for ${leg}`);
+  assert.doesNotMatch(depthContract, /\| `risk-level` \|/, "the floor-leg table has no risk-level row");
   assert.match(depthContract, /`human-only`/);
   assert.doesNotMatch(depthContract, /`full` \(default/);
   assert.doesNotMatch(depthContract, /nothing in this file modifies it/);
@@ -477,7 +478,7 @@ test("depth contract: lite grant conditions, tripwire bound and LITE_TRIPWIRE_ES
   assert.match(depthContract, /lite-mode\.md/);
   assert.match(depthContract, /LITE_TRIPWIRE_ESCALATED/);
   assert.match(depthContract, /The three tripwire-only legs \(`governance-artifact`,\s+`special-entry`, `declared-governance`\) give `quick` with\s+`floor_cap: null` and never `full`/);
-  assert.match(depthContract, /only a `routing`, `critical-finding` or `risk-level` leg gives `full`/);
+  assert.match(depthContract, /only a `routing` or `critical-finding` leg gives `full`/);
   assert.match(depthContract, /`not-authorized`/);
   assert.match(depthContract, /provisional pass/);
 });
@@ -510,8 +511,8 @@ test("batched-mode: lite members split a group into segments, dispatched interle
   assert.match(batched, /`segment`/);
   assert.match(batched, /more than one batch/);
   assert.match(batched, /reason `lite`/);
-  assert.match(batched, /reason `lite-assumed`/);
-  assert.match(batched, /LITE_AUTHORIZATION_ASSUMED/);
+  assert.doesNotMatch(batched, /lite-assumed/);
+  assert.doesNotMatch(batched, /LITE_AUTHORIZATION_ASSUMED/);
   assert.match(batched, /interleaved in plan order/);
   assert.match(batched, /first member comes up/);
 });
@@ -659,7 +660,7 @@ test("depth contract: the ladder summary, the floor-leg table and the tripwire a
   assert.doesNotMatch(tripSection, /at most two levels/);
   assert.doesNotMatch(tripSection, /any floor leg gives `full`/);
   assert.match(tripSection, /`sensitive-path` or `boundary` leg gives `quick` with `floor_cap: "quick"`/);
-  assert.match(tripSection, /only a `routing`, `critical-finding` or `risk-level` leg gives `full`/);
+  assert.match(tripSection, /only a `routing` or `critical-finding` leg gives `full`/);
 
   const full = subsection(depthContract, "### `full`");
   assert.doesNotMatch(full, /tripwire escalation on a sensitive or boundary path/);
@@ -722,7 +723,8 @@ test("depth contract: §2 and §5 summaries match the resolver (BEH-4, BEH-7)", 
   assert.match(floor, /gitignored/);
   const fin = subsection(depthContract, "## 5.");
   assert.ok(fin, "missing `## 5.`");
-  assert.match(fin, /`risk-level`, `routing` and `critical-finding`/);
+  assert.match(fin, /`routing` and `critical-finding` are evaluated as on any final pass/);
+  assert.doesNotMatch(fin, /`risk-level`, `routing`/);
   assert.match(fin, /gitignored paths\s+written since[^.]*`in_progress`/);
   assert.match(fin, /anywhere in the tree/);
   assert.match(fin, /A special entry or a malformed\s+path is never exempt/);
@@ -819,7 +821,7 @@ test("lite-mode names LITE_UNDECLARED_PATHS and the undeclared advisory (BEH-10)
   assert.match(trip, /LITE_UNDECLARED_PATHS/);
   assert.match(trip, /the task stays `lite`, the result carries `undeclared_count` and `undeclared_paths`/);
   assert.match(trip, /`governance-artifact`[^\n]*`special-entry`[^\n]*`floor_cap: null`/);
-  assert.match(trip, /Only a `routing`, `critical-finding` or `risk-level` leg gives `full`/);
+  assert.match(trip, /Only a `routing` or `critical-finding` leg gives `full`/);
 });
 
 test("the implement skill surfaces no longer name the retired leg", () => {
@@ -842,4 +844,51 @@ test("no *.md or *.mjs file under skills/, docs/ or lib/ names scope-mismatch", 
   };
   for (const root of ["skills", "docs", "lib"]) walk(join(PLUGIN_ROOT, root));
   assert.deepEqual(hits, []);
+});
+
+// The implement review-depth ladder has no `risk-level` floor leg and no
+// `high-risk` lite denial. lib/test-strategies/ is excluded: the test-depth
+// floor keeps its own `risk-level` leg.
+test("no lib/ module emits a risk-level floor leg or a high-risk lite denial", () => {
+  const files = [];
+  const walk = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) {
+        if (p !== join(PLUGIN_ROOT, "lib", "test-strategies")) walk(p);
+      } else if (e.name.endsWith(".mjs")) files.push(p);
+    }
+  };
+  walk(join(PLUGIN_ROOT, "lib"));
+  assert.ok(files.length > 0);
+  const hits = files.filter((f) => /['"]risk-level['"]|['"]high-risk['"]/.test(readFileSync(f, "utf8")));
+  assert.deepEqual(hits, []);
+});
+
+test("the EV-5 replay and A/B harness take no highRisk depth input", () => {
+  for (const name of ["run-ab-eval.mjs", "replay-distribution.mjs"]) {
+    const text = readFileSync(join(PLUGIN_ROOT, "tests", "evals", "implement-rigor-ladder", name), "utf8");
+    assert.doesNotMatch(text, /\bhighRisk\b/, name);
+  }
+});
+
+test("implement skill files name no high-risk lite denial and no risk-level floor-leg row", () => {
+  const files = [];
+  const walk = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (e.isDirectory()) walk(join(dir, e.name));
+      else if (e.name.endsWith(".md")) files.push(join(dir, e.name));
+    }
+  };
+  walk(join(PLUGIN_ROOT, "skills", "implement"));
+  for (const f of files) {
+    const text = readFileSync(f, "utf8");
+    assert.doesNotMatch(text, /\| `risk-level` \|/, `${f}: risk-level floor-leg row`);
+    assert.doesNotMatch(text, /lite_denied[^\n]*`high-risk`/, `${f}: high-risk lite_denied value`);
+  }
+  const at = depthContract.indexOf("- `lite_denied` names the first failing condition:");
+  assert.ok(at !== -1, "missing the lite_denied value list");
+  const denied = depthContract.slice(at, depthContract.indexOf("\n- ", at + 1));
+  assert.match(denied, /`not-authorized`,\s+`no-routing-entry`, `floor:<leg>` or `parallel`/);
+  assert.doesNotMatch(denied, /`high-risk`/);
 });

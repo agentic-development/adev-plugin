@@ -211,6 +211,33 @@ Spec: `.context-index/specs/features/implementation/implement-rigor-ladder-rev-9
 - **Superseded clauses.** The base spec's BEH-12 non-interactive default (the preset's non-`lite` value, `lite` written only by a typed choice or `--mode lite`) and its menu default; the base spec's and this ADR's naming of `quick` as the default, for projects initialised under revision 9; Step 3's all-`lite` skip, which revisions 1–8 relied on with `/adev:validate` covering those tasks (validate's coverage now stands in addition); and the final reviewer's single pass with no review loop. The base, rev-6, rev-7 and rev-8 specs are immutable and are not edited.
 - **Standing authorization.** The mitigations listed under "A committed `implement_mode: lite` is standing authorization" gain a fifth: every full-plan run ends with one final review.
 
+### Amendment: revision 10 — routing, not risk_level, decides implement depth (2026-12-06)
+
+Recorded by `implement-rigor-ladder-rev-10-unwire-risk-level.spec.md`. `/adev:implement` no longer reads the spec's `risk_level` for per-task review depth. The baseline and the `lite` authorization come from one project-wide `policies.medium.implement_mode`, and the floor legs are `routing`, `boundary`, `sensitive-path` and `critical-finding`.
+
+**Supersedes in this ADR.**
+
+- The high-risk floor: Decision item 1's "a high-risk spec on a task not routed `auto-agent`" leg (`risk-level`) is removed. A task on a high-risk spec resolves as one with the same routing, flags and paths on any other spec.
+- The rule that a high-risk `auto-agent` task resolves `quick` and is never granted `lite` (Decision items 2 and 3, and the revision-4 amendment's "on a spec that is not high-risk"). The `lite` grant and the lite cap now apply on every spec.
+- The Consequences advice to set `high.implement_mode: full`, and the mitigation "`high` can never be set to `lite`". `high.implement_mode` is no longer read by implement.
+- Revision 9's DEC-1 fallback "with no `implement_mode` for the spec's level" now reads the project-wide `medium` row, and its `high` row staying `quick` no longer affects implement.
+- The replacement opt-out is `policies.medium.implement_mode: full` for the project, or `--tier full` for one run.
+
+**Supersedes in shipped specs.** Their text is not edited; this note registers the supersession.
+
+- `graduated-review-depth-rev-13-rigor-ladder.spec.md`: the `risk-level` entry in its floor-leg list, and the high-risk condition of its lite-grant sentence and lite cap.
+- `graduated-rigor-tiers-rev-4-lite-tier.spec.md`: the `LITE_NOT_ALLOWED_FOR_HIGH` clause of its policy-validation bullet and the matching acceptance criterion. `high.implement_mode: lite` is accepted, and `INVALID_TIER` still fires for a value outside `full | quick | lite`.
+- `batched-task-dispatch-rev-2-resolved-depth.spec.md`: only the "Assumed authorization" paragraph, `LITE_AUTHORIZATION_ASSUMED`, the `lite-assumed` solo reason and the "any level when the spec cannot be resolved" qualifier of its `--run-base` rule. Its Segment rule and Batch verification paragraphs stand.
+- The base spec's `implement-lite-refused-high-risk` plugin eval case, which asserted the retired `high-risk` denial. It is retired.
+
+**Reason.** The study in `.context-index/research/spec-risk-level-vs-routing-classification.md` found that the second reviewer `full` adds was the only stage to send a task back in 3–6% of tasks. For the 20 tasks forced to `full` by `risk-level` alone the figure was 10% (2 of 20), and on fde-core's 89 full-reviewed `high` tasks it was 4.5%. Routing already carries the level: `/adev:route`'s secondary override puts every task on a `risk_level: high` spec at `assisted-agent` or higher.
+
+**Accepted residual risk (BD-2).** Routing is now the only per-task backstop for a high-risk spec. The route override is LLM-scored and lives in `.routing.json`, so a stale or hand-edited sidecar that routes a high-spec task `auto-agent` runs `lite` with no reviewer, and no deterministic backstop is added. An `assisted-agent` task granted `lite` keeps its human checkpoint: the rule is keyed on `selected_agent` in `skills/implement/references/lite-mode.md:55` ("For a task routed `assisted-agent`, present the diff … and wait for approval"). `lib/cli/implement.mjs` does not enforce that checkpoint; it is a skill rule, not a verb check.
+
+**BD-1.** `policies.high.implement_mode` and `policies.low.implement_mode` stay legal and are ignored by implement. `adev implement check-flags` adds a non-fatal `IMPLEMENT_MODE_IGNORED` warning when either differs from `medium`.
+
+**Unchanged.** `risk_level` still drives `/adev:review-specs` `review_mode`, `/adev:validate` `validate_mode`, `/adev:route`'s secondary override and test depth.
+
 ## Alternatives Considered
 
 - **Only fix `scope-mismatch`.** This makes `quick` reachable, but offers no path to harness-native speed. It is included here as one step of the ladder.

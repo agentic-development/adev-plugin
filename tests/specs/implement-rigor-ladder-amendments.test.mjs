@@ -231,6 +231,41 @@ test('ADR 0020 records the revision-4 notes in Consequences', () => {
   }
 });
 
+test('ADR 0020 registers the revision-10 supersessions', () => {
+  const adr = readFileSync(ADR, 'utf8');
+  const note = section(adr, '### Amendment: revision 10 — routing, not risk_level, decides implement depth (2026-12-06)');
+  assert.ok(section(adr, '## Consequences').includes(note), 'the revision-10 note sits inside Consequences');
+  for (const re of [
+    /graduated-review-depth-rev-13-rigor-ladder\.spec\.md/,
+    /graduated-rigor-tiers-rev-4-lite-tier\.spec\.md/,
+    /batched-task-dispatch-rev-2-resolved-depth\.spec\.md/,
+    /LITE_NOT_ALLOWED_FOR_HIGH/,
+    /LITE_AUTHORIZATION_ASSUMED/,
+    /lite-assumed/,
+    /Segment rule/,
+    /Batch verification/,
+    /policies\.medium\.implement_mode: full/,
+    /--tier full/,
+    /implement-lite-refused-high-risk/,
+    /3–6%/,
+    /residual risk/i,
+    /IMPLEMENT_MODE_IGNORED/,
+  ]) {
+    assert.match(note, re);
+  }
+});
+
+test('the specs revision 10 supersedes are not edited: each matches HEAD byte for byte', () => {
+  for (const rel of [
+    '.context-index/specs/features/implementation/graduated-review-depth-rev-13-rigor-ladder.spec.md',
+    '.context-index/specs/cross-cutting/graduated-rigor-tiers-rev-4-lite-tier.spec.md',
+    '.context-index/specs/features/implementation/batched-task-dispatch-rev-2-resolved-depth.spec.md',
+  ]) {
+    const committed = execFileSync('git', ['show', `HEAD:${rel}`], { cwd: PLUGIN_ROOT, encoding: 'utf8' });
+    assert.equal(sha256(readFileSync(join(PLUGIN_ROOT, rel), 'utf8')), sha256(committed), `${rel} differs from HEAD`);
+  }
+});
+
 test('ADR 0020 status is Accepted', () => {
   const head = readFileSync(ADR, 'utf8').slice(0, 800);
   assert.match(head, /##\s+Status\s*\n+\*\*Accepted\*\* \(2026-11-26\)/);

@@ -54,8 +54,10 @@ test("resolve-depth documents its output fields, source values and warnings", ()
   const s = resolveDepthSection(read("docs/cli-reference.md"));
   for (const field of ["lite_denied", "lite_source", "escalated_from", "floor_cap", "review_cycles"])
     assert.ok(s.includes(`\`${field}\``), field);
-  for (const v of ["not-authorized", "no-routing-entry", "high-risk", "floor:<leg>", "parallel"])
+  for (const v of ["not-authorized", "no-routing-entry", "floor:<leg>", "parallel"])
     assert.ok(s.includes(`\`${v}\``), v);
+  assert.ok(!s.includes("`high-risk`"), "high-risk is not a lite_denied value");
+  assert.doesNotMatch(s, /`risk-level`/);
   assert.doesNotMatch(s, /routing-scores/);
   for (const src of ["tier-full-absolute", "policy-baseline", "default-quick", "lite-grant", "lite-tripwire"])
     assert.ok(s.includes(`\`${src}\``), src);
@@ -72,4 +74,15 @@ test("docs/skill-reference.md documents the three-level --tier on /adev:implemen
   const section = md.slice(start, md.indexOf("\n### ", start + 1));
   assert.match(section, /- `--tier <full\|quick\|lite>`:/);
   assert.doesNotMatch(section, /quick-grant predicate/);
+});
+
+test("docs/getting-started.md no longer ties review depth to a high-risk spec", () => {
+  assert.doesNotMatch(read("docs/getting-started.md"), /high-risk spec/);
+});
+
+test("docs/cli-reference.md documents IMPLEMENT_MODE_IGNORED and drops the retired lite codes", () => {
+  const md = read("docs/cli-reference.md");
+  assert.match(md, /IMPLEMENT_MODE_IGNORED/);
+  for (const code of ["LITE_NOT_ALLOWED_FOR_HIGH", "LITE_AUTHORIZATION_ASSUMED", "lite-assumed"])
+    assert.ok(!md.includes(code), code);
 });

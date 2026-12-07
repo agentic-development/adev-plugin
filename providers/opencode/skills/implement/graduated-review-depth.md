@@ -20,10 +20,12 @@ The verb resolves the depth in this order:
 1. **`--tier full` is absolute.** Every task is `full`, no floor leg is
    consulted and no `lite` is granted.
 2. **Baseline.** `quick` is the baseline. `--tier quick` sets it explicitly
-   and outranks the policy. Otherwise the spec's risk level is looked up in
-   `risk-policies.yaml` (`implement_mode`); a policy `full` makes the baseline
-   `full`, and a policy `lite` is a `quick` baseline that also authorizes the
-   `lite` grant. With no policy value the baseline is `quick`.
+   and outranks the policy. Otherwise the project-wide
+   `policies.medium.implement_mode` in `risk-policies.yaml` is read, whatever
+   the spec's `risk_level`; a policy `full` makes the baseline `full`, and a
+   policy `lite` is a `quick` baseline that also authorizes the `lite` grant.
+   With no policy value the baseline is `quick`. The `high` and `low` rows'
+   `implement_mode` are not read.
 3. **Floor.** Any holding floor leg (section 2) raises the task to `full`,
    except under the lite cap (section 3), where a floor holding only
    `boundary` or `sensitive-path` raises it to `quick`. Floors only escalate.
@@ -40,7 +42,6 @@ and `sensitive-path` give `quick` instead, with `floor_cap: "quick"`:
 
 | Leg | Holds when |
 |---|---|
-| `risk-level` | The spec is `risk_level: high` and the task is not routed `auto-agent`. A high-risk `auto-agent` task resolves `quick` and is never granted `lite` |
 | `routing` | The task's `selected_agent` is `human-only`. An `assisted-agent` task no longer forces `full`; its human checkpoint still applies |
 | `boundary` | A path crosses a governance boundary. The provisional pass checks the declared files; the final pass checks the declared and touched paths together |
 | `sensitive-path` | A path matches the sensitive-path configuration, on the same paths as `boundary` |
@@ -79,27 +80,32 @@ dispatch yet; that decision uses the **final** pass below. A provisional
 hold, checked in this order:
 
 1. The operator authorized `lite`: `--lite` or `--tier lite` on the call, or
-   `implement_mode: lite` for the spec's risk level when no `--tier` was
+   the project-wide `implement_mode: lite` when no `--tier` was
    passed. An explicit `--tier quick` or `--tier full` is the per-run opt-out.
 2. The task is route-eligible: its routing entry is routed `auto-agent` or
    `assisted-agent`. Routing scores are not consulted. A missing entry denies
    with `no-routing-entry`, and a `human-only` entry with `floor:routing`. The
    entry is read from the sidecar committed at `run_base`, not the working tree:
    a routing sidecar not committed at `run_base` denies with `no-routing-entry` and a `ROUTING_SIDECAR_MISSING` warning, for every task.
-3. The spec is not high-risk and no provisional floor leg holds.
+3. No provisional floor leg holds (`boundary`, `sensitive-path`, `routing`).
 4. The run is not `--parallel`.
 
-**The lite cap.** When `lite` is authorized (condition 1) and the spec is not
-high-risk, a holding `boundary` or `sensitive-path` floor leg gives `quick`
-instead of `full`, on both passes and in the `lite` tripwire, and the response
-carries `floor_cap: "quick"`. Any other holding leg (`routing`,
+The spec's `risk_level` is not a condition. An `assisted-agent` task granted
+`lite` keeps its human checkpoint, on a high-risk spec as on any other; since
+`/adev:route` routes every task of a high-risk spec `assisted-agent` or higher,
+that checkpoint is where the level still reaches implement.
+
+**The lite cap.** When `lite` is authorized (condition 1), a holding
+`boundary` or `sensitive-path` floor leg gives `quick` instead of `full`, on
+both passes and in the `lite` tripwire, and the response carries
+`floor_cap: "quick"`. Any other holding leg (`routing`,
 `critical-finding`) gives `full`, and `--tier full` stays absolute. `floor_cap`
 is `null` whenever the cap did not lower the result.
 
 The JSON response carries two fields for the grant:
 
 - `lite_denied` names the first failing condition: `not-authorized`,
-  `no-routing-entry`, `high-risk`, `floor:<leg>` or `parallel`, or `null` when
+  `no-routing-entry`, `floor:<leg>` or `parallel`, or `null` when
   `lite` was granted. Copy every value other than `not-authorized` into the run
   summary with its task id; a `not-authorized` denial is silent. The field is
   meaningful only on the provisional pass and is always `null` on the final
@@ -153,10 +159,10 @@ runs it from `lite-mode.md` §3, before its commit. The tripwire only
 escalates, and always under the lite cap:
 
 - a holding floor leg escalates the task. A `sensitive-path` or `boundary` leg gives `quick` with `floor_cap: "quick"`;
-  only a `routing`, `critical-finding` or `risk-level` leg gives `full`. `sensitive-path` and
+  only a `routing` or `critical-finding` leg gives `full`. `sensitive-path` and
   `boundary` are evaluated on the declared and touched paths together, exempt
   or not, plus gitignored paths written since the task's `in_progress` event;
-  `risk-level`, `routing` and `critical-finding` are evaluated as on any final pass;
+  `routing` and `critical-finding` are evaluated as on any final pass;
 - every touched (never gitignored) path outside the declared set is
   classified by content, by the first rule that matches:
   a symlink or gitlink is a `special-entry` leg; a malformed path (a leading
@@ -223,7 +229,7 @@ depth came from:
 | `source` | Meaning |
 |---|---|
 | `tier-full-absolute` | `--tier full` |
-| `policy-baseline` | `--tier quick`, or the policy's `implement_mode` for the spec's risk level |
+| `policy-baseline` | `--tier quick`, or the project-wide `implement_mode` |
 | `default-quick` | No `--tier` and no policy value: the `quick` fallback |
 | `lite-grant` | A `lite` resolution, on either pass |
 | `lite-tripwire` | A final-pass escalation from `lite` |
@@ -237,8 +243,8 @@ the verb's JSON output, never in the event.
 ### `full`
 
 Reached through `--tier full`, a policy `full` baseline, a floor leg the lite
-cap does not lower, or a `lite` tripwire escalation on a `routing`,
-`critical-finding` or `risk-level` leg. Run Step 2f
+cap does not lower, or a `lite` tripwire escalation on a `routing` or
+`critical-finding` leg. Run Step 2f
 (Stage 1: Spec Compliance) then Step 2g (Stage 2: Code Quality) exactly as
 written in `SKILL.md`. Behavior on this path is byte-identical to the
 pre-graduated flow.
