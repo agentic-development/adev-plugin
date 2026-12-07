@@ -217,8 +217,8 @@ can be any tier.
 
 | Tier | Every risk level gets | Reviewer/check registry effect |
 |---|---|---|
-| `prototype` | `require_hitl_approval: false`, `review_mode`/`validate_mode`/`implement_mode: quick`, `test_depth: minimal` (review is never skipped — just fast) | Bundled reviewers softened to `severity_cap: warning`; `validate.check-11-visual-verification` disabled; spec/constitution compliance downgraded to `warning` |
-| `standard` (default) | The framework defaults: `review_mode`/`validate_mode: full` for `high` and `medium` and `quick` for `low`; `implement_mode: quick` at every level (the `risk-level` floor still gives a high-risk task not routed `auto-agent` the `full` review); `test_depth` `thorough`/`standard`/`minimal`; `require_hitl_approval` only for `high` | No overlay — the bundled domain default runs exactly as documented above |
+| `prototype` | `require_hitl_approval: false`, `review_mode`/`validate_mode: quick`, `implement_mode: lite` for `medium` and `low` and `quick` for `high`, `test_depth: minimal` (review is never skipped — just fast) | Bundled reviewers softened to `severity_cap: warning`; `validate.check-11-visual-verification` disabled; spec/constitution compliance downgraded to `warning` |
+| `standard` (default) | The framework defaults: `review_mode`/`validate_mode: full` for `high` and `medium` and `quick` for `low`; `implement_mode: lite` for `medium` and `low` and `quick` for `high` (the `risk-level` floor still gives a high-risk task not routed `auto-agent` the `full` review); `test_depth` `thorough`/`standard`/`minimal`; `require_hitl_approval` only for `high` | No overlay — the bundled domain default runs exactly as documented above |
 | `strict` | `require_hitl_approval: true`, `review_mode`/`validate_mode`/`implement_mode: full`, `test_depth: thorough` | `structural-architect`/`security-reviewer` re-enabled (off by default in the bundled `software` domain); three checks escalated to `error`; a `project.strict-compliance` stub check appended |
 
 The choice is written to `manifest.yaml` as a top-level `risk_tier: <name>` key (a project with no
@@ -231,9 +231,11 @@ already materialized is not yet a supported re-adoption flow — see
 The test-depth floor raises a task's assigned depth to `thorough` when its target paths match
 a sensitive-path pattern. The built-in `DEFAULT_SENSITIVE_PATHS` set (auth, crypto, secrets,
 credentials, `.env*`, key/cert files, this project's own `governance/**` and
-`.github/workflows/**`) always applies. `governance/sensitive-paths.yaml` is optional and can
-only **extend** that set — the effective set is `DEFAULT_SENSITIVE_PATHS ∪ configured`, and
-configuration can never shrink it below the built-in default:
+`.github/workflows/**`, and the hook locations `.githooks/**`, `.husky/**`,
+`.claude/settings*.json` and `.claude/hooks/**`) always applies. A bare `hooks/**` is left to
+project configuration, because it would match application folders such as `src/hooks/`.
+`governance/sensitive-paths.yaml` is optional and can only **extend** that set — the effective
+set is `DEFAULT_SENSITIVE_PATHS ∪ configured`, and configuration can never shrink it below the built-in default:
 
 ```yaml
 # governance/sensitive-paths.yaml — optional, extend-only

@@ -223,6 +223,7 @@ test('finalizeReleaseReplayRun records hidden_probes, upstream_defects, cost_usd
         source: 'policy-baseline',
         floor_legs: ['sensitive-path'],
         floor_cap: 'quick',
+        undeclared_paths: null,
         reviewed: true,
         cycles: 2,
         findings: 1,

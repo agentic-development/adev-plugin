@@ -92,14 +92,14 @@ test('reportReviewDepthResolved writes a well-formed review_depth_resolved event
   try {
     reportReviewDepthResolved(root, SPEC, {
       plan: 'p.plan.md', task_id: 't1', pass: 'final', depth: 'full',
-      source: 'floor', floor_applied: true, floor_legs: ['scope-mismatch'],
+      source: 'floor', floor_applied: true, floor_legs: ['governance-artifact'],
     });
     const state = currentState(root, SPEC);
     const key = state.reviewDepthResolutions['p.plan.md::t1::final'];
     assert.equal(key.depth, 'full');
     assert.equal(key.source, 'floor');
     assert.equal(key.floor_applied, true);
-    assert.deepEqual(key.floor_legs, ['scope-mismatch']);
+    assert.deepEqual(key.floor_legs, ['governance-artifact']);
   } finally { cleanupTempDir(root); }
 });
 
@@ -112,7 +112,7 @@ test('projection folds review_depth_resolved under reviewDepthResolutions, keyed
     });
     reportReviewDepthResolved(root, SPEC, {
       plan: 'p.plan.md', task_id: 't1', pass: 'final', depth: 'full',
-      source: 'floor', floor_applied: true, floor_legs: ['scope-mismatch'],
+      source: 'floor', floor_applied: true, floor_legs: ['governance-artifact'],
     });
     const state = currentState(root, SPEC);
     const provisional = state.reviewDepthResolutions['p.plan.md::t1::provisional'];
@@ -131,7 +131,7 @@ test('duplicate (plan, task_id, pass) events fold last-wins', () => {
     });
     reportReviewDepthResolved(root, SPEC, {
       plan: 'p.plan.md', task_id: 't1', pass: 'final', depth: 'full',
-      source: 'floor', floor_applied: true, floor_legs: ['scope-mismatch'],
+      source: 'floor', floor_applied: true, floor_legs: ['governance-artifact'],
     });
     const state = currentState(root, SPEC);
     assert.equal(state.reviewDepthResolutions['p.plan.md::t1::final'].depth, 'full', 'last wins');
@@ -190,4 +190,90 @@ test('depth values outside full|quick|lite are still refused, including case var
     }
     assert.deepEqual(readEvents(root, SPEC), []);
   } finally { cleanupTempDir(root); }
+});
+
+const LITE_FINAL = {
+  plan: 'p.plan.md', task_id: 't1', pass: 'final', depth: 'lite',
+  source: 'lite-grant', floor_applied: false, floor_legs: [],
+};
+
+test('a valid undeclared_count / undeclared_paths pair is written and read back', (t) => {
+  const root = project();
+  t.after(() => cleanupTempDir(root));
+  reportReviewDepthResolved(root, SPEC, {
+    ...LITE_FINAL, undeclared_count: 3, undeclared_paths: ['app/x.mjs', 'lib/y.mjs'],
+  });
+  const [ev] = readEvents(root, SPEC).filter((e) => e.event === 'review_depth_resolved');
+  assert.equal(ev.undeclared_count, 3);
+  assert.deepEqual(ev.undeclared_paths, ['app/x.mjs', 'lib/y.mjs']);
+  assert.deepEqual(runEventSchemaValid({ event: ev }), { fired: false });
+});
+
+test('an undeclared count above the listed paths is accepted (unlisted paths)', (t) => {
+  const root = project();
+  t.after(() => cleanupTempDir(root));
+  reportReviewDepthResolved(root, SPEC, {
+    ...LITE_FINAL, undeclared_count: 3, undeclared_paths: ['app/x.mjs'],
+  });
+  const [ev] = readEvents(root, SPEC);
+  assert.equal(ev.undeclared_count, 3);
+  assert.deepEqual(ev.undeclared_paths, ['app/x.mjs']);
+});
+
+test('an event without the undeclared keys keeps its exact key set', (t) => {
+  const root = project();
+  t.after(() => cleanupTempDir(root));
+  reportReviewDepthResolved(root, SPEC, LITE_FINAL);
+  const [ev] = readEvents(root, SPEC);
+  assert.deepEqual(
+    Object.keys(ev).filter((k) => k !== 'ts').sort(),
+    ['depth', 'event', 'floor_applied', 'floor_legs', 'pass', 'plan', 'source', 'task_id'],
+  );
+});
+
+test('reportReviewDepthResolved refuses each invalid undeclared value and writes nothing', (t) => {
+  const root = project();
+  t.after(() => cleanupTempDir(root));
+  const twentyOne = Array.from({ length: 21 }, (_, i) => `src/f${i}.mjs`);
+  const bad = {
+    '21 paths': { undeclared_count: 21, undeclared_paths: twentyOne },
+    'non-string entry': { undeclared_count: 1, undeclared_paths: [42] },
+    'empty entry': { undeclared_count: 1, undeclared_paths: [''] },
+    'control character': { undeclared_count: 1, undeclared_paths: ['src/a\nb.mjs'] },
+    'C1 character': { undeclared_count: 1, undeclared_paths: ['src/a\u009bb.mjs'] },
+    'DEL character': { undeclared_count: 1, undeclared_paths: ['src/a\u007fb.mjs'] },
+    pipe: { undeclared_count: 1, undeclared_paths: ['src/a|b.mjs'] },
+    bracket: { undeclared_count: 1, undeclared_paths: ['app/[id]/page.tsx'] },
+    backtick: { undeclared_count: 1, undeclared_paths: ['src/a`b.mjs'] },
+    'angle bracket': { undeclared_count: 1, undeclared_paths: ['src/<a>.mjs'] },
+    'comma-space': { undeclared_count: 1, undeclared_paths: ['src/a, b.mjs'] },
+    'dotdot segment': { undeclared_count: 1, undeclared_paths: ['src/../x.mjs'] },
+    'dot segment': { undeclared_count: 1, undeclared_paths: ['src/./x.mjs'] },
+    'empty segment': { undeclared_count: 1, undeclared_paths: ['src//x.mjs'] },
+    'leading slash': { undeclared_count: 1, undeclared_paths: ['/etc/x'] },
+    'over 512 bytes': { undeclared_count: 1, undeclared_paths: [`src/${'a'.repeat(509)}`] },
+    'count zero': { undeclared_count: 0, undeclared_paths: [] },
+    'count below path count': { undeclared_count: 1, undeclared_paths: ['a.mjs', 'b.mjs'] },
+    'non-integer count': { undeclared_count: 1.5, undeclared_paths: ['a.mjs'] },
+    'count without paths': { undeclared_count: 1 },
+    'paths without count': { undeclared_paths: ['a.mjs'] },
+    'paths not an array': { undeclared_count: 1, undeclared_paths: 'a.mjs' },
+  };
+  for (const [label, extra] of Object.entries(bad)) {
+    assert.throws(
+      () => reportReviewDepthResolved(root, SPEC, { ...LITE_FINAL, ...extra }),
+      (err) => err.code === 'EVENT_SCHEMA_INVALID',
+      `expected refusal for ${label}`,
+    );
+  }
+  assert.deepEqual(readEvents(root, SPEC), []);
+});
+
+test('a 512-byte undeclared path is accepted at the cap', (t) => {
+  const root = project();
+  t.after(() => cleanupTempDir(root));
+  const atCap = `src/${'a'.repeat(508)}`;
+  assert.equal(Buffer.byteLength(atCap, 'utf8'), 512);
+  reportReviewDepthResolved(root, SPEC, { ...LITE_FINAL, undeclared_count: 1, undeclared_paths: [atCap] });
+  assert.deepEqual(readEvents(root, SPEC)[0].undeclared_paths, [atCap]);
 });

@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "_generated_by": "/adev:route — do not hand-edit; re-run instead.",
+  "entries": [
+    {
+      "task_id": "t1",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.8,
+        "blast_radius": 0.6,
+        "novelty": 0.8
+      },
+      "rationale": "BEH-12 delta and the plan pin every value, message and test line; in-place edit of an existing init verb and its skill step with existing tests, spanning lib/cli, skills/init and scripted mirrors."
+    },
+    {
+      "task_id": "t2",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.8,
+        "blast_radius": 0.8,
+        "novelty": 0.8
+      },
+      "rationale": "Template value and header edits with exact assertions (RI-4 flatten helper and control); the end-to-end resolve-depth case reuses makeFixture as neighbouring cases do."
+    },
+    {
+      "task_id": "t3",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.6,
+        "novelty": 0.6
+      },
+      "rationale": "New fail-closed CLI verb composing tripwire predicates, run_base governance reads and raw -z staged-set parsing; land-artifacts and lite-report are precedent but no golden sample, and it adds an export to review-depth.mjs."
+    },
+    {
+      "task_id": "t4",
+      "selected_agent": "assisted-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.6,
+        "blast_radius": 0.6,
+        "novelty": 0.6
+      },
+      "rationale": "BEH-20 is fully specified, but it rewrites implement's final-review protocol (fix loop, guard branch, halt, resume bound) across four skill files plus eight mirrors; a checkpoint guards core orchestration text."
+    },
+    {
+      "task_id": "t5",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.8,
+        "blast_radius": 0.6,
+        "novelty": 0.8
+      },
+      "rationale": "One added BLOCKED bullet with exact wording and a scoped existing bullet (RI-5, WR-3), plus a validate row text change; extends an existing skill-text test across build and validate charters."
+    },
+    {
+      "task_id": "t6",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 0.8,
+        "pattern_coverage": 0.8,
+        "blast_radius": 0.6,
+        "novelty": 1
+      },
+      "rationale": "Mechanical docs and SKILL.md description restatements of the new default with one pinned docs assertion; wording is described rather than given verbatim, across docs and skills/implement."
+    },
+    {
+      "task_id": "t7",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.8,
+        "blast_radius": 0.8,
+        "novelty": 0.8
+      },
+      "rationale": "Docs sweep in three docs files plus the D1-D4 predicate test with spec-defined patterns and negative controls, extending an existing docs test that already uses section and help helpers."
+    },
+    {
+      "task_id": "t8",
+      "selected_agent": "auto-agent",
+      "scores": {
+        "spec_completeness": 1,
+        "pattern_coverage": 0.8,
+        "blast_radius": 0.8,
+        "novelty": 0.8
+      },
+      "rationale": "ADR revision-9 section and spec closing correction following the rev-6/7/8 sections in the same ADR; declared governance edits, so a lite grant escalates to quick at the tripwire as the plan expects."
+    }
+  ]
+}

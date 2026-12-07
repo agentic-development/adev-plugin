@@ -22,16 +22,30 @@ function presetPolicies(tier) {
   return loadRiskTierConfig(tier, "risk-policies", PLUGIN_ROOT).policies;
 }
 
+// The comment lines before `policies:`, each stripped of its leading `#` and
+// whitespace and joined with single spaces, so a phrase the template wraps
+// across a comment line break still matches.
+function flatHeader(text) {
+  const lines = text.split(/\r?\n/);
+  const end = lines.findIndex((l) => /^policies:/.test(l));
+  return lines
+    .slice(0, end < 0 ? lines.length : end)
+    .filter((l) => /^\s*#/.test(l))
+    .map((l) => l.replace(/^\s*#\s*/, "").trim())
+    .filter((l) => l !== "")
+    .join(" ");
+}
+
 function implementModes(policies) {
   return Object.fromEntries(RISK_LEVELS.map((level) => [level, policies[level].implement_mode]));
 }
 
 describe("preset implement_mode values", () => {
-  it("standard template: quick at every level (risk-level floor still forces full for non-auto-agent high-risk tasks)", () => {
+  it("standard template: lite for medium and low, quick for high", () => {
     assert.deepEqual(implementModes(presetPolicies("standard")), {
       high: "quick",
-      medium: "quick",
-      low: "quick",
+      medium: "lite",
+      low: "lite",
     });
   });
 
@@ -40,11 +54,11 @@ describe("preset implement_mode values", () => {
     assert.deepEqual(presetPolicies("standard"), direct);
   });
 
-  it("prototype preset is already quick at every level and unchanged (CON-4)", () => {
+  it("prototype preset: lite for medium and low, quick for high", () => {
     assert.deepEqual(implementModes(presetPolicies("prototype")), {
       high: "quick",
-      medium: "quick",
-      low: "quick",
+      medium: "lite",
+      low: "lite",
     });
   });
 
@@ -57,15 +71,31 @@ describe("preset implement_mode values", () => {
     }
   });
 
-  it("no preset ships lite (lite arrives only through BEH-12)", () => {
+  it("lite appears only as implement_mode for medium and low, and never in strict", () => {
     for (const tier of Object.keys(PRESET_FILES)) {
       const policies = presetPolicies(tier);
       for (const [level, entry] of Object.entries(policies)) {
         for (const [field, value] of Object.entries(entry)) {
-          assert.notEqual(value, "lite", `${tier}: ${level}.${field}`);
+          if (value !== "lite") continue;
+          assert.notEqual(tier, "strict", `strict: ${level}.${field}`);
+          assert.equal(field, "implement_mode", `${tier}: ${level}.${field}`);
+          assert.notEqual(level, "high", `${tier}: ${level}.${field}`);
         }
       }
     }
+  });
+
+  it("the standard template header states the current lite behaviour, matched across comment line breaks", () => {
+    const flat = flatHeader(readFileSync(PRESET_FILES.standard, "utf8"));
+    assert.doesNotMatch(flat, /set only by an operator/);
+    assert.doesNotMatch(flat, /never `\*\.spec\.md`/);
+    assert.doesNotMatch(flat, /`\*\.spec\.md`, `\.context-index\/` or symlinks/);
+    assert.match(flat, /final review/);
+  });
+
+  it("flatHeader joins a phrase split across comment lines (positive control)", () => {
+    const flat = flatHeader("# lite is never valid for high, and is set only\n# by an operator's choice (x).\npolicies:\n");
+    assert.match(flat, /set only by an operator/);
   });
 
   it("every preset declares implement_mode explicitly at every level, so no level relies on the resolver fallback", () => {

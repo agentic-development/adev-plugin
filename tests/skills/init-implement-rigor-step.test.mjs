@@ -66,5 +66,7 @@ test("the step runs without --mode only when no operator can answer", () => {
 test("the step does not tell the agent to pick lite on its behalf", () => {
   const s = section();
   assert.doesNotMatch(s, /adev init prompt implement-rigor --mode lite/);
-  assert.match(s, /[Nn]ever supply `lite` on the operator's behalf/);
+  assert.doesNotMatch(s, /on the operator.s behalf/);
+  assert.match(s, /project default/);
+  assert.match(s, /`lite` for `medium` and `low`/);
 });
