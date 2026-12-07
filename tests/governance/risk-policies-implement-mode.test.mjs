@@ -27,8 +27,8 @@ const row = (review, validate, implement, depth, hitl) => ({
 
 const standardPolicies = {
   high: row("full", "full", "quick", "thorough", true),
-  medium: row("full", "full", "quick", "standard", false),
-  low: row("quick", "quick", "quick", "minimal", false),
+  medium: row("full", "full", "lite", "standard", false),
+  low: row("quick", "quick", "lite", "minimal", false),
 };
 
 // documentsMediumRule: whether the file's header carries the implement_mode
@@ -37,11 +37,7 @@ const POLICY_FILES = {
   live: {
     segments: [".context-index", "governance", "risk-policies.yaml"],
     documentsMediumRule: true,
-    expected: {
-      high: standardPolicies.high,
-      medium: row("full", "full", "lite", "standard", false),
-      low: row("quick", "quick", "lite", "minimal", false),
-    },
+    expected: standardPolicies,
   },
   standard: {
     segments: ["templates", "risk-policies-template.yaml"],
@@ -53,8 +49,8 @@ const POLICY_FILES = {
     documentsMediumRule: false,
     expected: {
       high: row("quick", "quick", "quick", "minimal", false),
-      medium: row("quick", "quick", "quick", "minimal", false),
-      low: row("quick", "quick", "quick", "minimal", false),
+      medium: row("quick", "quick", "lite", "minimal", false),
+      low: row("quick", "quick", "lite", "minimal", false),
     },
   },
   strict: {

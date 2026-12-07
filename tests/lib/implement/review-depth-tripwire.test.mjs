@@ -289,7 +289,7 @@ test("a risk-policies.yaml edit carries both governance-artifact and sensitive-p
   });
 });
 
-test("RI-1: a risk-level leg on the final pass gives full alongside the new legs", () => {
+test("RI-1: a high-risk spec adds no leg on the final pass; the governance edit alone gives quick", () => {
   withRepo({}, (dir) => {
     const base = snapshotWorkingTree(dir);
     write(dir, ".context-index/notes.md");
@@ -297,7 +297,7 @@ test("RI-1: a risk-level leg on the final pass gives full alongside the new legs
       spec: { risk_level: "high", specPath: SPEC_PATH },
       routingEntry: { selected_agent: "assisted-agent" },
     });
-    assert.deepEqual(outcome(r), escalated("full", ["risk-level", "governance-artifact"]));
+    assert.deepEqual(outcome(r), escalated("quick", ["governance-artifact"]));
   });
 });
 
