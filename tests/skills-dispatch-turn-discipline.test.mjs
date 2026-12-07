@@ -104,6 +104,30 @@ for (const slug of DISPATCHING_SKILLS) {
   });
 }
 
+// SendMessage returns before the subagent it continues has finished, so an
+// orchestrator that resumes an implementer with it and then ends its turn kills
+// a headless run (adev-plugin-1ob8: an assisted-agent task's RED checkpoint).
+const CONTINUATION_ANCHOR = "Continue a subagent with a new synchronous dispatch, never `SendMessage`.";
+const RESUME_PHRASES = /same implementer|re-dispatch the same subagent|send it back to|pass the user's feedback back to it/;
+
+test("skills/implement/SKILL.md forbids continuing a subagent with SendMessage", () => {
+  const md = readFileSync(join(SKILLS_DIR, "implement", "SKILL.md"), "utf8");
+  assert.ok(md.includes(CONTINUATION_ANCHOR), `implement must state: ${CONTINUATION_ANCHOR}`);
+});
+
+test("no implement companion tells the orchestrator to resume an earlier subagent", () => {
+  const offenders = [];
+  const walk = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (e.name.endsWith(".md") && RESUME_PHRASES.test(readFileSync(p, "utf8"))) offenders.push(p.replace(SKILLS_DIR + "/", ""));
+    }
+  };
+  walk(join(SKILLS_DIR, "implement"));
+  assert.deepEqual(offenders, [], "resume wording invites SendMessage; describe a new synchronous Agent dispatch instead");
+});
+
 test("no companion under skills/*/references/ contains stale dispatch syntax", () => {
   // The sweep below covers SKILL.md bodies. Progressive disclosure moved a large
   // amount of dispatch prose into references/ companions, and this guard did not
