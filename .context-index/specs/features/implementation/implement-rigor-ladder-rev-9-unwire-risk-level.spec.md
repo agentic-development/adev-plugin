@@ -101,7 +101,7 @@ The prompt's closing line, "boundary paths, and high-risk specs never resolve li
 
 ### BEH-16 — `LITE_NOT_ALLOWED_FOR_HIGH` is retired
 
-`check-flags` exits 1 with `CONFLICTING_TIER_FLAGS` or `INVALID_TIER` only. `parseRigorPolicies()` no longer throws `LITE_NOT_ALLOWED_FOR_HIGH`.
+Of `check-flags`' tier and policy-validation exits, only `CONFLICTING_TIER_FLAGS` and `INVALID_TIER` remain; its other exits (`INVALID_SPEC_PATH`, `INVALID_TEST_DEPTH`, `RUN_BASE_UNAVAILABLE`, `RUN_BASE_READ_FAILED`) are unchanged. `parseRigorPolicies()` no longer throws `LITE_NOT_ALLOWED_FOR_HIGH`.
 
 `high.implement_mode: lite` is accepted and ignored by implement, as every non-`medium` row's `implement_mode` is. The rule existed because "high-risk specs are never implemented without per-task review", and that guarantee no longer holds. A `high` spec's `assisted-agent` task can now run `lite` with only its human checkpoint, and route never makes such a task `auto-agent`.
 
