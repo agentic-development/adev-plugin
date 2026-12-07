@@ -52,7 +52,7 @@ Before starting, verify all six conditions. If any fails, stop and tell the user
    adev implement check-flags --spec <spec-path> [--lite] [--tier <t>] [--parallel]
    ```
 
-   Pass `--lite`, `--tier` and `--parallel` exactly as the operator passed them to this invocation, and nothing else. If it exits `1` (`CONFLICTING_TIER_FLAGS`, `INVALID_TIER`, `LITE_NOT_ALLOWED_FOR_HIGH`, or another code its stderr names), stop and surface stderr unchanged. No lifecycle event has been written, so emit no failure-path exit event either.
+   Pass `--lite`, `--tier` and `--parallel` exactly as the operator passed them to this invocation, and nothing else. If it exits `1` (`CONFLICTING_TIER_FLAGS`, `INVALID_TIER`, or another code its stderr names), stop and surface stderr unchanged. No lifecycle event has been written, so emit no failure-path exit event either.
 
    On success it prints `{ lite_authorized, lite_source, tier, run_base, warnings }`. Keep `run_base`, `lite_source` and `tier` for the whole run: `run_base` is passed as `--run-base` to every later `adev implement resolve-depth` and `batches` call, and `tier` is the operator's explicit tier (or `null`), never the policy baseline. When `lite_authorized` is true, print `lite authorized via <lite_source>` once. Relay every warning to the operator, including `LITE_SUPPRESSED_PARALLEL` (`lite` is not granted under `--parallel`) and `POLICY_UNCOMMITTED_CHANGES` (the run reads the risk policies committed at `run_base`, not the working-tree edit).
 
