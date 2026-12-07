@@ -2,7 +2,7 @@
 partial_schema: implement@1
 charter: implementation
 kind: behavioral
-status: implemented
+status: validated
 risk_level: medium
 revision: 2
 charter-revision: 1
@@ -15,7 +15,7 @@ relates-to:
   - .context-index/research/spec-risk-level-vs-routing-classification.md
   - .context-index/specs/features/implementation/graduated-review-depth-rev-13-rigor-ladder.spec.md
 source-manifest:
-  sha: "86a066c"
+  sha: "dfde543"
   files:
     - .context-index/adrs/0020-implement-rigor-ladder.md
     - .context-index/governance/risk-policies.yaml
@@ -65,13 +65,14 @@ source-manifest:
     - tests/lib/implement/batching.test.mjs
     - tests/lib/implement/provisional-inputs-parity.test.mjs
     - tests/lib/implement/review-depth-lite-grant.test.mjs
+    - tests/lib/implement/review-depth-tripwire.test.mjs
     - tests/lib/implement/review-depth.test.mjs
     - tests/lib/implement/risk-level-unwired.test.mjs
     - tests/lib/implement/run-base.test.mjs
     - tests/risk-tiers/implement-mode-presets.test.mjs
     - tests/skills/implement-rigor-ladder.test.mjs
     - tests/specs/implement-rigor-ladder-amendments.test.mjs
-  computed-at: "2026-12-07T00:39:27.079Z"
+  computed-at: "2026-12-07T01:12:28.432Z"
 ---
 
 # Amendment: Implement Rigor Ladder — routing, not `risk_level`, decides per-task review depth (targeting rev 10)
