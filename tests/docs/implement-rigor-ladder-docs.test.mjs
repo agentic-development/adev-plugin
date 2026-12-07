@@ -75,7 +75,8 @@ test("cli-reference documents the batches rigor flags, segment, lite solo reason
   const s = section(cli, "#### `implement batches`");
   for (const flag of helpSynopsisFlags(help, "batches")) assert.ok(s.includes(flag), `batches flag ${flag}`);
   for (const code of helpExitCodes(help, "batches")) assert.ok(s.includes(code), `batches exit code ${code}`);
-  for (const t of ["`segment`", '"lite"', '"lite-assumed"', "LITE_AUTHORIZATION_ASSUMED"]) assert.ok(s.includes(t), t);
+  for (const t of ["`segment`", '"lite"']) assert.ok(s.includes(t), t);
+  for (const t of ["lite-assumed", "LITE_AUTHORIZATION_ASSUMED"]) assert.ok(!s.includes(t), `retired: ${t}`);
 });
 
 test("cli-reference lists the implement subverbs in the summary table and Purpose", () => {
