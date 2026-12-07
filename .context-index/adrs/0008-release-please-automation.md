@@ -35,4 +35,9 @@ The old `publish.yml` (tag-triggered) was removed and consolidated into the unif
 - `package.json` and `plugin.json` versions stay in sync automatically
 - The changelog is generated from commit messages — commit quality directly affects release notes quality
 - Maintenance patches on `release/0.x` publish as `@legacy` on npm, keeping `@latest` for the active development line
-- The `NPM_TOKEN` secret and "Allow GitHub Actions to create pull requests" org setting are required
+- The "Allow GitHub Actions to create pull requests" org setting is required
+- Publishing authenticates through npm trusted publishing (see the amendment below), not an `NPM_TOKEN` secret
+
+## Amendment (2026-12-07): npm trusted publishing
+
+npm revoked all classic tokens on 2025-12-09 and caps publish-capable granular tokens at 90 days with 2FA by default. The stored `NPM_TOKEN` stopped working, and the 0.28.2-next.4 publish failed with an E404 on the PUT. The `publish` job now authenticates with npm trusted publishing (GitHub OIDC): it keeps `id-token: write`, runs on Node 22 with npm 11.5.1 or later, and passes no token. The package's trusted publisher on npmjs.com names this repository and `release.yml`. Nothing else in this decision changes: release-please still cuts releases, and the `publish` gate and `verify-published` check are unchanged.

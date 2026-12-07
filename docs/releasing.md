@@ -54,6 +54,18 @@ The merge is always a merge commit (never a fast-forward, because `release/next`
 
 **Required secret — `RELEASE_PLEASE_PAT`.** A push made with the default `GITHUB_TOKEN` does not trigger other workflows (GitHub's recursion guard), so the automated push would advance `release/next` but never re-run the Release workflow — the pre-release PR would go stale. Configure a repo secret `RELEASE_PLEASE_PAT` (a fine-grained PAT or GitHub App installation token with `contents: write`) so the push originates from a non-Actions identity and the Release workflow fires. Without it, the branch still advances but you must re-run the Release workflow on `release/next` manually. If `release/next` has branch protection, the token's identity must be allowed to push to it.
 
+## Publishing to npm
+
+The Release workflow publishes with **npm trusted publishing**: npm exchanges the publish job's GitHub OIDC token for a short-lived credential, so no npm token is stored in the repository. npm revoked classic tokens on 2025-12-09 and caps publish-capable granular tokens at 90 days, so a stored token is no longer a workable way to publish from CI.
+
+It needs three things:
+
+- **A trusted publisher on npmjs.com.** On `@adev-org/adev-cli` → Settings → Trusted Publisher → GitHub Actions: organization `agentic-development`, repository `adev-plugin`, workflow filename `release.yml`. One entry covers every branch that runs that workflow file (`main`, `release/next`, `release/0.x`).
+- **`id-token: write`** on the `publish` job, which the workflow sets.
+- **npm 11.5.1 or later on Node 22.14 or later.** The `publish` job pins Node 22 and upgrades npm before publishing; Node 22 bundles npm 10, which cannot do the exchange.
+
+Each publish also carries a provenance statement (`--provenance`) linking the tarball to the workflow run that built it.
+
 ## Branch-scoped configuration
 
 `release-please-config.json` differs by branch **on purpose**, and the difference must not be merged across:
@@ -71,7 +83,7 @@ The workflow passes `target-branch: ${{ github.ref_name }}` to the release-pleas
 
 **Version numbers disagree across files.** Something bypassed release-please with a manual bump. The fix is to reconcile `.release-please-manifest.json` with the actually-published version rather than hand-editing further; release-please computes the next version from the manifest, not from `package.json`.
 
-**Publish fails with a 404 on the PUT.** This almost always means the `NPM_TOKEN` secret is expired or revoked, not that the package or version is missing. Rotate the token — it must be an automation or granular access token with publish rights on `@adev-org/*`.
+**Publish fails with a 404 on the PUT.** npm answers an unauthenticated publish with a 404, so this does not mean the package or version is missing. Check that the package's trusted publisher on npmjs.com names `agentic-development/adev-plugin` and the workflow file `release.yml` exactly, and that the job's npm is 11.5.1 or later (the "Upgrade npm for trusted publishing" step). Once a version's tag exists, re-running the failed jobs of the Release run publishes it; nothing is released twice.
 
 **A version bump landed but nothing was released or published.** This is the failure the `verify-published` job exists to catch. release-please talks to the GitHub API on every run, and a transient `API rate limit exceeded for installation` ends it in seconds — leaving the branch with a bumped `package.json`, `.release-please-manifest.json`, and CHANGELOG entry, but no git tag, no GitHub release, and nothing on npm.
 
