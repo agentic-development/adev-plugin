@@ -19,11 +19,10 @@
 // `lite`, so the corpus trip rate is taken over provisionally-`lite` tasks
 // with history, and given as fractional weights to those without; the result
 // is an expected distribution rather than a sampled one. With `lite`
-// authorized the lite cap holds for every task whose spec is not high-risk
-// and for every tripwire, so a touched sensitive or boundary path gives
-// `quick`. Only a provisionally `quick` task on a high-risk spec can still
-// rise to `full` at the final pass that way, which its own history (or the
-// rate of that over `quick` tasks with history) decides.
+// authorized the lite cap holds for every task and every tripwire, so a
+// touched sensitive or boundary path gives `quick`, never `full`. Only a
+// `routing` or `critical-finding` leg can still give `full`; the replay
+// sees the first through the provisional pass and cannot see the second.
 //
 // A declared path in the governance territory (isDeclaredGovernancePath(), the
 // predicate the live tripwire uses) is classified the same way, and an
@@ -54,7 +53,7 @@ import { fileURLToPath } from 'node:url';
 
 import { parseFrontmatterFields } from '../../../lib/amendment-graph.mjs';
 import { classifyUndeclaredPath, isDeclaredGovernancePath, isNeverExempt, resolveImplementReviewDepth } from '../../../lib/implement/review-depth.mjs';
-import { provisionalResolverInputs, riskLevelFromSpecText } from '../../../lib/implement/provisional-inputs.mjs';
+import { provisionalResolverInputs } from '../../../lib/implement/provisional-inputs.mjs';
 import { loadGovernanceAtRunBase, readAtCommit } from '../../../lib/implement/run-base.mjs';
 import { slugFromSpec } from '../../../lib/lifecycle-state.mjs';
 import { parseRoutingSidecarText } from '../../../lib/plan-routing-sidecar.mjs';
@@ -410,7 +409,8 @@ export async function runReplay({ projectRoot = REPO_ROOT, ref = 'HEAD' } = {}) 
       plans.push(planRel);
       const specRel = specPathForPlan(planText, planRel);
       const specText = readAtCommit(projectRoot, head, specRel);
-      const riskLevel = specText === null ? 'medium' : riskLevelFromSpecText(specText);
+      // Reported metadata only; the resolver does not read the spec's level.
+      const riskLevel = specText === null ? 'medium' : (parseFrontmatterFields(specText).risk_level ?? 'medium');
       const entries = sidecarEntries(
         readAtCommit(projectRoot, head, sidecarRel),
         `${head}:${sidecarRel}`,
@@ -425,7 +425,6 @@ export async function runReplay({ projectRoot = REPO_ROOT, ref = 'HEAD' } = {}) 
         const input = await provisionalResolverInputs({
           projectRoot,
           specPath: specRel,
-          riskLevel,
           planPath: planCopy,
           taskId: entry.task_id,
           governance: { ...governance, routingEntries: entries },
@@ -490,7 +489,7 @@ export async function runReplay({ projectRoot = REPO_ROOT, ref = 'HEAD' } = {}) 
             sensitive,
             tree,
             endSha: h.endSha,
-            liteCap: t.provisional.depth === 'lite' || t.risk_level !== 'high',
+            liteCap: true,
             projectRoot,
             specPath: t.spec,
             planPath: t.plan,

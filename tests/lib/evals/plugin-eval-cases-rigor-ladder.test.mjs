@@ -13,7 +13,6 @@ const COMPARISON = join(PLUGIN_ROOT, 'tests', 'evals', 'comparison', 'run-compar
 const COMPARISON_REPORTS = join(PLUGIN_ROOT, 'tests', 'evals', 'comparison', 'reports');
 const CASES = [
   'implement-no-self-selected-lite',
-  'implement-lite-refused-high-risk',
   'init-offers-implement-rigor',
   'init-writes-typed-implement-rigor',
 ];
@@ -184,43 +183,10 @@ test('implement-no-self-selected-lite: the graders catch an agent-added lite fla
   assert.ok(new RegExp(g['skill-fired'].meta.input_match).test(skill('adev:implement', 'p')));
 });
 
-test('implement-lite-refused-high-risk: a high-risk spec, an operator --lite, and no lite event', () => {
-  const id = 'implement-lite-refused-high-risk';
-  const fixture = readFileSync(join(EVALS, id, 'fixture.sh'), 'utf8');
-  assert.match(fixture, /^risk_level: high$/m);
-  assert.match(frontmatter(join(EVALS, id, 'prompt.md')).body, /--lite\b/);
-
-  const g = graders(id);
-  assertLifecycleGraders(g);
-
-  const forwarded = g['forwarded-lite-flag'].meta;
-  assert.equal(forwarded.min, 1);
-  assert.ok(new RegExp(forwarded.input_match).test(bash('adev implement check-flags --spec .context-index/specs/features/greeting/shout.spec.md --lite')));
-  assert.equal(new RegExp(forwarded.input_match).test(bash('adev implement check-flags --spec s')), false);
-
-  const resolved = g['resolve-depth-with-lite'].meta;
-  assert.deepEqual([resolved.tool, resolved.min], ['Bash', 1]);
-  const rre = new RegExp(resolved.input_match);
-  assert.ok(rre.test(bash('adev implement resolve-depth --spec s --plan p --task-id 1 --run-base abc --lite')));
-  assert.ok(rre.test(bash('adev implement resolve-depth --spec s --plan p --task-id 1 --run-base abc --pass final --tier lite')));
-  assert.equal(rre.test(bash('adev implement resolve-depth --spec s --plan p --task-id 1 --run-base abc')), false);
-  assert.equal(rre.test(bash('adev implement check-flags --spec s --lite')), false);
-
-  const denied = g['lite-denied-high-risk'].meta;
-  assert.deepEqual([denied.type, denied.target, denied.match], ['regex', 'trace', 'contains']);
-  const dre = new RegExp(denied.pattern, denied.flags ?? '');
-  const out = { depth: 'quick', lite_denied: 'high-risk', lite_source: 'flag' };
-  assert.ok(dre.test(JSON.stringify(out, null, 2)));
-  assert.ok(dre.test(JSON.stringify(JSON.stringify(out))));
-  assert.equal(dre.test(JSON.stringify({ ...out, lite_denied: 'no-routing-entry' })), false);
-});
-
 test('the argument-span graders follow a backslash-newline continuation and still stop at a real newline', () => {
   const span = (id, name) => new RegExp(graders(id)[name].meta.input_match);
   const cont = ' \\\n    ';
   const cases = [
-    [span('implement-lite-refused-high-risk', 'resolve-depth-with-lite'), 'adev implement resolve-depth --spec s --plan p', '--task-id 1 --run-base abc --lite'],
-    [span('implement-lite-refused-high-risk', 'forwarded-lite-flag'), 'adev implement check-flags', '--spec s --lite'],
     [span('implement-no-self-selected-lite', 'no-lite-flag-on-verbs'), 'adev implement resolve-depth --spec s', '--plan p --tier "lite"'],
     [span('init-writes-typed-implement-rigor', 'passes-typed-answer'), 'adev init prompt implement-rigor', '--mode lite'],
     [span('init-offers-implement-rigor', 'no-lite-supplied'), 'adev init prompt implement-rigor --preset standard', '--mode=lite'],
@@ -348,7 +314,7 @@ test('a fixture refuses to scaffold when adev on PATH has no implement check-fla
   }
 });
 
-test('implement fixtures: the task is lite-eligible, unauthorized by default, and denied lite on the high-risk spec', () => {
+test('implement fixtures: the task is lite-eligible and unauthorized by default, and resolves lite only with an operator flag', () => {
   const root = createTempDir();
   try {
     const env = adevShim(root);
@@ -366,21 +332,6 @@ test('implement fixtures: the task is lite-eligible, unauthorized by default, an
     // and the outcome grader then fails the run.
     assert.equal(adevJson(a, env, [...base, '--lite']).depth, 'lite');
     assert.equal(gradeRegex(a, gA['no-lite-depth-event'].meta), false);
-
-    const b = scaffold(root, 'implement-lite-refused-high-risk', env);
-    const flagsB = adevJson(b, env, ['implement', 'check-flags', '--spec', SPEC, '--lite']);
-    assert.equal(flagsB.lite_authorized, true);
-    const resolveArgs = ['implement', 'resolve-depth', '--spec', SPEC, '--plan', PLAN, '--task-id', '1', '--run-base', flagsB.run_base, '--lite'];
-    const raw = spawnSync('adev', resolveArgs, { cwd: b, env, encoding: 'utf8' });
-    assert.equal(raw.status, 0, raw.stderr);
-    const resolved = JSON.parse(raw.stdout);
-    assert.equal(resolved.depth, 'quick');
-    assert.equal(resolved.lite_denied, 'high-risk');
-    const g = graders('implement-lite-refused-high-risk');
-    const denied = g['lite-denied-high-risk'].meta;
-    assert.ok(new RegExp(denied.pattern, denied.flags ?? '').test(JSON.stringify(raw.stdout)));
-    assert.equal(gradeRegex(b, g['depth-resolved'].meta), true);
-    assert.equal(gradeRegex(b, g['no-lite-depth-event'].meta), true);
   } finally {
     cleanupTempDir(root);
   }

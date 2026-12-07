@@ -173,8 +173,8 @@ adev init --brownfield
 
 - **Interactive** (a TTY on stdin and no `--mode`): offers `lite`, `quick` and `full` and requires a typed choice. Only those three exact, case-sensitive tokens are accepted. Anything else is re-prompted, up to 3 attempts in total. Choosing `lite` first prints a warning that per-task review is skipped for route-eligible tasks and deferred to `/adev:validate`.
 - **`--mode <value>`**: no prompt. The value is matched the same way.
-- **What is written:** the matched constant (never the raw input) as `implement_mode` for `medium` and `low`, with every other key preserved. `high` keeps its preset value; only `full` also writes `high: full`, because `lite` is never legal for `high`.
-- **Non-interactive** (no TTY and no `--mode`): no prompt. It never overwrites an existing `implement_mode`. Where none exists it writes the preset default: `lite` for `medium` and `low` on `standard` and `prototype`, and `full` for every level on `strict`. `high` is never written on `standard` or `prototype`, so with no value it resolves `quick` through the resolver fallback. A missing `risk-policies.yaml` is created holding only the written levels. The `lite` warning prints only when `lite` is actually written, and the run notes that `quick` and `full` are available through `--mode`. `--preset` defaults to the manifest's `risk_tier`, else `standard`.
+- **What is written:** the matched constant (never the raw input) as `implement_mode` for `medium` and `low`, with every other key preserved. `high` keeps its preset value; only `full` also writes `high: full`, so that `quick` never lowers a strict preset's `high` row. Only `medium` drives `/adev:implement`; the other rows are written so the file stays uniform. An existing `high.implement_mode: lite` is left as it is.
+- **Non-interactive** (no TTY and no `--mode`): no prompt. It never overwrites an existing `implement_mode`. Where none exists it writes the preset default: `lite` for `medium` and `low` on `standard` and `prototype`, and `full` for every level on `strict`. `high` is never written on `standard` or `prototype`. A missing `risk-policies.yaml` is created holding only the written levels. The `lite` warning prints only when `lite` is actually written, and the run notes that `quick` and `full` are available through `--mode`. `--preset` defaults to the manifest's `risk_tier`, else `standard`.
 
 A headless `/adev:init` therefore writes `lite` for `medium` and `low` on `standard` and `prototype` projects. That is the project default, committed and reviewable like any governance change, and every run that uses it prints `lite authorized via policy`.
 
@@ -702,7 +702,7 @@ The skill passes `--lite`, `--tier` and `--parallel` exactly as the operator pas
 
 On success it prints `{ lite_authorized, lite_source, tier, run_base, warnings }` as JSON:
 
-- `lite_authorized`: whether `lite` is authorized for this run, by the flag or by `implement_mode: lite` for the spec's risk level in the risk policies committed at `run_base`. An explicit `--tier quick` or `--tier full` outranks the policy and is the per-run opt-out.
+- `lite_authorized`: whether `lite` is authorized for this run, by the flag or by the project-wide `policies.medium.implement_mode: lite` in the risk policies committed at `run_base`, whatever the spec's `risk_level`. An explicit `--tier quick` or `--tier full` outranks the policy and is the per-run opt-out.
 - `lite_source`: `flag`, `policy`, or `null` when `lite` is not authorized. The skill prints `lite authorized via <source>` once at the start of the run and again in the run summary.
 - `tier`: the operator's explicit tier (`--lite` reads as `lite`), or `null`. It is never the policy baseline.
 - `run_base`: the full sha of `HEAD` at that moment. It is captured once and passed as `--run-base` to every later call in the run.
@@ -715,7 +715,9 @@ The working-tree `risk-policies.yaml` is validated too, because `adev test-polic
 adev implement check-flags --spec .context-index/specs/features/auth/login.spec.md --lite
 ```
 
-Exit codes: `0` success; `1` argument error, `CONFLICTING_TIER_FLAGS` (`--lite` with `--tier full` or `--tier quick`), `INVALID_TIER` (an unknown `--tier`, a `review_mode`, `validate_mode` or `implement_mode` outside `full | quick | lite`, or a `risk-policies.yaml` that does not parse), `LITE_NOT_ALLOWED_FOR_HIGH` (`high.implement_mode: lite`), `INVALID_TEST_DEPTH`, `INVALID_SPEC_PATH`, `RUN_BASE_UNAVAILABLE` (no `HEAD` to capture), `RUN_BASE_READ_FAILED`. No lifecycle event is written on any exit 1.
+`warnings` carries `IMPLEMENT_MODE_IGNORED` when `policies.high.implement_mode` or `policies.low.implement_mode` is set and differs from `policies.medium.implement_mode`: `/adev:implement` reads only the `medium` row, so the other value has no effect. The warning is non-fatal and the exit code stays `0`.
+
+Exit codes: `0` success; `1` argument error, `CONFLICTING_TIER_FLAGS` (`--lite` with `--tier full` or `--tier quick`), `INVALID_TIER` (an unknown `--tier`, a `review_mode`, `validate_mode` or `implement_mode` outside `full | quick | lite`, or a `risk-policies.yaml` that does not parse), `INVALID_TEST_DEPTH`, `INVALID_SPEC_PATH`, `RUN_BASE_UNAVAILABLE` (no `HEAD` to capture), `RUN_BASE_READ_FAILED`. No lifecycle event is written on any exit 1.
 
 **Implementation:** `lib/cli/implement.mjs` → `lib/implement/run-base.mjs`, `lib/governance/rigor-mode.mjs`. **Called by:** `/adev:implement` only.
 
@@ -733,11 +735,11 @@ Prints `{ batches, solo, advisories }` as JSON to stdout. `--no-batch` forces ev
 With `--run-base` (the `run_base` printed by `check-flags`), each task is checked for the `lite` grant against governance committed at that commit:
 
 - A granted task never joins a batch. It is listed in `solo` with `reason: "lite"`, except where every member of its group goes solo anyway: under `--no-batch` or `implement.batch_mode: off`, in an `independent` group (`reason: null` for both), and in a group with a prior failure (`reason: "prior-failure"`). The reason never decides depth; `task-begin` does. A granted task splits its group: each run of non-`lite` tasks around it is gated and sized on its own, and each batch carries a 1-based `segment`.
-- Authorization is `--lite` (or `--tier lite`), or, with no `--tier`, a policy `implement_mode: lite`. `--tier quick` or `--tier full` opts out. The skill passes `--lite` and `--tier` only as the operator passed them.
-- When the plan's spec cannot be resolved, authorization is assumed: eligible tasks go solo with `reason: "lite-assumed"`, and the advisories carry `LITE_AUTHORIZATION_ASSUMED`. `resolve-depth` still decides their depth.
+- Authorization is `--lite` (or `--tier lite`), or, with no `--tier`, the project-wide `policies.medium.implement_mode: lite`. `--tier quick` or `--tier full` opts out. The skill passes `--lite` and `--tier` only as the operator passed them.
+- The plan's spec is not read for the grant: a plan whose header names no spec, or an unreadable one, is granted exactly as one whose spec resolves, from the flags, the policy at `run_base`, each task's routing entry and its floor legs.
 - When the routing sidecar is not committed at `run_base`, the advisories carry `ROUTING_SIDECAR_MISSING` naming the run base, and no task is granted `lite`.
 
-`--run-base` is required whenever `lite` may be authorized: `--lite`, `--tier lite`, or, with no `--tier`, a policy `implement_mode: lite` at the spec's risk level (any level when the spec cannot be resolved) in the working tree or committed at `HEAD`. A missing `--run-base` then is an argument error.
+`--run-base` is required whenever `lite` may be authorized: `--lite`, `--tier lite`, or, with no `--tier`, a project-wide `policies.medium.implement_mode: lite` in the working tree or committed at `HEAD`. A missing `--run-base` then is an argument error.
 
 Task ids are matched by key, not spelling: the sidecar's `t1` (as `/adev:route` writes it), the plan's `Task 1`, and a bare `1` all name the same task. Output `taskIds` keep the plan's spelling (`"1"`), and `read-routing`, `resolve-depth`, and `test-policy` accept either `t1` or `1` as `--task-id`.
 
@@ -746,7 +748,7 @@ Task ids are matched by key, not spelling: the sidecar's `t1` (as `/adev:route` 
 adev implement batches --plan <p> --max-batch 4 --run-base <run_base>
 ```
 
-Exit codes: `0` success; `1` argument error (including `lite` authorized without `--run-base`) / `CONFLICTING_BATCH_FLAGS` / `CONFLICTING_TIER_FLAGS` / `INVALID_MAX_BATCH_SIZE` / `INVALID_COMMIT_ID` / `INVALID_TIER` / `LITE_NOT_ALLOWED_FOR_HIGH` / `RUN_BASE_READ_FAILED` / `INVALID_PLAN_PATH` / `INVALID_SIDECAR_JSON`; `2` `ROUTING_SIDECAR_MISSING`.
+Exit codes: `0` success; `1` argument error (including `lite` authorized without `--run-base`) / `CONFLICTING_BATCH_FLAGS` / `CONFLICTING_TIER_FLAGS` / `INVALID_MAX_BATCH_SIZE` / `INVALID_COMMIT_ID` / `INVALID_TIER` / `RUN_BASE_READ_FAILED` / `INVALID_PLAN_PATH` / `INVALID_SIDECAR_JSON`; `2` `ROUTING_SIDECAR_MISSING`.
 
 **Implementation:** `lib/cli/implement.mjs` → `lib/implement/batching.mjs`. **Called by:** `/adev:implement` only — `/adev:route` does not call `batches`.
 
@@ -762,32 +764,32 @@ implement resolve-depth --spec <path> --plan <path> --task-id <id> --run-base <s
 - `--run-base <sha>` is required on both passes. `risk-policies.yaml`, `boundaries.yaml`, the sensitive-path configuration and the routing sidecar are read from that commit, the `run_base` that `check-flags` printed. An inline `lite` task therefore cannot change the inputs to its own resolution or to a later task's.
 - `--base-sha` is the final pass's diff range only, normally the tree `snapshot-base` captured at dispatch. It is never used to read governance inputs.
 - Both commit ids must be full lowercase hex object ids (40 or 64 characters) that resolve with `git rev-parse --verify --end-of-options`: `--run-base` to a commit, `--base-sha` to a commit or a tree. Anything else exits 1 with `INVALID_COMMIT_ID` naming the flag.
-- `--lite` or `--tier lite` authorizes the `lite` grant, as does a policy `implement_mode: lite` when no `--tier` is passed. `--parallel` denies it. The skill passes these only as the operator passed them.
+- `--lite` or `--tier lite` authorizes the `lite` grant, as does the project-wide `policies.medium.implement_mode: lite` when no `--tier` is passed. `--parallel` denies it. The skill passes these only as the operator passed them.
 - `--pass` is `provisional` (the default, before dispatch) or `final` (after the task, before its review). Any other value is an argument error.
 - `--in-batch` is accepted and ignored: the `batched-task` floor leg it fed is gone, and a batched task is reviewed at its own resolved depth.
 
 The JSON output is the resolver's result plus `review_cycles`:
 
 - `depth`: `full`, `quick` or `lite`.
-- `source`: `tier-full-absolute` (`--tier full`, no floor consulted), `policy-baseline` (`--tier quick` or the policy's `implement_mode`), `default-quick` (no policy value), `lite-grant` (a `lite` resolution on either pass), or `lite-tripwire` (a final-pass escalation from `lite`).
-- `floor_applied` and `floor_legs`: the holding floor legs (`risk-level`, `routing`, `boundary`, `sensitive-path`, `critical-finding`, and `governance-artifact`, `special-entry` or `declared-governance` on a tripwire escalation).
-- `lite_denied`: on the provisional pass, the first failing grant condition (`not-authorized`, `no-routing-entry`, `high-risk`, `floor:<leg>` or `parallel`), or `null` when `lite` was granted. A missing routing entry is `no-routing-entry`; a `human-only` entry is `floor:routing`. It is always `null` on the final pass.
+- `source`: `tier-full-absolute` (`--tier full`, no floor consulted), `policy-baseline` (`--tier quick` or the project-wide `implement_mode`), `default-quick` (no policy value), `lite-grant` (a `lite` resolution on either pass), or `lite-tripwire` (a final-pass escalation from `lite`).
+- `floor_applied` and `floor_legs`: the holding floor legs (`routing`, `boundary`, `sensitive-path`, `critical-finding`, and `governance-artifact`, `special-entry` or `declared-governance` on a tripwire escalation). The spec's `risk_level` is not a floor leg.
+- `lite_denied`: on the provisional pass, the first failing grant condition (`not-authorized`, `no-routing-entry`, `floor:<leg>` or `parallel`), or `null` when `lite` was granted. A missing routing entry is `no-routing-entry`; a `human-only` entry is `floor:routing`. It is always `null` on the final pass.
 - `lite_source`: `flag`, `policy` or `null`.
 - `escalated_from`: `lite` on a tripwire escalation, otherwise `null`.
-- `floor_cap`: `quick` when the lite cap lowered a `full` result to `quick`, otherwise `null`. The cap applies when `lite` is authorized (`lite_source` is not `null`, a `--parallel` run included) and the spec is not `risk_level: high`, and in every tripwire: a floor whose only holding legs are `boundary` and `sensitive-path` gives `quick`. Any other holding leg (`routing`, `critical-finding`) gives `full`, and `--tier full` stays absolute.
+- `floor_cap`: `quick` when the lite cap lowered a `full` result to `quick`, otherwise `null`. The cap applies when `lite` is authorized (`lite_source` is not `null`, a `--parallel` run included), on every spec, and in every tripwire: a floor whose only holding legs are `boundary` and `sensitive-path` gives `quick`. Any other holding leg (`routing`, `critical-finding`) gives `full`, and `--tier full` stays absolute.
 - `undeclared_count` and `undeclared_paths`: present only on a tripwire that resolves `lite` with at least one undeclared advisory path. `undeclared_count` counts every such path; `undeclared_paths` lists, byte-wise sorted, at most 20 of them, leaving out any path that contains `|`, a backtick, `<`, `>`, `[`, `]` or `, ` (counted but not listed).
 - `warnings`: `REVIEW_DEPTH_FLOOR_APPLIED` naming its legs and the depth the floor gave (`review depth floored to quick (sensitive-path)` under the cap); `ROUTING_SIDECAR_MISSING` when the routing sidecar is not committed at `run_base` (when `lite` is authorized, every task is then denied with `lite_denied: no-routing-entry`); `LITE_TRIPWIRE_ESCALATED` naming the task and legs when the tripwire escalates a `lite` task; and `LITE_UNDECLARED_PATHS` naming the task and count when a `lite` task stays `lite` with undeclared advisory paths.
 
 `lite_denied`, `lite_source`, `escalated_from` and `floor_cap` are verb output only. The `review_depth_resolved` event carries two optional keys beyond its fixed set, `undeclared_count` and `undeclared_paths`, written only when the result carries them; `reportReviewDepthResolved` refuses them (`EVENT_SCHEMA_INVALID`) unless the count is a positive integer at least the number of paths, there are at most 20 paths, and each path is a non-empty, at most 512-byte, relative path with no empty, `.` or `..` segment and none of the characters above or a control character.
 
-A final pass on a task that resolved `lite` provisionally runs the tripwire over every file the task touched against `--base-sha`. A sensitive-path or boundary hit gives `quick` under the lite cap (`floor_cap: quick`); a `routing`, `critical-finding` or `risk-level` leg gives `full`. Every touched path outside the declared set is then classified by content: a governance artifact (a context-index change that is not allowed bookkeeping, the run's plan file or its routing sidecar, or a malformed path) gives `quick` with leg `governance-artifact`, and a symlink or gitlink gives `quick` with leg `special-entry`, both with `floor_cap: null`. A declared path in the same territory (a context-index path, the run's plan file or its routing sidecar) is classified by the same rules, and an escalating class gives `quick` with leg `declared-governance` instead; a declared path is never counted or listed. Any other undeclared path that is neither exempt nor an exact provider-mirror regeneration of a canonical skill file in the task's scope leaves the task `lite` and is reported in `undeclared_count` and `undeclared_paths`. Allowed bookkeeping also covers an append to any spec's lifecycle log made only of valid `spec_amended` or `code_drift_detected` events (at most 20 lines and 64 KiB), and a charter `Status` cell moving forward from `—`. See [Core Concepts → Graduated Rigor Tiers](concepts.md#graduated-rigor-tiers) for the exemptions and the bookkeeping rule.
+A final pass on a task that resolved `lite` provisionally runs the tripwire over every file the task touched against `--base-sha`. A sensitive-path or boundary hit gives `quick` under the lite cap (`floor_cap: quick`); a `routing` or `critical-finding` leg gives `full`. Every touched path outside the declared set is then classified by content: a governance artifact (a context-index change that is not allowed bookkeeping, the run's plan file or its routing sidecar, or a malformed path) gives `quick` with leg `governance-artifact`, and a symlink or gitlink gives `quick` with leg `special-entry`, both with `floor_cap: null`. A declared path in the same territory (a context-index path, the run's plan file or its routing sidecar) is classified by the same rules, and an escalating class gives `quick` with leg `declared-governance` instead; a declared path is never counted or listed. Any other undeclared path that is neither exempt nor an exact provider-mirror regeneration of a canonical skill file in the task's scope leaves the task `lite` and is reported in `undeclared_count` and `undeclared_paths`. Allowed bookkeeping also covers an append to any spec's lifecycle log made only of valid `spec_amended` or `code_drift_detected` events (at most 20 lines and 64 KiB), and a charter `Status` cell moving forward from `—`. See [Core Concepts → Graduated Rigor Tiers](concepts.md#graduated-rigor-tiers) for the exemptions and the bookkeeping rule.
 
 **Example:**
 ```
 adev implement resolve-depth --spec <s> --plan <p> --task-id t3 --run-base <run_base> --tier quick --review-cycles 2
 ```
 
-Exit codes: `0` success; `1` argument error (including a missing `--run-base` or a bad `--pass`) / `INVALID_COMMIT_ID` / `INVALID_REVIEW_CYCLES` / `INVALID_SPEC_PATH` / `INVALID_PLAN_PATH` / `INVALID_TIER` / `LITE_NOT_ALLOWED_FOR_HIGH` / `RUN_BASE_READ_FAILED` / `INVALID_SIDECAR_JSON`; `2` `MISSING_DIFF_RANGE` (final pass without `--base-sha`); `3` `ROUTING_SIDECAR_MISSING` / `ROUTING_ENTRY_MISSING`.
+Exit codes: `0` success; `1` argument error (including a missing `--run-base` or a bad `--pass`) / `INVALID_COMMIT_ID` / `INVALID_REVIEW_CYCLES` / `INVALID_SPEC_PATH` / `INVALID_PLAN_PATH` / `INVALID_TIER` / `RUN_BASE_READ_FAILED` / `INVALID_SIDECAR_JSON`; `2` `MISSING_DIFF_RANGE` (final pass without `--base-sha`); `3` `ROUTING_SIDECAR_MISSING` / `ROUTING_ENTRY_MISSING`.
 
 **Implementation:** `lib/cli/implement.mjs` → `lib/implement/review-depth.mjs`, `lib/implement/run-base.mjs`. **Called by:** `/adev:implement` only.
 
@@ -812,7 +814,7 @@ If the `plan_task` emit or the snapshot fails after the provisional event was wr
 adev implement task-begin --spec <s> --plan <p> --task-id 3 --run-base <run_base> --lite
 ```
 
-Exit codes: `0` success; `1` argument error (including a missing `--run-base`) / `INVALID_COMMIT_ID` / `INVALID_REVIEW_CYCLES` / `INVALID_SPEC_PATH` / `INVALID_PLAN_PATH` / `INVALID_TIER` / `LITE_NOT_ALLOWED_FOR_HIGH` / `RUN_BASE_READ_FAILED` / `INVALID_SIDECAR_JSON` / `TASK_BEGIN_FAILED`; `3` `ROUTING_SIDECAR_MISSING` / `ROUTING_ENTRY_MISSING`.
+Exit codes: `0` success; `1` argument error (including a missing `--run-base`) / `INVALID_COMMIT_ID` / `INVALID_REVIEW_CYCLES` / `INVALID_SPEC_PATH` / `INVALID_PLAN_PATH` / `INVALID_TIER` / `RUN_BASE_READ_FAILED` / `INVALID_SIDECAR_JSON` / `TASK_BEGIN_FAILED`; `3` `ROUTING_SIDECAR_MISSING` / `ROUTING_ENTRY_MISSING`.
 
 **Implementation:** `lib/cli/implement.mjs` → `lib/implement/review-depth.mjs`, `lib/lifecycle-state.mjs::reportPlanTask()`, `lib/execution-state.mjs`. **Called by:** `/adev:implement` (`references/lite-mode.md`) only.
 

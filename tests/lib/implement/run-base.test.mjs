@@ -362,12 +362,18 @@ test("loadPoliciesAtRunBase returns null policies and text when the file is abse
   assert.deepEqual(loadPoliciesAtRunBase({ projectRoot: repo, runBase }), { policies: null, text: null, path: POLICIES_REL });
 });
 
-test("loadPoliciesAtRunBase labels a parse failure run-base:<sha>:<path> and validates runBase", (t) => {
+test("loadPoliciesAtRunBase accepts high.implement_mode: lite committed at run_base", (t) => {
   const repo = initRepoWithCommit(t, { [POLICIES_REL]: "policies:\n  high:\n    implement_mode: lite\n" });
+  const runBase = git(repo, "rev-parse", "HEAD");
+  assert.equal(loadPoliciesAtRunBase({ projectRoot: repo, runBase }).policies.high.implement_mode, "lite");
+});
+
+test("loadPoliciesAtRunBase labels a parse failure run-base:<sha>:<path> and validates runBase", (t) => {
+  const repo = initRepoWithCommit(t, { [POLICIES_REL]: "policies:\n  high:\n    implement_mode: bogus\n" });
   const runBase = git(repo, "rev-parse", "HEAD");
   assert.throws(
     () => loadPoliciesAtRunBase({ projectRoot: repo, runBase }),
-    (e) => e.code === "LITE_NOT_ALLOWED_FOR_HIGH" && e.message.includes(`run-base:${runBase}:${POLICIES_REL}`),
+    (e) => e.code === "INVALID_TIER" && e.message.includes(`run-base:${runBase}:${POLICIES_REL}`),
   );
   const tree = git(repo, "rev-parse", "HEAD^{tree}");
   assert.throws(

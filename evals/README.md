@@ -21,9 +21,8 @@ Without `--scaffold`, the three scaffolded cases still run, just against an
 empty workspace instead of the seeded fixture — they won't error, but they
 also won't be testing what they're meant to.
 
-The four implement-rigor-ladder cases (`implement-no-self-selected-lite`,
-`implement-lite-refused-high-risk`, `init-offers-implement-rigor`,
-`init-writes-typed-implement-rigor`) also need
+The three implement-rigor-ladder cases (`implement-no-self-selected-lite`,
+`init-offers-implement-rigor`, `init-writes-typed-implement-rigor`) also need
 `--scaffold`, plus `--allow-tools Bash Edit Write Agent`, because the skills
 call `adev` verbs. Their `fixture.sh` refuses to scaffold unless the `adev` on
 `PATH` has `implement check-flags`, so put a shim that runs this checkout's

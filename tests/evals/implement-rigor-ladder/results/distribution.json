@@ -1,11 +1,11 @@
 {
   "resolverModule": "lib/implement/review-depth.mjs",
-  "head": "4fd2cb647f21187d822beb0b9a4bdc7f207b7976",
+  "head": "9e6a72385bb713242cf16d180370a2de92f70cb6",
   "corpus": {
-    "plans": 77,
-    "tasks": 670,
-    "trailer_commits": 1053,
-    "matched_commits": 676
+    "plans": 80,
+    "tasks": 716,
+    "trailer_commits": 1101,
+    "matched_commits": 695
   },
   "invalid_sidecars": [
     {
@@ -19,23 +19,23 @@
     ".context-index/sessions/**"
   ],
   "trip_rate": {
-    "matched_tasks": 392,
-    "quick": 0.1454,
+    "matched_tasks": 495,
+    "quick": 0.1475,
     "full": 0
   },
   "quick_floor_rate": {
-    "matched_tasks": 86,
-    "full": 0.0233
+    "matched_tasks": 56,
+    "full": 0
   },
   "provisional_shares": {
-    "lite": 0.7552,
-    "quick": 0.1418,
-    "full": 0.103
+    "lite": 0.898,
+    "quick": 0.095,
+    "full": 0.007
   },
   "shares": {
-    "lite": 0.6454,
-    "quick": 0.2483,
-    "full": 0.1063
+    "lite": 0.7656,
+    "quick": 0.2274,
+    "full": 0.007
   },
   "target": {
     "lite_min": 0.45,
@@ -44,37 +44,35 @@
   },
   "floor_legs": {
     "provisional": {
-      "sensitive-path": 66,
-      "risk-level": 59,
-      "routing": 4
+      "sensitive-path": 69,
+      "routing": 5
     },
     "tripwire": {
-      "declared-governance": 29,
-      "governance-artifact": 25,
-      "sensitive-path": 4,
+      "declared-governance": 39,
+      "sensitive-path": 7,
+      "governance-artifact": 30,
       "special-entry": 3
     }
   },
   "trip_causes": {
-    "declared-governance": 29,
-    "governance-artifact": 25,
-    "sensitive-path": 4,
+    "declared-governance": 39,
+    "sensitive-path": 7,
+    "governance-artifact": 30,
     "special-entry": 3
   },
   "trip_sources": {
-    "figures-spec": 11,
-    "own-lifecycle-add": 4,
+    "figures-spec": 12,
+    "own-lifecycle-add": 6,
     "special-entry": 3,
-    "implemented-spec-body": 2,
+    "implemented-spec-body": 4,
     "governance-config": 4,
     "other-context-index": 4,
-    "declared-governance": 27
+    "declared-governance": 37
   },
-  "advisory": 135,
+  "advisory": 171,
   "lite_denied": {
-    "floor:sensitive-path": 56,
-    "high-risk": 105,
-    "floor:routing": 3
+    "floor:sensitive-path": 68,
+    "floor:routing": 5
   },
   "per_plan": [
     {
@@ -99,14 +97,14 @@
       "risk_level": "high",
       "tasks": 12,
       "provisional": {
-        "lite": 0,
-        "quick": 4,
-        "full": 8
+        "lite": 12,
+        "quick": 0,
+        "full": 0
       },
       "final": {
-        "lite": 0,
-        "quick": 4,
-        "full": 8
+        "lite": 11,
+        "quick": 1,
+        "full": 0
       }
     },
     {
@@ -123,6 +121,22 @@
         "lite": 6,
         "quick": 4,
         "full": 0
+      }
+    },
+    {
+      "plan": ".context-index/specs/cross-cutting/issue-identity.plan.md",
+      "spec": ".context-index/specs/cross-cutting/issue-identity.spec.md",
+      "risk_level": "medium",
+      "tasks": 21,
+      "provisional": {
+        "lite": 20,
+        "quick": 0,
+        "full": 1
+      },
+      "final": {
+        "lite": 18.0825,
+        "quick": 1.9175,
+        "full": 1
       }
     },
     {
@@ -147,14 +161,14 @@
       "risk_level": "high",
       "tasks": 12,
       "provisional": {
-        "lite": 0,
-        "quick": 6,
-        "full": 6
+        "lite": 9,
+        "quick": 3,
+        "full": 0
       },
       "final": {
-        "lite": 0,
-        "quick": 4,
-        "full": 8
+        "lite": 6,
+        "quick": 6,
+        "full": 0
       }
     },
     {
@@ -179,14 +193,14 @@
       "risk_level": "high",
       "tasks": 18,
       "provisional": {
-        "lite": 0,
+        "lite": 18,
         "quick": 0,
-        "full": 18
+        "full": 0
       },
       "final": {
-        "lite": 0,
-        "quick": 0,
-        "full": 18
+        "lite": 14.6725,
+        "quick": 3.3275,
+        "full": 0
       }
     },
     {
@@ -312,8 +326,8 @@
         "full": 0
       },
       "final": {
-        "lite": 15.8546,
-        "quick": 0.1454,
+        "lite": 15.8525,
+        "quick": 0.1475,
         "full": 0
       }
     },
@@ -344,8 +358,8 @@
         "full": 0
       },
       "final": {
-        "lite": 6.8546,
-        "quick": 0.1454,
+        "lite": 6.8525,
+        "quick": 0.1475,
         "full": 0
       }
     },
@@ -355,13 +369,13 @@
       "risk_level": "high",
       "tasks": 6,
       "provisional": {
-        "lite": 0,
-        "quick": 6,
+        "lite": 6,
+        "quick": 0,
         "full": 0
       },
       "final": {
-        "lite": 0,
-        "quick": 6,
+        "lite": 5,
+        "quick": 1,
         "full": 0
       }
     },
@@ -456,8 +470,8 @@
         "full": 0
       },
       "final": {
-        "lite": 5.8546,
-        "quick": 0.1454,
+        "lite": 5.8525,
+        "quick": 0.1475,
         "full": 0
       }
     },
@@ -488,8 +502,8 @@
         "full": 0
       },
       "final": {
-        "lite": 4.8546,
-        "quick": 1.1454,
+        "lite": 4.8525,
+        "quick": 1.1475,
         "full": 0
       }
     },
@@ -504,8 +518,8 @@
         "full": 0
       },
       "final": {
-        "lite": 10.2552,
-        "quick": 1.7448,
+        "lite": 10.23,
+        "quick": 1.77,
         "full": 0
       }
     },
@@ -536,8 +550,8 @@
         "full": 0
       },
       "final": {
-        "lite": 9.6914,
-        "quick": 2.3086,
+        "lite": 9.6725,
+        "quick": 2.3275,
         "full": 0
       }
     },
@@ -552,8 +566,8 @@
         "full": 0
       },
       "final": {
-        "lite": 5.1276,
-        "quick": 0.8724,
+        "lite": 5.115,
+        "quick": 0.885,
         "full": 0
       }
     },
@@ -568,9 +582,9 @@
         "full": 0
       },
       "final": {
-        "lite": 13.6736,
-        "quick": 3.3031,
-        "full": 0.0233
+        "lite": 13.64,
+        "quick": 3.36,
+        "full": 0
       }
     },
     {
@@ -584,8 +598,8 @@
         "full": 0
       },
       "final": {
-        "lite": 5.9822,
-        "quick": 1.0178,
+        "lite": 5.9675,
+        "quick": 1.0325,
         "full": 0
       }
     },
@@ -648,9 +662,9 @@
         "full": 0
       },
       "final": {
-        "lite": 8.546,
-        "quick": 3.4074,
-        "full": 0.0466
+        "lite": 8.525,
+        "quick": 3.475,
+        "full": 0
       }
     },
     {
@@ -664,8 +678,8 @@
         "full": 0
       },
       "final": {
-        "lite": 9.4006,
-        "quick": 1.5994,
+        "lite": 9.3775,
+        "quick": 1.6225,
         "full": 0
       }
     },
@@ -680,8 +694,8 @@
         "full": 0
       },
       "final": {
-        "lite": 5.8546,
-        "quick": 3.1454,
+        "lite": 5.8525,
+        "quick": 3.1475,
         "full": 0
       }
     },
@@ -696,8 +710,8 @@
         "full": 0
       },
       "final": {
-        "lite": 10.2552,
-        "quick": 1.7448,
+        "lite": 10.23,
+        "quick": 1.77,
         "full": 0
       }
     },
@@ -712,8 +726,8 @@
         "full": 0
       },
       "final": {
-        "lite": 4.8546,
-        "quick": 0.1454,
+        "lite": 4.8525,
+        "quick": 0.1475,
         "full": 0
       }
     },
@@ -723,14 +737,14 @@
       "risk_level": "high",
       "tasks": 8,
       "provisional": {
-        "lite": 0,
-        "quick": 3,
-        "full": 5
+        "lite": 6,
+        "quick": 2,
+        "full": 0
       },
       "final": {
-        "lite": 0,
+        "lite": 5,
         "quick": 3,
-        "full": 5
+        "full": 0
       }
     },
     {
@@ -739,14 +753,14 @@
       "risk_level": "high",
       "tasks": 9,
       "provisional": {
-        "lite": 0,
-        "quick": 6,
-        "full": 3
+        "lite": 7,
+        "quick": 1,
+        "full": 1
       },
       "final": {
-        "lite": 0,
-        "quick": 6,
-        "full": 3
+        "lite": 6,
+        "quick": 2,
+        "full": 1
       }
     },
     {
@@ -771,13 +785,13 @@
       "risk_level": "high",
       "tasks": 7,
       "provisional": {
-        "lite": 0,
-        "quick": 7,
+        "lite": 7,
+        "quick": 0,
         "full": 0
       },
       "final": {
-        "lite": 0,
-        "quick": 7,
+        "lite": 6,
+        "quick": 1,
         "full": 0
       }
     },
@@ -787,14 +801,30 @@
       "risk_level": "high",
       "tasks": 11,
       "provisional": {
-        "lite": 0,
-        "quick": 7,
-        "full": 4
+        "lite": 8,
+        "quick": 3,
+        "full": 0
       },
       "final": {
-        "lite": 0,
-        "quick": 7,
-        "full": 4
+        "lite": 8,
+        "quick": 3,
+        "full": 0
+      }
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-10-unwire-risk-level.plan.md",
+      "spec": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-10-unwire-risk-level.spec.md",
+      "risk_level": "medium",
+      "tasks": 17,
+      "provisional": {
+        "lite": 14,
+        "quick": 3,
+        "full": 0
+      },
+      "final": {
+        "lite": 11.935,
+        "quick": 5.065,
+        "full": 0
       }
     },
     {
@@ -856,8 +886,24 @@
         "full": 0
       },
       "final": {
-        "lite": 2.7092,
-        "quick": 0.2908,
+        "lite": 2,
+        "quick": 1,
+        "full": 0
+      }
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-9-lite-default-final-review.plan.md",
+      "spec": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-9-lite-default-final-review.spec.md",
+      "risk_level": "medium",
+      "tasks": 8,
+      "provisional": {
+        "lite": 8,
+        "quick": 0,
+        "full": 0
+      },
+      "final": {
+        "lite": 7,
+        "quick": 1,
         "full": 0
       }
     },
@@ -904,8 +950,8 @@
         "full": 0
       },
       "final": {
-        "lite": 6.8368,
-        "quick": 1.1632,
+        "lite": 6.82,
+        "quick": 1.18,
         "full": 0
       }
     },
@@ -920,8 +966,8 @@
         "full": 0
       },
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       }
     },
@@ -952,8 +998,8 @@
         "full": 0
       },
       "final": {
-        "lite": 6.8368,
-        "quick": 1.1632,
+        "lite": 6.82,
+        "quick": 1.18,
         "full": 0
       }
     },
@@ -984,8 +1030,8 @@
         "full": 0
       },
       "final": {
-        "lite": 3.7092,
-        "quick": 0.2908,
+        "lite": 3.705,
+        "quick": 0.295,
         "full": 0
       }
     },
@@ -1016,9 +1062,9 @@
         "full": 0
       },
       "final": {
-        "lite": 1.7092,
-        "quick": 5.1743,
-        "full": 0.1165
+        "lite": 1.705,
+        "quick": 5.295,
+        "full": 0
       }
     },
     {
@@ -1032,9 +1078,9 @@
         "full": 2
       },
       "final": {
-        "lite": 2.8546,
-        "quick": 9.1221,
-        "full": 2.0233
+        "lite": 2.8525,
+        "quick": 9.1475,
+        "full": 2
       }
     },
     {
@@ -1112,8 +1158,8 @@
         "full": 0
       },
       "final": {
-        "lite": 5.8546,
-        "quick": 0.1454,
+        "lite": 5.8525,
+        "quick": 0.1475,
         "full": 0
       }
     },
@@ -1203,14 +1249,14 @@
       "risk_level": "high",
       "tasks": 22,
       "provisional": {
-        "lite": 0,
+        "lite": 22,
         "quick": 0,
-        "full": 22
+        "full": 0
       },
       "final": {
-        "lite": 0,
-        "quick": 0,
-        "full": 22
+        "lite": 18,
+        "quick": 4,
+        "full": 0
       }
     },
     {
@@ -1419,13 +1465,7 @@
         "outcome": "lite",
         "legs": [],
         "offending": [],
-        "advisory": [
-          {
-            "path": "skills/init/SKILL.md",
-            "cause": "skills",
-            "listed": true
-          }
-        ]
+        "advisory": []
       },
       "final": {
         "lite": 1,
@@ -1912,12 +1952,10 @@
       "task_id": "t1",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 2,
@@ -1936,22 +1974,20 @@
       },
       "final": {
         "lite": 0,
-        "quick": 0,
-        "full": 1
+        "quick": 1,
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/cross-cutting/extension-governance-merge-hardening.plan.md",
       "task_id": "t10",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 3,
@@ -1967,21 +2003,21 @@
         ]
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/cross-cutting/extension-governance-merge-hardening.plan.md",
       "task_id": "t11",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -1997,8 +2033,8 @@
         ]
       },
       "final": {
-        "lite": 0,
-        "quick": 1,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
       "final_basis": "history"
@@ -2008,10 +2044,10 @@
       "task_id": "t12",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 4,
@@ -2027,8 +2063,8 @@
         ]
       },
       "final": {
-        "lite": 0,
-        "quick": 1,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
       "final_basis": "history"
@@ -2038,10 +2074,10 @@
       "task_id": "t2",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 2,
@@ -2051,8 +2087,8 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
-        "quick": 1,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
       "final_basis": "history"
@@ -2062,10 +2098,10 @@
       "task_id": "t3",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 3,
@@ -2075,8 +2111,8 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
-        "quick": 1,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
       "final_basis": "history"
@@ -2086,12 +2122,10 @@
       "task_id": "t4",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 4,
@@ -2101,23 +2135,21 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/cross-cutting/extension-governance-merge-hardening.plan.md",
       "task_id": "t5",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -2127,23 +2159,21 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/cross-cutting/extension-governance-merge-hardening.plan.md",
       "task_id": "t6",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 3,
@@ -2153,23 +2183,21 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/cross-cutting/extension-governance-merge-hardening.plan.md",
       "task_id": "t7",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 2,
@@ -2179,23 +2207,21 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/cross-cutting/extension-governance-merge-hardening.plan.md",
       "task_id": "t8",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 3,
@@ -2207,32 +2233,25 @@
             "path": "lib/extensions/exec-consent.mjs",
             "cause": "lib",
             "listed": true
-          },
-          {
-            "path": "lib/extensions/install.mjs",
-            "cause": "lib",
-            "listed": true
           }
         ]
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/cross-cutting/extension-governance-merge-hardening.plan.md",
       "task_id": "t9",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -2242,11 +2261,11 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/cross-cutting/governance-opt-in-dispatch.plan.md",
@@ -2517,6 +2536,459 @@
       "final_basis": "history"
     },
     {
+      "plan": ".context-index/specs/cross-cutting/issue-identity.plan.md",
+      "task_id": "t1",
+      "selected_agent": "auto-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": {
+        "commits": 1,
+        "outcome": "lite",
+        "legs": [],
+        "offending": [],
+        "advisory": []
+      },
+      "final": {
+        "lite": 1,
+        "quick": 0,
+        "full": 0
+      },
+      "final_basis": "history"
+    },
+    {
+      "plan": ".context-index/specs/cross-cutting/issue-identity.plan.md",
+      "task_id": "t10",
+      "selected_agent": "assisted-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": null,
+      "final": {
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
+      "plan": ".context-index/specs/cross-cutting/issue-identity.plan.md",
+      "task_id": "t11",
+      "selected_agent": "auto-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": {
+        "commits": 1,
+        "outcome": "lite",
+        "legs": [],
+        "offending": [],
+        "advisory": []
+      },
+      "final": {
+        "lite": 1,
+        "quick": 0,
+        "full": 0
+      },
+      "final_basis": "history"
+    },
+    {
+      "plan": ".context-index/specs/cross-cutting/issue-identity.plan.md",
+      "task_id": "t12",
+      "selected_agent": "assisted-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": null,
+      "final": {
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
+      "plan": ".context-index/specs/cross-cutting/issue-identity.plan.md",
+      "task_id": "t13",
+      "selected_agent": "assisted-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": null,
+      "final": {
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
+      "plan": ".context-index/specs/cross-cutting/issue-identity.plan.md",
+      "task_id": "t14",
+      "selected_agent": "assisted-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": null,
+      "final": {
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
+      "plan": ".context-index/specs/cross-cutting/issue-identity.plan.md",
+      "task_id": "t15",
+      "selected_agent": "assisted-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": null,
+      "final": {
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
+      "plan": ".context-index/specs/cross-cutting/issue-identity.plan.md",
+      "task_id": "t16",
+      "selected_agent": "assisted-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": null,
+      "final": {
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
+      "plan": ".context-index/specs/cross-cutting/issue-identity.plan.md",
+      "task_id": "t17",
+      "selected_agent": "assisted-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": {
+        "commits": 1,
+        "outcome": "lite",
+        "legs": [],
+        "offending": [],
+        "advisory": []
+      },
+      "final": {
+        "lite": 1,
+        "quick": 0,
+        "full": 0
+      },
+      "final_basis": "history"
+    },
+    {
+      "plan": ".context-index/specs/cross-cutting/issue-identity.plan.md",
+      "task_id": "t18",
+      "selected_agent": "auto-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": null,
+      "final": {
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
+      "plan": ".context-index/specs/cross-cutting/issue-identity.plan.md",
+      "task_id": "t19",
+      "selected_agent": "auto-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": {
+        "commits": 1,
+        "outcome": "lite",
+        "legs": [],
+        "offending": [],
+        "advisory": [
+          {
+            "path": "skills/bugfix-loop/references/steps/step-2-select-a-bug.md",
+            "cause": "skills",
+            "listed": true
+          }
+        ]
+      },
+      "final": {
+        "lite": 1,
+        "quick": 0,
+        "full": 0
+      },
+      "final_basis": "history"
+    },
+    {
+      "plan": ".context-index/specs/cross-cutting/issue-identity.plan.md",
+      "task_id": "t2",
+      "selected_agent": "assisted-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": {
+        "commits": 1,
+        "outcome": "lite",
+        "legs": [],
+        "offending": [],
+        "advisory": []
+      },
+      "final": {
+        "lite": 1,
+        "quick": 0,
+        "full": 0
+      },
+      "final_basis": "history"
+    },
+    {
+      "plan": ".context-index/specs/cross-cutting/issue-identity.plan.md",
+      "task_id": "t20",
+      "selected_agent": "human-only",
+      "provisional": {
+        "depth": "full",
+        "source": "policy-baseline",
+        "floor_legs": [
+          "routing"
+        ],
+        "lite_denied": "floor:routing"
+      },
+      "history": {
+        "commits": 1,
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/specs/cross-cutting/issue-identity.e2e.md",
+            "cause": "declared-governance",
+            "status": "A"
+          }
+        ],
+        "advisory": []
+      },
+      "final": {
+        "lite": 0,
+        "quick": 0,
+        "full": 1
+      },
+      "final_basis": "provisional"
+    },
+    {
+      "plan": ".context-index/specs/cross-cutting/issue-identity.plan.md",
+      "task_id": "t3",
+      "selected_agent": "assisted-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": {
+        "commits": 1,
+        "outcome": "lite",
+        "legs": [],
+        "offending": [],
+        "advisory": []
+      },
+      "final": {
+        "lite": 1,
+        "quick": 0,
+        "full": 0
+      },
+      "final_basis": "history"
+    },
+    {
+      "plan": ".context-index/specs/cross-cutting/issue-identity.plan.md",
+      "task_id": "t4",
+      "selected_agent": "auto-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": {
+        "commits": 1,
+        "outcome": "lite",
+        "legs": [],
+        "offending": [],
+        "advisory": [
+          {
+            "path": "lib/cli/issues-next.mjs",
+            "cause": "lib",
+            "listed": true
+          },
+          {
+            "path": "lib/issues/identity.mjs",
+            "cause": "lib",
+            "listed": true
+          }
+        ]
+      },
+      "final": {
+        "lite": 1,
+        "quick": 0,
+        "full": 0
+      },
+      "final_basis": "history"
+    },
+    {
+      "plan": ".context-index/specs/cross-cutting/issue-identity.plan.md",
+      "task_id": "t5",
+      "selected_agent": "auto-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": null,
+      "final": {
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
+      "plan": ".context-index/specs/cross-cutting/issue-identity.plan.md",
+      "task_id": "t6",
+      "selected_agent": "assisted-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": null,
+      "final": {
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
+      "plan": ".context-index/specs/cross-cutting/issue-identity.plan.md",
+      "task_id": "t7.1",
+      "selected_agent": "auto-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": null,
+      "final": {
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
+      "plan": ".context-index/specs/cross-cutting/issue-identity.plan.md",
+      "task_id": "t7.2",
+      "selected_agent": "assisted-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": null,
+      "final": {
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
+      "plan": ".context-index/specs/cross-cutting/issue-identity.plan.md",
+      "task_id": "t8",
+      "selected_agent": "assisted-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": null,
+      "final": {
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
+      "plan": ".context-index/specs/cross-cutting/issue-identity.plan.md",
+      "task_id": "t9",
+      "selected_agent": "assisted-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": null,
+      "final": {
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
       "plan": ".context-index/specs/cross-cutting/mode-resolution-core.plan.md",
       "task_id": "t1",
       "selected_agent": "auto-agent",
@@ -2689,14 +3161,14 @@
       "task_id": "t1",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
-        "outcome": "full",
+        "outcome": "quick",
         "legs": [
           "sensitive-path",
           "governance-artifact"
@@ -2717,8 +3189,8 @@
       },
       "final": {
         "lite": 0,
-        "quick": 0,
-        "full": 1
+        "quick": 1,
+        "full": 0
       },
       "final_basis": "history"
     },
@@ -2727,44 +3199,19 @@
       "task_id": "t10",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
+        "depth": "quick",
         "source": "policy-baseline",
         "floor_legs": [
-          "risk-level",
           "sensitive-path"
         ],
-        "lite_denied": "high-risk"
+        "lite_denied": "floor:sensitive-path"
       },
       "history": {
         "commits": 1,
-        "outcome": "full",
+        "outcome": "quick",
         "legs": [
           "sensitive-path"
         ],
-        "offending": [],
-        "advisory": []
-      },
-      "final": {
-        "lite": 0,
-        "quick": 0,
-        "full": 1
-      },
-      "final_basis": "provisional"
-    },
-    {
-      "plan": ".context-index/specs/cross-cutting/review-block-auto-retry-rev-2-targeted-author-verify-loop.plan.md",
-      "task_id": "t11",
-      "selected_agent": "auto-agent",
-      "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
-        "floor_legs": [],
-        "lite_denied": "high-risk"
-      },
-      "history": {
-        "commits": 1,
-        "outcome": "lite",
-        "legs": [],
         "offending": [],
         "advisory": []
       },
@@ -2777,19 +3224,41 @@
     },
     {
       "plan": ".context-index/specs/cross-cutting/review-block-auto-retry-rev-2-targeted-author-verify-loop.plan.md",
-      "task_id": "t12",
-      "selected_agent": "assisted-agent",
+      "task_id": "t11",
+      "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
-        "outcome": "full",
+        "outcome": "lite",
+        "legs": [],
+        "offending": [],
+        "advisory": []
+      },
+      "final": {
+        "lite": 1,
+        "quick": 0,
+        "full": 0
+      },
+      "final_basis": "history"
+    },
+    {
+      "plan": ".context-index/specs/cross-cutting/review-block-auto-retry-rev-2-targeted-author-verify-loop.plan.md",
+      "task_id": "t12",
+      "selected_agent": "assisted-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": {
+        "commits": 1,
+        "outcome": "quick",
         "legs": [
           "sensitive-path",
           "governance-artifact"
@@ -2815,20 +3284,20 @@
       },
       "final": {
         "lite": 0,
-        "quick": 0,
-        "full": 1
+        "quick": 1,
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/cross-cutting/review-block-auto-retry-rev-2-targeted-author-verify-loop.plan.md",
       "task_id": "t2",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -2838,8 +3307,8 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
-        "quick": 1,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
       "final_basis": "history"
@@ -2849,16 +3318,16 @@
       "task_id": "t3",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "full",
+        "depth": "quick",
         "source": "policy-baseline",
         "floor_legs": [
           "sensitive-path"
         ],
-        "lite_denied": "high-risk"
+        "lite_denied": "floor:sensitive-path"
       },
       "history": {
         "commits": 1,
-        "outcome": "full",
+        "outcome": "quick",
         "legs": [
           "sensitive-path"
         ],
@@ -2867,20 +3336,20 @@
       },
       "final": {
         "lite": 0,
-        "quick": 0,
-        "full": 1
+        "quick": 1,
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/cross-cutting/review-block-auto-retry-rev-2-targeted-author-verify-loop.plan.md",
       "task_id": "t4",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 2,
@@ -2890,8 +3359,8 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
-        "quick": 1,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
       "final_basis": "history"
@@ -2901,15 +3370,65 @@
       "task_id": "t5",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
         "outcome": "lite",
         "legs": [],
+        "offending": [],
+        "advisory": []
+      },
+      "final": {
+        "lite": 1,
+        "quick": 0,
+        "full": 0
+      },
+      "final_basis": "history"
+    },
+    {
+      "plan": ".context-index/specs/cross-cutting/review-block-auto-retry-rev-2-targeted-author-verify-loop.plan.md",
+      "task_id": "t6",
+      "selected_agent": "assisted-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": {
+        "commits": 1,
+        "outcome": "lite",
+        "legs": [],
+        "offending": [],
+        "advisory": []
+      },
+      "final": {
+        "lite": 1,
+        "quick": 0,
+        "full": 0
+      },
+      "final_basis": "history"
+    },
+    {
+      "plan": ".context-index/specs/cross-cutting/review-block-auto-retry-rev-2-targeted-author-verify-loop.plan.md",
+      "task_id": "t7",
+      "selected_agent": "auto-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": {
+        "commits": 1,
+        "outcome": "quick",
+        "legs": [
+          "sensitive-path"
+        ],
         "offending": [],
         "advisory": []
       },
@@ -2922,71 +3441,19 @@
     },
     {
       "plan": ".context-index/specs/cross-cutting/review-block-auto-retry-rev-2-targeted-author-verify-loop.plan.md",
-      "task_id": "t6",
-      "selected_agent": "assisted-agent",
-      "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
-      },
-      "history": {
-        "commits": 1,
-        "outcome": "lite",
-        "legs": [],
-        "offending": [],
-        "advisory": []
-      },
-      "final": {
-        "lite": 0,
-        "quick": 0,
-        "full": 1
-      },
-      "final_basis": "provisional"
-    },
-    {
-      "plan": ".context-index/specs/cross-cutting/review-block-auto-retry-rev-2-targeted-author-verify-loop.plan.md",
-      "task_id": "t7",
+      "task_id": "t8",
       "selected_agent": "auto-agent",
       "provisional": {
         "depth": "quick",
         "source": "policy-baseline",
-        "floor_legs": [],
-        "lite_denied": "high-risk"
-      },
-      "history": {
-        "commits": 1,
-        "outcome": "full",
-        "legs": [
-          "sensitive-path"
-        ],
-        "offending": [],
-        "advisory": []
-      },
-      "final": {
-        "lite": 0,
-        "quick": 0,
-        "full": 1
-      },
-      "final_basis": "history"
-    },
-    {
-      "plan": ".context-index/specs/cross-cutting/review-block-auto-retry-rev-2-targeted-author-verify-loop.plan.md",
-      "task_id": "t8",
-      "selected_agent": "auto-agent",
-      "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
         "floor_legs": [
           "sensitive-path"
         ],
-        "lite_denied": "high-risk"
+        "lite_denied": "floor:sensitive-path"
       },
       "history": {
         "commits": 1,
-        "outcome": "full",
+        "outcome": "quick",
         "legs": [
           "sensitive-path",
           "declared-governance"
@@ -3002,22 +3469,20 @@
       },
       "final": {
         "lite": 0,
-        "quick": 0,
-        "full": 1
+        "quick": 1,
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/cross-cutting/review-block-auto-retry-rev-2-targeted-author-verify-loop.plan.md",
       "task_id": "t9",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -3043,11 +3508,11 @@
         ]
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/cross-cutting/review-block-auto-retry-rev-3-batched-operator-decisions.plan.md",
@@ -3416,192 +3881,172 @@
       "task_id": "t01",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": null,
       "final": {
-        "lite": 0,
-        "quick": 0,
-        "full": 1
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "corpus-rate"
     },
     {
       "plan": ".context-index/specs/cross-cutting/review-block-auto-retry.plan.md",
       "task_id": "t02",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": null,
       "final": {
-        "lite": 0,
-        "quick": 0,
-        "full": 1
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "corpus-rate"
     },
     {
       "plan": ".context-index/specs/cross-cutting/review-block-auto-retry.plan.md",
       "task_id": "t03",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": null,
       "final": {
-        "lite": 0,
-        "quick": 0,
-        "full": 1
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "corpus-rate"
     },
     {
       "plan": ".context-index/specs/cross-cutting/review-block-auto-retry.plan.md",
       "task_id": "t04",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": null,
       "final": {
-        "lite": 0,
-        "quick": 0,
-        "full": 1
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "corpus-rate"
     },
     {
       "plan": ".context-index/specs/cross-cutting/review-block-auto-retry.plan.md",
       "task_id": "t05",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": null,
       "final": {
-        "lite": 0,
-        "quick": 0,
-        "full": 1
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "corpus-rate"
     },
     {
       "plan": ".context-index/specs/cross-cutting/review-block-auto-retry.plan.md",
       "task_id": "t06",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": null,
       "final": {
-        "lite": 0,
-        "quick": 0,
-        "full": 1
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "corpus-rate"
     },
     {
       "plan": ".context-index/specs/cross-cutting/review-block-auto-retry.plan.md",
       "task_id": "t07",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": null,
       "final": {
-        "lite": 0,
-        "quick": 0,
-        "full": 1
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "corpus-rate"
     },
     {
       "plan": ".context-index/specs/cross-cutting/review-block-auto-retry.plan.md",
       "task_id": "t08",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": null,
       "final": {
-        "lite": 0,
-        "quick": 0,
-        "full": 1
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "corpus-rate"
     },
     {
       "plan": ".context-index/specs/cross-cutting/review-block-auto-retry.plan.md",
       "task_id": "t09",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": null,
       "final": {
-        "lite": 0,
-        "quick": 0,
-        "full": 1
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "corpus-rate"
     },
     {
       "plan": ".context-index/specs/cross-cutting/review-block-auto-retry.plan.md",
       "task_id": "t10",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -3611,23 +4056,21 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/cross-cutting/review-block-auto-retry.plan.md",
       "task_id": "t11",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -3637,23 +4080,21 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/cross-cutting/review-block-auto-retry.plan.md",
       "task_id": "t12",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -3669,23 +4110,21 @@
         ]
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/cross-cutting/review-block-auto-retry.plan.md",
       "task_id": "t13",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 2,
@@ -3695,23 +4134,21 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/cross-cutting/review-block-auto-retry.plan.md",
       "task_id": "t14",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -3730,22 +4167,20 @@
       },
       "final": {
         "lite": 0,
-        "quick": 0,
-        "full": 1
+        "quick": 1,
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/cross-cutting/review-block-auto-retry.plan.md",
       "task_id": "t15",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -3755,23 +4190,21 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/cross-cutting/review-block-auto-retry.plan.md",
       "task_id": "t16",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -3781,23 +4214,21 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/cross-cutting/review-block-auto-retry.plan.md",
       "task_id": "t17",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -3807,23 +4238,21 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/cross-cutting/review-block-auto-retry.plan.md",
       "task_id": "t18",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -3842,10 +4271,10 @@
       },
       "final": {
         "lite": 0,
-        "quick": 0,
-        "full": 1
+        "quick": 1,
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/cross-cutting/spec-amendment-artifacts.plan.md",
@@ -5177,8 +5606,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -5353,13 +5782,7 @@
         "outcome": "lite",
         "legs": [],
         "offending": [],
-        "advisory": [
-          {
-            "path": "skills/work/SKILL.md",
-            "cause": "skills",
-            "listed": true
-          }
-        ]
+        "advisory": []
       },
       "final": {
         "lite": 1,
@@ -5724,8 +6147,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -5735,10 +6158,10 @@
       "task_id": "t1",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -5748,8 +6171,8 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
-        "quick": 1,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
       "final_basis": "history"
@@ -5759,10 +6182,10 @@
       "task_id": "t2",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -5778,8 +6201,8 @@
         ]
       },
       "final": {
-        "lite": 0,
-        "quick": 1,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
       "final_basis": "history"
@@ -5789,10 +6212,10 @@
       "task_id": "t3",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -5802,8 +6225,8 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
-        "quick": 1,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
       "final_basis": "history"
@@ -5813,10 +6236,10 @@
       "task_id": "t4",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -5826,8 +6249,8 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
-        "quick": 1,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
       "final_basis": "history"
@@ -5837,10 +6260,10 @@
       "task_id": "t5",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -5850,8 +6273,8 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
-        "quick": 1,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
       "final_basis": "history"
@@ -5861,10 +6284,10 @@
       "task_id": "t6",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -7016,8 +7439,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7208,8 +7631,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7258,8 +7681,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7276,8 +7699,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7294,8 +7717,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7312,8 +7735,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7330,8 +7753,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7348,8 +7771,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7366,8 +7789,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7384,8 +7807,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7402,8 +7825,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7420,8 +7843,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7438,8 +7861,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7456,8 +7879,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7522,8 +7945,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7540,8 +7963,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7558,8 +7981,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7576,8 +7999,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7594,8 +8017,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7612,8 +8035,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7630,8 +8053,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7648,8 +8071,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7666,8 +8089,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7780,8 +8203,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7798,8 +8221,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7816,8 +8239,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7834,8 +8257,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7852,8 +8275,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7870,8 +8293,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7888,8 +8311,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7906,8 +8329,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7924,8 +8347,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7942,8 +8365,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7960,8 +8383,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7978,8 +8401,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -7996,8 +8419,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8014,8 +8437,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8032,8 +8455,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8050,8 +8473,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8068,8 +8491,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8086,8 +8509,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8104,8 +8527,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8122,8 +8545,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8143,8 +8566,8 @@
       "history": null,
       "final": {
         "lite": 0,
-        "quick": 0.9767,
-        "full": 0.0233
+        "quick": 1,
+        "full": 0
       },
       "final_basis": "corpus-rate"
     },
@@ -8160,8 +8583,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8178,8 +8601,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8196,8 +8619,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8214,8 +8637,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8232,8 +8655,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8250,8 +8673,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8268,8 +8691,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8286,8 +8709,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8304,8 +8727,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -8987,8 +9410,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9005,8 +9428,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9023,8 +9446,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9041,8 +9464,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9059,8 +9482,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9077,8 +9500,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9095,8 +9518,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9113,8 +9536,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9134,8 +9557,8 @@
       "history": null,
       "final": {
         "lite": 0,
-        "quick": 0.9767,
-        "full": 0.0233
+        "quick": 1,
+        "full": 0
       },
       "final_basis": "corpus-rate"
     },
@@ -9151,8 +9574,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9169,8 +9592,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9190,8 +9613,8 @@
       "history": null,
       "final": {
         "lite": 0,
-        "quick": 0.9767,
-        "full": 0.0233
+        "quick": 1,
+        "full": 0
       },
       "final_basis": "corpus-rate"
     },
@@ -9207,8 +9630,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9225,8 +9648,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9243,8 +9666,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9261,8 +9684,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9279,8 +9702,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9297,8 +9720,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9315,8 +9738,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9333,8 +9756,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9351,8 +9774,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9369,8 +9792,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9387,8 +9810,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9621,8 +10044,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9639,8 +10062,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9657,8 +10080,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9675,8 +10098,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9693,8 +10116,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9711,8 +10134,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9729,8 +10152,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9747,8 +10170,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9765,8 +10188,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9783,8 +10206,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9801,8 +10224,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9819,8 +10242,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9837,8 +10260,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9903,8 +10326,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -9962,10 +10385,10 @@
       "task_id": "t1",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -9975,8 +10398,8 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
-        "quick": 1,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
       "final_basis": "history"
@@ -9986,10 +10409,10 @@
       "task_id": "t2",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -9999,8 +10422,8 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
-        "quick": 1,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
       "final_basis": "history"
@@ -10010,72 +10433,19 @@
       "task_id": "t3",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "sensitive-path"
-        ],
-        "lite_denied": "high-risk"
-      },
-      "history": {
-        "commits": 1,
-        "outcome": "full",
-        "legs": [
-          "sensitive-path"
-        ],
-        "offending": [],
-        "advisory": []
-      },
-      "final": {
-        "lite": 0,
-        "quick": 0,
-        "full": 1
-      },
-      "final_basis": "provisional"
-    },
-    {
-      "plan": ".context-index/specs/features/heuristics/failure-capture.plan.md",
-      "task_id": "t4",
-      "selected_agent": "assisted-agent",
-      "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level",
-          "sensitive-path"
-        ],
-        "lite_denied": "high-risk"
-      },
-      "history": {
-        "commits": 1,
-        "outcome": "full",
-        "legs": [
-          "sensitive-path"
-        ],
-        "offending": [],
-        "advisory": []
-      },
-      "final": {
-        "lite": 0,
-        "quick": 0,
-        "full": 1
-      },
-      "final_basis": "provisional"
-    },
-    {
-      "plan": ".context-index/specs/features/heuristics/failure-capture.plan.md",
-      "task_id": "t5",
-      "selected_agent": "auto-agent",
-      "provisional": {
         "depth": "quick",
         "source": "policy-baseline",
-        "floor_legs": [],
-        "lite_denied": "high-risk"
+        "floor_legs": [
+          "sensitive-path"
+        ],
+        "lite_denied": "floor:sensitive-path"
       },
       "history": {
         "commits": 1,
-        "outcome": "lite",
-        "legs": [],
+        "outcome": "quick",
+        "legs": [
+          "sensitive-path"
+        ],
         "offending": [],
         "advisory": []
       },
@@ -10088,41 +10458,41 @@
     },
     {
       "plan": ".context-index/specs/features/heuristics/failure-capture.plan.md",
-      "task_id": "t6",
+      "task_id": "t4",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
+        "depth": "quick",
         "source": "policy-baseline",
         "floor_legs": [
-          "risk-level"
+          "sensitive-path"
         ],
-        "lite_denied": "high-risk"
+        "lite_denied": "floor:sensitive-path"
       },
       "history": {
-        "commits": 3,
-        "outcome": "lite",
-        "legs": [],
+        "commits": 1,
+        "outcome": "quick",
+        "legs": [
+          "sensitive-path"
+        ],
         "offending": [],
         "advisory": []
       },
       "final": {
         "lite": 0,
-        "quick": 0,
-        "full": 1
+        "quick": 1,
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/heuristics/failure-capture.plan.md",
-      "task_id": "t7",
-      "selected_agent": "assisted-agent",
+      "task_id": "t5",
+      "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -10132,23 +10502,69 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
+    },
+    {
+      "plan": ".context-index/specs/features/heuristics/failure-capture.plan.md",
+      "task_id": "t6",
+      "selected_agent": "assisted-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": {
+        "commits": 3,
+        "outcome": "lite",
+        "legs": [],
+        "offending": [],
+        "advisory": []
+      },
+      "final": {
+        "lite": 1,
+        "quick": 0,
+        "full": 0
+      },
+      "final_basis": "history"
+    },
+    {
+      "plan": ".context-index/specs/features/heuristics/failure-capture.plan.md",
+      "task_id": "t7",
+      "selected_agent": "assisted-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": {
+        "commits": 1,
+        "outcome": "lite",
+        "legs": [],
+        "offending": [],
+        "advisory": []
+      },
+      "final": {
+        "lite": 1,
+        "quick": 0,
+        "full": 0
+      },
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/heuristics/failure-capture.plan.md",
       "task_id": "t8",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -10167,20 +10583,20 @@
       },
       "final": {
         "lite": 0,
-        "quick": 0,
-        "full": 1
+        "quick": 1,
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/heuristics/failure-signature-key.plan.md",
       "task_id": "t1",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -10190,8 +10606,8 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
-        "quick": 1,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
       "final_basis": "history"
@@ -10201,10 +10617,10 @@
       "task_id": "t2",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -10214,8 +10630,8 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
-        "quick": 1,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
       "final_basis": "history"
@@ -10225,10 +10641,10 @@
       "task_id": "t3",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -10238,8 +10654,8 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
-        "quick": 1,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
       "final_basis": "history"
@@ -10249,10 +10665,10 @@
       "task_id": "t4",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -10262,8 +10678,8 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
-        "quick": 1,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
       "final_basis": "history"
@@ -10273,43 +10689,19 @@
       "task_id": "t5",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "full",
+        "depth": "quick",
         "source": "policy-baseline",
         "floor_legs": [
           "sensitive-path"
         ],
-        "lite_denied": "high-risk"
+        "lite_denied": "floor:sensitive-path"
       },
       "history": {
         "commits": 1,
-        "outcome": "full",
+        "outcome": "quick",
         "legs": [
           "sensitive-path"
         ],
-        "offending": [],
-        "advisory": []
-      },
-      "final": {
-        "lite": 0,
-        "quick": 0,
-        "full": 1
-      },
-      "final_basis": "provisional"
-    },
-    {
-      "plan": ".context-index/specs/features/heuristics/failure-signature-key.plan.md",
-      "task_id": "t6",
-      "selected_agent": "auto-agent",
-      "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
-        "floor_legs": [],
-        "lite_denied": "high-risk"
-      },
-      "history": {
-        "commits": 1,
-        "outcome": "lite",
-        "legs": [],
         "offending": [],
         "advisory": []
       },
@@ -10322,15 +10714,37 @@
     },
     {
       "plan": ".context-index/specs/features/heuristics/failure-signature-key.plan.md",
+      "task_id": "t6",
+      "selected_agent": "auto-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": {
+        "commits": 1,
+        "outcome": "lite",
+        "legs": [],
+        "offending": [],
+        "advisory": []
+      },
+      "final": {
+        "lite": 1,
+        "quick": 0,
+        "full": 0
+      },
+      "final_basis": "history"
+    },
+    {
+      "plan": ".context-index/specs/features/heuristics/failure-signature-key.plan.md",
       "task_id": "t7",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -10346,11 +10760,11 @@
         ]
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/heuristics/failure-signature-key.plan.md",
@@ -10360,14 +10774,13 @@
         "depth": "full",
         "source": "policy-baseline",
         "floor_legs": [
-          "risk-level",
           "routing"
         ],
-        "lite_denied": "high-risk"
+        "lite_denied": "floor:routing"
       },
       "history": {
         "commits": 1,
-        "outcome": "full",
+        "outcome": "quick",
         "legs": [
           "sensitive-path"
         ],
@@ -10386,10 +10799,10 @@
       "task_id": "t9",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 2,
@@ -10754,10 +11167,10 @@
       "task_id": "t1",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -10786,10 +11199,10 @@
       "task_id": "t2",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -10799,8 +11212,8 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
-        "quick": 1,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
       "final_basis": "history"
@@ -10810,10 +11223,10 @@
       "task_id": "t3",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -10823,8 +11236,8 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
-        "quick": 1,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
       "final_basis": "history"
@@ -10834,10 +11247,10 @@
       "task_id": "t4",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -10847,8 +11260,8 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
-        "quick": 1,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
       "final_basis": "history"
@@ -10858,10 +11271,10 @@
       "task_id": "t5",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 2,
@@ -10871,8 +11284,8 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
-        "quick": 1,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
       "final_basis": "history"
@@ -10882,10 +11295,10 @@
       "task_id": "t6",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -10895,8 +11308,8 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
-        "quick": 1,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
       "final_basis": "history"
@@ -10906,10 +11319,10 @@
       "task_id": "t7",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -10919,8 +11332,8 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
-        "quick": 1,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
       "final_basis": "history"
@@ -10930,10 +11343,10 @@
       "task_id": "t1",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -10943,8 +11356,8 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
-        "quick": 1,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
       "final_basis": "history"
@@ -10954,10 +11367,10 @@
       "task_id": "t10",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -10973,8 +11386,8 @@
         ]
       },
       "final": {
-        "lite": 0,
-        "quick": 1,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
       "final_basis": "history"
@@ -10984,10 +11397,10 @@
       "task_id": "t11",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -10997,8 +11410,8 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
-        "quick": 1,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
       "final_basis": "history"
@@ -11008,16 +11421,16 @@
       "task_id": "t2",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "full",
+        "depth": "quick",
         "source": "policy-baseline",
         "floor_legs": [
           "sensitive-path"
         ],
-        "lite_denied": "high-risk"
+        "lite_denied": "floor:sensitive-path"
       },
       "history": {
         "commits": 1,
-        "outcome": "full",
+        "outcome": "quick",
         "legs": [
           "sensitive-path",
           "declared-governance"
@@ -11033,26 +11446,26 @@
       },
       "final": {
         "lite": 0,
-        "quick": 0,
-        "full": 1
+        "quick": 1,
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/implementation/graduated-review-depth.plan.md",
       "task_id": "t3",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "full",
+        "depth": "quick",
         "source": "policy-baseline",
         "floor_legs": [
           "sensitive-path"
         ],
-        "lite_denied": "high-risk"
+        "lite_denied": "floor:sensitive-path"
       },
       "history": {
         "commits": 1,
-        "outcome": "full",
+        "outcome": "quick",
         "legs": [
           "sensitive-path"
         ],
@@ -11061,20 +11474,20 @@
       },
       "final": {
         "lite": 0,
-        "quick": 0,
-        "full": 1
+        "quick": 1,
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/implementation/graduated-review-depth.plan.md",
       "task_id": "t4",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -11084,8 +11497,8 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
-        "quick": 1,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
       "final_basis": "history"
@@ -11095,15 +11508,43 @@
       "task_id": "t5",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
         "outcome": "lite",
         "legs": [],
+        "offending": [],
+        "advisory": []
+      },
+      "final": {
+        "lite": 1,
+        "quick": 0,
+        "full": 0
+      },
+      "final_basis": "history"
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/graduated-review-depth.plan.md",
+      "task_id": "t6",
+      "selected_agent": "auto-agent",
+      "provisional": {
+        "depth": "quick",
+        "source": "policy-baseline",
+        "floor_legs": [
+          "sensitive-path"
+        ],
+        "lite_denied": "floor:sensitive-path"
+      },
+      "history": {
+        "commits": 1,
+        "outcome": "quick",
+        "legs": [
+          "sensitive-path"
+        ],
         "offending": [],
         "advisory": []
       },
@@ -11116,41 +11557,13 @@
     },
     {
       "plan": ".context-index/specs/features/implementation/graduated-review-depth.plan.md",
-      "task_id": "t6",
-      "selected_agent": "auto-agent",
-      "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "sensitive-path"
-        ],
-        "lite_denied": "high-risk"
-      },
-      "history": {
-        "commits": 1,
-        "outcome": "full",
-        "legs": [
-          "sensitive-path"
-        ],
-        "offending": [],
-        "advisory": []
-      },
-      "final": {
-        "lite": 0,
-        "quick": 0,
-        "full": 1
-      },
-      "final_basis": "provisional"
-    },
-    {
-      "plan": ".context-index/specs/features/implementation/graduated-review-depth.plan.md",
       "task_id": "t7",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 2,
@@ -11166,8 +11579,8 @@
         ]
       },
       "final": {
-        "lite": 0,
-        "quick": 1,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
       "final_basis": "history"
@@ -11177,10 +11590,10 @@
       "task_id": "t8",
       "selected_agent": "auto-agent",
       "provisional": {
-        "depth": "quick",
-        "source": "policy-baseline",
+        "depth": "lite",
+        "source": "lite-grant",
         "floor_legs": [],
-        "lite_denied": "high-risk"
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -11190,8 +11603,8 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
-        "quick": 1,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
       "final_basis": "history"
@@ -11201,12 +11614,10 @@
       "task_id": "t9",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -11237,11 +11648,323 @@
         ]
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-10-unwire-risk-level.plan.md",
+      "task_id": "t1",
+      "selected_agent": "auto-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": null,
+      "final": {
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-10-unwire-risk-level.plan.md",
+      "task_id": "t10",
+      "selected_agent": "auto-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": null,
+      "final": {
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-10-unwire-risk-level.plan.md",
+      "task_id": "t11",
+      "selected_agent": "assisted-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": null,
+      "final": {
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-10-unwire-risk-level.plan.md",
+      "task_id": "t12",
+      "selected_agent": "auto-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": null,
+      "final": {
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-10-unwire-risk-level.plan.md",
+      "task_id": "t13",
+      "selected_agent": "assisted-agent",
+      "provisional": {
+        "depth": "quick",
+        "source": "policy-baseline",
+        "floor_legs": [
+          "sensitive-path"
+        ],
+        "lite_denied": "floor:sensitive-path"
+      },
+      "history": null,
+      "final": {
+        "lite": 0,
+        "quick": 1,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-10-unwire-risk-level.plan.md",
+      "task_id": "t14",
+      "selected_agent": "auto-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": null,
+      "final": {
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-10-unwire-risk-level.plan.md",
+      "task_id": "t15",
+      "selected_agent": "auto-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": null,
+      "final": {
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-10-unwire-risk-level.plan.md",
+      "task_id": "t16",
+      "selected_agent": "auto-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": null,
+      "final": {
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-10-unwire-risk-level.plan.md",
+      "task_id": "t17",
+      "selected_agent": "auto-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": null,
+      "final": {
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-10-unwire-risk-level.plan.md",
+      "task_id": "t2",
+      "selected_agent": "assisted-agent",
+      "provisional": {
+        "depth": "quick",
+        "source": "policy-baseline",
+        "floor_legs": [
+          "sensitive-path"
+        ],
+        "lite_denied": "floor:sensitive-path"
+      },
+      "history": null,
+      "final": {
+        "lite": 0,
+        "quick": 1,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-10-unwire-risk-level.plan.md",
+      "task_id": "t3",
+      "selected_agent": "assisted-agent",
+      "provisional": {
+        "depth": "quick",
+        "source": "policy-baseline",
+        "floor_legs": [
+          "sensitive-path"
+        ],
+        "lite_denied": "floor:sensitive-path"
+      },
+      "history": null,
+      "final": {
+        "lite": 0,
+        "quick": 1,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-10-unwire-risk-level.plan.md",
+      "task_id": "t4",
+      "selected_agent": "auto-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": null,
+      "final": {
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-10-unwire-risk-level.plan.md",
+      "task_id": "t5",
+      "selected_agent": "auto-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": null,
+      "final": {
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-10-unwire-risk-level.plan.md",
+      "task_id": "t6",
+      "selected_agent": "auto-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": null,
+      "final": {
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-10-unwire-risk-level.plan.md",
+      "task_id": "t7",
+      "selected_agent": "assisted-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": null,
+      "final": {
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-10-unwire-risk-level.plan.md",
+      "task_id": "t8",
+      "selected_agent": "assisted-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": null,
+      "final": {
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-10-unwire-risk-level.plan.md",
+      "task_id": "t9",
+      "selected_agent": "auto-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": null,
+      "final": {
+        "lite": 0.8525,
+        "quick": 0.1475,
+        "full": 0
+      },
+      "final_basis": "corpus-rate"
     },
     {
       "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-5-ev1-release-replay.plan.md",
@@ -12103,13 +12826,32 @@
         "floor_legs": [],
         "lite_denied": null
       },
-      "history": null,
+      "history": {
+        "commits": 1,
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/adrs/0020-implement-rigor-ladder.md",
+            "cause": "declared-governance",
+            "status": "M"
+          },
+          {
+            "path": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-8-declared-governance-review.spec.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
+        "advisory": []
+      },
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0,
+        "quick": 1,
         "full": 0
       },
-      "final_basis": "corpus-rate"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-8-declared-governance-review.plan.md",
@@ -12121,13 +12863,224 @@
         "floor_legs": [],
         "lite_denied": null
       },
-      "history": null,
+      "history": {
+        "commits": 1,
+        "outcome": "lite",
+        "legs": [],
+        "offending": [],
+        "advisory": []
+      },
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 1,
+        "quick": 0,
         "full": 0
       },
-      "final_basis": "corpus-rate"
+      "final_basis": "history"
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-9-lite-default-final-review.plan.md",
+      "task_id": "t1",
+      "selected_agent": "auto-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": {
+        "commits": 1,
+        "outcome": "lite",
+        "legs": [],
+        "offending": [],
+        "advisory": []
+      },
+      "final": {
+        "lite": 1,
+        "quick": 0,
+        "full": 0
+      },
+      "final_basis": "history"
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-9-lite-default-final-review.plan.md",
+      "task_id": "t2",
+      "selected_agent": "auto-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": {
+        "commits": 1,
+        "outcome": "lite",
+        "legs": [],
+        "offending": [],
+        "advisory": []
+      },
+      "final": {
+        "lite": 1,
+        "quick": 0,
+        "full": 0
+      },
+      "final_basis": "history"
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-9-lite-default-final-review.plan.md",
+      "task_id": "t3",
+      "selected_agent": "assisted-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": {
+        "commits": 1,
+        "outcome": "lite",
+        "legs": [],
+        "offending": [],
+        "advisory": []
+      },
+      "final": {
+        "lite": 1,
+        "quick": 0,
+        "full": 0
+      },
+      "final_basis": "history"
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-9-lite-default-final-review.plan.md",
+      "task_id": "t4",
+      "selected_agent": "assisted-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": {
+        "commits": 1,
+        "outcome": "lite",
+        "legs": [],
+        "offending": [],
+        "advisory": []
+      },
+      "final": {
+        "lite": 1,
+        "quick": 0,
+        "full": 0
+      },
+      "final_basis": "history"
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-9-lite-default-final-review.plan.md",
+      "task_id": "t5",
+      "selected_agent": "auto-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": {
+        "commits": 1,
+        "outcome": "lite",
+        "legs": [],
+        "offending": [],
+        "advisory": []
+      },
+      "final": {
+        "lite": 1,
+        "quick": 0,
+        "full": 0
+      },
+      "final_basis": "history"
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-9-lite-default-final-review.plan.md",
+      "task_id": "t6",
+      "selected_agent": "auto-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": {
+        "commits": 1,
+        "outcome": "lite",
+        "legs": [],
+        "offending": [],
+        "advisory": []
+      },
+      "final": {
+        "lite": 1,
+        "quick": 0,
+        "full": 0
+      },
+      "final_basis": "history"
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-9-lite-default-final-review.plan.md",
+      "task_id": "t7",
+      "selected_agent": "auto-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": {
+        "commits": 1,
+        "outcome": "lite",
+        "legs": [],
+        "offending": [],
+        "advisory": []
+      },
+      "final": {
+        "lite": 1,
+        "quick": 0,
+        "full": 0
+      },
+      "final_basis": "history"
+    },
+    {
+      "plan": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-9-lite-default-final-review.plan.md",
+      "task_id": "t8",
+      "selected_agent": "auto-agent",
+      "provisional": {
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
+      },
+      "history": {
+        "commits": 1,
+        "outcome": "quick",
+        "legs": [
+          "declared-governance"
+        ],
+        "offending": [
+          {
+            "path": ".context-index/adrs/0020-implement-rigor-ladder.md",
+            "cause": "declared-governance",
+            "status": "M"
+          },
+          {
+            "path": ".context-index/specs/features/implementation/implement-rigor-ladder-rev-9-lite-default-final-review.spec.md",
+            "cause": "declared-governance",
+            "status": "M"
+          }
+        ],
+        "advisory": []
+      },
+      "final": {
+        "lite": 0,
+        "quick": 1,
+        "full": 0
+      },
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/implementation/implement-rigor-ladder.plan.md",
@@ -13354,8 +14307,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13372,8 +14325,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13390,8 +14343,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13408,8 +14361,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13426,8 +14379,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13444,8 +14397,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13462,8 +14415,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13480,8 +14433,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13498,8 +14451,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13757,8 +14710,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13775,8 +14728,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13793,8 +14746,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13811,8 +14764,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13829,8 +14782,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13847,8 +14800,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13865,8 +14818,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -13883,8 +14836,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -14045,8 +14998,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -14063,8 +15016,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -14204,8 +15157,8 @@
       "history": null,
       "final": {
         "lite": 0,
-        "quick": 0.9767,
-        "full": 0.0233
+        "quick": 1,
+        "full": 0
       },
       "final_basis": "corpus-rate"
     },
@@ -14224,8 +15177,8 @@
       "history": null,
       "final": {
         "lite": 0,
-        "quick": 0.9767,
-        "full": 0.0233
+        "quick": 1,
+        "full": 0
       },
       "final_basis": "corpus-rate"
     },
@@ -14244,8 +15197,8 @@
       "history": null,
       "final": {
         "lite": 0,
-        "quick": 0.9767,
-        "full": 0.0233
+        "quick": 1,
+        "full": 0
       },
       "final_basis": "corpus-rate"
     },
@@ -14264,8 +15217,8 @@
       "history": null,
       "final": {
         "lite": 0,
-        "quick": 0.9767,
-        "full": 0.0233
+        "quick": 1,
+        "full": 0
       },
       "final_basis": "corpus-rate"
     },
@@ -14281,8 +15234,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -14302,8 +15255,8 @@
       "history": null,
       "final": {
         "lite": 0,
-        "quick": 0.9767,
-        "full": 0.0233
+        "quick": 1,
+        "full": 0
       },
       "final_basis": "corpus-rate"
     },
@@ -14319,8 +15272,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -14441,8 +15394,8 @@
       "history": null,
       "final": {
         "lite": 0,
-        "quick": 0.9767,
-        "full": 0.0233
+        "quick": 1,
+        "full": 0
       },
       "final_basis": "corpus-rate"
     },
@@ -14674,8 +15627,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -15496,8 +16449,8 @@
       },
       "history": null,
       "final": {
-        "lite": 0.8546,
-        "quick": 0.1454,
+        "lite": 0.8525,
+        "quick": 0.1475,
         "full": 0
       },
       "final_basis": "corpus-rate"
@@ -16400,12 +17353,10 @@
       "task_id": "t1",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -16415,23 +17366,21 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/task-management/github-board-backend.plan.md",
       "task_id": "t10",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -16447,23 +17396,21 @@
         ]
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/task-management/github-board-backend.plan.md",
       "task_id": "t11",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -16494,23 +17441,21 @@
         ]
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/task-management/github-board-backend.plan.md",
       "task_id": "t12",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -16531,23 +17476,21 @@
         ]
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/task-management/github-board-backend.plan.md",
       "task_id": "t13",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -16563,23 +17506,21 @@
         ]
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/task-management/github-board-backend.plan.md",
       "task_id": "t14",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -16589,23 +17530,21 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/task-management/github-board-backend.plan.md",
       "task_id": "t15",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -16615,23 +17554,21 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/task-management/github-board-backend.plan.md",
       "task_id": "t16",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -16647,23 +17584,21 @@
         ]
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/task-management/github-board-backend.plan.md",
       "task_id": "t17",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -16682,30 +17617,38 @@
       },
       "final": {
         "lite": 0,
-        "quick": 0,
-        "full": 1
+        "quick": 1,
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/task-management/github-board-backend.plan.md",
       "task_id": "t18",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
-        "commits": 2,
+        "commits": 3,
         "outcome": "quick",
         "legs": [
           "governance-artifact"
         ],
         "offending": [
+          {
+            "path": ".context-index/specs/features/task-management/charter.md",
+            "cause": "governance-artifact",
+            "status": "M"
+          },
+          {
+            "path": ".context-index/specs/features/task-management/github-board-backend.spec.md",
+            "cause": "governance-artifact",
+            "status": "M"
+          },
           {
             "path": ".context-index/specs/features/setup/managed-gitignore-block.spec.md",
             "cause": "governance-artifact",
@@ -16716,22 +17659,20 @@
       },
       "final": {
         "lite": 0,
-        "quick": 0,
-        "full": 1
+        "quick": 1,
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/task-management/github-board-backend.plan.md",
       "task_id": "t19",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -16757,55 +17698,45 @@
         ]
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/task-management/github-board-backend.plan.md",
       "task_id": "t2",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
         "outcome": "lite",
         "legs": [],
         "offending": [],
-        "advisory": [
-          {
-            "path": "lib/session-capture.mjs",
-            "cause": "lib",
-            "listed": true
-          }
-        ]
+        "advisory": []
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/task-management/github-board-backend.plan.md",
       "task_id": "t20",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 5,
@@ -16824,22 +17755,20 @@
       },
       "final": {
         "lite": 0,
-        "quick": 0,
-        "full": 1
+        "quick": 1,
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/task-management/github-board-backend.plan.md",
       "task_id": "t21",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -16863,22 +17792,20 @@
       },
       "final": {
         "lite": 0,
-        "quick": 0,
-        "full": 1
+        "quick": 1,
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/task-management/github-board-backend.plan.md",
       "task_id": "t22",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -16888,23 +17815,21 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/task-management/github-board-backend.plan.md",
       "task_id": "t3",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -16925,23 +17850,21 @@
         ]
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/task-management/github-board-backend.plan.md",
       "task_id": "t4",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -16951,23 +17874,21 @@
         "advisory": []
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/task-management/github-board-backend.plan.md",
       "task_id": "t5",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -16983,23 +17904,21 @@
         ]
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/task-management/github-board-backend.plan.md",
       "task_id": "t6",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -17015,23 +17934,21 @@
         ]
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/task-management/github-board-backend.plan.md",
       "task_id": "t7",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -17052,23 +17969,21 @@
         ]
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/task-management/github-board-backend.plan.md",
       "task_id": "t8",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -17084,23 +17999,21 @@
         ]
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/task-management/github-board-backend.plan.md",
       "task_id": "t9",
       "selected_agent": "assisted-agent",
       "provisional": {
-        "depth": "full",
-        "source": "policy-baseline",
-        "floor_legs": [
-          "risk-level"
-        ],
-        "lite_denied": "high-risk"
+        "depth": "lite",
+        "source": "lite-grant",
+        "floor_legs": [],
+        "lite_denied": null
       },
       "history": {
         "commits": 1,
@@ -17116,11 +18029,11 @@
         ]
       },
       "final": {
-        "lite": 0,
+        "lite": 1,
         "quick": 0,
-        "full": 1
+        "full": 0
       },
-      "final_basis": "provisional"
+      "final_basis": "history"
     },
     {
       "plan": ".context-index/specs/features/task-management/issue-content-contract.plan.md",
@@ -17443,11 +18356,6 @@
         "legs": [],
         "offending": [],
         "advisory": [
-          {
-            "path": "skills/init/SKILL.md",
-            "cause": "skills",
-            "listed": true
-          },
           {
             "path": "providers/codex/skills/implement/SKILL.md",
             "cause": "provider-mirror-canonical-out-of-scope",

@@ -2,8 +2,8 @@
 //
 // resolveImplementReviewDepth: the `--tier full` absolute, the baseline
 // (`quick` unless a policy or `--tier quick` says otherwise), and the floor
-// legs that raise a task to `full` (risk-level, routing, boundary,
-// sensitive-path, critical-finding). The final pass evaluates the boundary and
+// legs that raise a task to `full` (routing, boundary, sensitive-path,
+// critical-finding). The final pass evaluates the boundary and
 // sensitive-path legs on every touched path as well as the declared ones.
 
 import { test } from "node:test";
@@ -58,12 +58,33 @@ test("no policy and no tier resolves quick with source default-quick", () => {
   assert.deepEqual(r.warnings, []);
 });
 
-test("an absent policies map, or a policy for another risk level only, also falls back to default-quick", () => {
+test("an absent policies map, or a policy row other than medium only, also falls back to default-quick", () => {
   for (const policies of [undefined, null, { low: { implement_mode: "full" } }, { medium: {} }, { medium: { implement_mode: null } }]) {
     const r = resolveImplementReviewDepth({ ...base, policies, routingEntry: auto, pass: "provisional" });
     assert.equal(r.depth, "quick", `policies=${JSON.stringify(policies)}`);
     assert.equal(r.source, "default-quick", `policies=${JSON.stringify(policies)}`);
   }
+});
+
+test("the baseline reads the project-wide medium row whatever the spec's risk level", () => {
+  for (const risk_level of ["high", "medium", "low", undefined]) {
+    const r = resolveImplementReviewDepth({
+      ...base, spec: { risk_level, specPath: SPEC },
+      policies: { high: { implement_mode: "quick" }, medium: { implement_mode: "full" }, low: { implement_mode: "quick" } },
+      routingEntry: auto, pass: "provisional",
+    });
+    assert.equal(r.depth, "full", `risk_level=${risk_level}`);
+    assert.equal(r.source, "policy-baseline", `risk_level=${risk_level}`);
+  }
+});
+
+test("a high-risk spec with only a high implement_mode row resolves the default-quick baseline", () => {
+  const r = resolveImplementReviewDepth({
+    ...base, spec: { risk_level: "high", specPath: SPEC }, policies: { high: { implement_mode: "full" } },
+    routingEntry: auto, pass: "provisional",
+  });
+  assert.equal(r.depth, "quick");
+  assert.equal(r.source, "default-quick");
 });
 
 test("a spec with no risk_level is looked up as medium", () => {
@@ -198,30 +219,29 @@ test("task.in_batch is ignored: no batched-task leg on either pass", (t) => {
 
 // ── floor legs ───────────────────────────────────────────────────────────────
 
-test("high-risk: auto-agent resolves quick, assisted-agent resolves full via risk-level", () => {
+test("high-risk: auto-agent and assisted-agent both resolve quick with no floor leg", () => {
   const spec = { ...base.spec, risk_level: "high" };
-  const viaAuto = resolveImplementReviewDepth({ ...base, spec, routingEntry: auto, pass: "provisional" });
-  assert.equal(viaAuto.depth, "quick");
-  assert.deepEqual(viaAuto.floor_legs, []);
-  const r = resolveImplementReviewDepth({ ...base, spec, routingEntry: assisted, pass: "provisional" });
-  assert.equal(r.depth, "full");
-  assert.deepEqual(r.floor_legs, ["risk-level"]);
-  assert.equal(r.floor_applied, true);
-});
-
-test("high-risk with no routing entry is not routed auto-agent, so risk-level holds", () => {
-  const spec = { ...base.spec, risk_level: "high" };
-  for (const routingEntry of [null, undefined, { selected_agent: "auto-agent-ish" }]) {
+  for (const routingEntry of [auto, assisted]) {
     const r = resolveImplementReviewDepth({ ...base, spec, routingEntry, pass: "provisional" });
-    assert.equal(r.depth, "full");
-    assert.deepEqual(r.floor_legs, ["risk-level"]);
+    assert.equal(r.depth, "quick", routingEntry.selected_agent);
+    assert.deepEqual(r.floor_legs, [], routingEntry.selected_agent);
+    assert.equal(r.floor_applied, false, routingEntry.selected_agent);
   }
 });
 
-test("risk-level never fires below high, whatever the routing", () => {
-  for (const risk_level of ["low", "medium"]) {
+test("high-risk with no routing entry holds no floor leg", () => {
+  const spec = { ...base.spec, risk_level: "high" };
+  for (const routingEntry of [null, undefined, { selected_agent: "auto-agent-ish" }]) {
+    const r = resolveImplementReviewDepth({ ...base, spec, routingEntry, pass: "provisional" });
+    assert.equal(r.depth, "quick");
+    assert.deepEqual(r.floor_legs, []);
+  }
+});
+
+test("no spec risk level adds a floor leg, whatever the routing", () => {
+  for (const risk_level of ["high", "low", "medium"]) {
     const r = resolveImplementReviewDepth({ ...base, spec: { ...base.spec, risk_level }, routingEntry: assisted, pass: "provisional" });
-    assert.ok(!r.floor_legs.includes("risk-level"), `risk_level=${risk_level}`);
+    assert.deepEqual(r.floor_legs, [], `risk_level=${risk_level}`);
   }
 });
 
@@ -231,9 +251,9 @@ test("human-only forces full via the routing leg", () => {
   assert.equal(r.depth, "full");
 });
 
-test("a high-risk human-only task holds both risk-level and routing", () => {
+test("a high-risk human-only task holds only the routing leg", () => {
   const r = resolveImplementReviewDepth({ ...base, spec: { ...base.spec, risk_level: "high" }, routingEntry: humanOnly, pass: "provisional" });
-  assert.deepEqual([...r.floor_legs].sort(), ["risk-level", "routing"]);
+  assert.deepEqual(r.floor_legs, ["routing"]);
   assert.equal(r.depth, "full");
 });
 
@@ -455,4 +475,46 @@ test("two tasks in the same run resolve independently", () => {
   const hard = resolveImplementReviewDepth({ ...base, task: { id: "2", declared_files: ["lib/b.mjs"] }, routingEntry: humanOnly, pass: "provisional" });
   assert.equal(easy.depth, "quick");
   assert.equal(hard.depth, "full");
+});
+
+test("same routing, any level: the result does not depend on the spec's risk_level", (t) => {
+  const { dir, head } = repo();
+  t.after(() => cleanupTempDir(dir));
+  const pick = (r) => ({ depth: r.depth, source: r.source, floor_legs: r.floor_legs, lite_denied: r.lite_denied, floor_cap: r.floor_cap });
+  const entries = { "auto-agent": auto, "assisted-agent": assisted, "human-only": humanOnly, "no entry": undefined };
+  const auths = {
+    none: {},
+    liteFlag: { liteFlag: true },
+    "policy medium lite": { policies: { medium: { implement_mode: "lite" } } },
+  };
+  const passes = { provisional: { pass: "provisional" }, final: { pass: "final", baseSha: head, projectRoot: dir } };
+  for (const [agent, routingEntry] of Object.entries(entries)) {
+    for (const [auth, authInput] of Object.entries(auths)) {
+      for (const [passName, passInput] of Object.entries(passes)) {
+        const results = ["high", "medium", "low", undefined].map((risk_level) =>
+          pick(resolveImplementReviewDepth({ ...base, spec: { risk_level, specPath: SPEC }, routingEntry, ...authInput, ...passInput })));
+        for (const r of results.slice(1)) {
+          assert.deepEqual(r, results[0], `${agent} / ${auth} / ${passName}`);
+        }
+      }
+    }
+  }
+});
+
+test("lite cap on high specs: a sensitive path gives quick on both passes, and a critical finding gives full", (t) => {
+  const { dir, head } = repo();
+  t.after(() => cleanupTempDir(dir));
+  const input = { ...base, spec: { risk_level: "high", specPath: SPEC }, routingEntry: assisted, liteFlag: true, targetPaths: ["src/auth/x.ts"] };
+  for (const passInput of [{ pass: "provisional" }, { pass: "final", baseSha: head, projectRoot: dir }]) {
+    const r = resolveImplementReviewDepth({ ...input, ...passInput });
+    assert.equal(r.depth, "quick", passInput.pass);
+    assert.deepEqual(r.floor_legs, ["sensitive-path"], passInput.pass);
+    assert.equal(r.floor_cap, "quick", passInput.pass);
+  }
+  const critical = resolveImplementReviewDepth({
+    ...input, task: { ...base.task, had_critical_finding: true }, pass: "final", baseSha: head, projectRoot: dir,
+  });
+  assert.equal(critical.depth, "full");
+  assert.deepEqual(critical.floor_legs, ["sensitive-path", "critical-finding"]);
+  assert.equal(critical.floor_cap, null);
 });

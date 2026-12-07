@@ -117,7 +117,7 @@ const SCENARIOS = [
   { name: "--lite on a medium-risk spec", riskLevel: "medium", policies: QUICK_POLICY, flags: ["--lite"], expected: ["1", "3", "4"] },
   { name: "--tier lite on a medium-risk spec", riskLevel: "medium", policies: QUICK_POLICY, flags: ["--tier", "lite"], expected: ["1", "3", "4"] },
   { name: "a policy lite with no flag", riskLevel: "medium", policies: LITE_POLICY, flags: [], expected: ["1", "3", "4"] },
-  { name: "--lite on a high-risk spec", riskLevel: "high", policies: QUICK_POLICY, flags: ["--lite"], expected: [] },
+  { name: "--lite on a high-risk spec", riskLevel: "high", policies: QUICK_POLICY, flags: ["--lite"], expected: ["1", "3", "4"] },
   { name: "--lite with --parallel", riskLevel: "medium", policies: QUICK_POLICY, flags: ["--lite", "--parallel"], expected: [] },
   { name: "--tier quick over a policy lite", riskLevel: "medium", policies: LITE_POLICY, flags: ["--tier", "quick"], expected: [] },
 ];
@@ -144,4 +144,59 @@ describe("batches and resolve-depth agree on the provisional lite grant", { conc
       TASK_IDS.map((id) => [id, "no-routing-entry"]),
     );
   });
+});
+
+// check-flags, batches, resolve-depth and task-begin each read the policy
+// file at run_base; all four must authorize from the same project-wide row,
+// whatever the spec's risk level.
+describe("four verbs agree from one policy file", { concurrency: true }, () => {
+  const ONE_ROW_POLICY =
+    "policies:\n  high:\n    implement_mode: full\n  medium:\n    implement_mode: lite\n  low:\n    implement_mode: quick\n";
+  const NO_MEDIUM_POLICY = "policies:\n  low:\n    implement_mode: lite\n";
+
+  // task-begin writes execution state and a plan_task event for a lite task;
+  // the state file is removed before each call so one task's bookkeeping
+  // cannot conflict with the next.
+  function taskBeginOutputs(dir, head) {
+    return TASK_IDS.map((id) => {
+      rmSync(join(dir, ".context-index", ".execution-state.json"), { force: true });
+      return [id, cli(dir, "task-begin", ["--spec", SPEC_REL, "--plan", PLAN_REL, "--task-id", id, "--run-base", head])];
+    });
+  }
+
+  // The same expected set at every level is what makes the grant identical
+  // across levels.
+  const EXPECTED_LITE = ["1", "3", "4"];
+  for (const riskLevel of ["high", "medium", "low"]) {
+    it(`the project-wide medium lite authorizes all four verbs on a ${riskLevel}-risk spec`, (t) => {
+      const { dir, head } = fixtureRepo(t, { riskLevel, policies: ONE_ROW_POLICY });
+      const flags = cli(dir, "check-flags", ["--spec", SPEC_REL]);
+      assert.equal(flags.lite_authorized, true);
+      assert.equal(flags.lite_source, "policy");
+
+      const fromBatches = batchesLiteSet(dir, head, []);
+      const resolved = resolveDepthOutputs(dir, head, []);
+      const begun = taskBeginOutputs(dir, head);
+      assert.deepEqual(liteSet(resolved), fromBatches);
+      assert.deepEqual(liteSet(begun), fromBatches);
+      for (const [id, out] of [...resolved, ...begun]) assert.equal(out.lite_source, "policy", id);
+      assert.deepEqual(fromBatches, EXPECTED_LITE);
+    });
+  }
+
+  for (const riskLevel of ["high", "medium", "low"]) {
+    it(`with no medium implement_mode, a low lite authorizes none of the four verbs on a ${riskLevel}-risk spec`, (t) => {
+      const { dir, head } = fixtureRepo(t, { riskLevel, policies: NO_MEDIUM_POLICY });
+      const flags = cli(dir, "check-flags", ["--spec", SPEC_REL]);
+      assert.equal(flags.lite_authorized, false);
+      assert.equal(flags.lite_source, null);
+
+      assert.deepEqual(batchesLiteSet(dir, head, []), []);
+      for (const [id, out] of [...resolveDepthOutputs(dir, head, []), ...taskBeginOutputs(dir, head)]) {
+        assert.notEqual(out.depth, "lite", id);
+        assert.equal(out.lite_source, null, id);
+        if (out.floor_legs.length === 0) assert.equal(out.source, "default-quick", id);
+      }
+    });
+  }
 });

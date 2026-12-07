@@ -364,16 +364,29 @@ describe("adev implement batches --lite --run-base", () => {
     }
   });
 
-  it("without --run-base, a lite policy at another risk level than the spec's is not blocked", (t) => {
-    const { dir } = fixtureRepo(t, { policies: "policies:\n  low:\n    implement_mode: lite\n" });
-    const out = okJson(runIn(dir, "--plan", PLAN_REL));
-    assert.deepEqual(out.batches, ALL_FOUR);
-    assert.deepEqual(out.solo, []);
+  it("without --run-base, a lite only in the high or low row is not blocked, whatever the spec's level", (t) => {
+    for (const riskLevel of ["high", "medium", "low"]) {
+      for (const level of ["high", "low"]) {
+        const { dir } = fixtureRepo(t, { riskLevel, policies: `policies:\n  ${level}:\n    implement_mode: lite\n` });
+        const out = okJson(runIn(dir, "--plan", PLAN_REL));
+        assert.deepEqual(out.batches, ALL_FOUR, `${riskLevel}/${level}`);
+        assert.deepEqual(out.solo, [], `${riskLevel}/${level}`);
+      }
+    }
   });
 
-  it("without --run-base and with an unresolvable spec, a lite policy at any level blocks", (t) => {
-    const { dir } = fixtureRepo(t, { specHeader: false, policies: "policies:\n  low:\n    implement_mode: lite\n" });
+  it("without --run-base, a project-wide medium lite blocks whatever the spec's level, or with no spec", (t) => {
+    for (const riskLevel of ["high", "medium", "low"]) {
+      const { dir } = fixtureRepo(t, { riskLevel, policies: LITE_POLICY });
+      failsWith(runIn(dir, "--plan", PLAN_REL), /--run-base <sha> is required when lite is authorized/);
+    }
+    const { dir } = fixtureRepo(t, { specHeader: false, policies: LITE_POLICY });
     failsWith(runIn(dir, "--plan", PLAN_REL), /--run-base <sha> is required when lite is authorized/);
+  });
+
+  it("without --run-base and with an unresolvable spec, a lite only in the low row is not blocked", (t) => {
+    const { dir } = fixtureRepo(t, { specHeader: false, policies: "policies:\n  low:\n    implement_mode: lite\n" });
+    assert.deepEqual(okJson(runIn(dir, "--plan", PLAN_REL)).batches, ALL_FOUR);
   });
 
   it("without --run-base, lite committed at HEAD but removed in the working tree still exits 1", (t) => {
@@ -406,10 +419,11 @@ describe("adev implement batches --lite --run-base", () => {
     assert.deepEqual(out.batches, ALL_FOUR);
   });
 
-  it("--lite on a high-risk spec grants nothing", (t) => {
+  it("--lite on a high-risk spec grants an auto-agent task as on any other spec", (t) => {
     const { dir, head } = fixtureRepo(t, { riskLevel: "high" });
     const out = okJson(runIn(dir, "--plan", PLAN_REL, "--lite", "--run-base", head));
-    assert.deepEqual(out.batches, ALL_FOUR);
+    assert.deepEqual(out.batches, WITHOUT_ONE);
+    assert.deepEqual(out.solo, [{ taskId: "1", reason: "lite" }]);
   });
 
   it("--lite with --parallel grants nothing", (t) => {
@@ -418,34 +432,46 @@ describe("adev implement batches --lite --run-base", () => {
     assert.deepEqual(out.batches, ALL_FOUR);
   });
 
-  it("unresolvable spec header fails closed toward exclusion of eligible tasks", (t) => {
+  function assertGrantedAsResolvable(t, r) {
+    assert.doesNotMatch(r.stderr, /INVALID_SPEC_PATH/);
+    const out = okJson(r);
+    const { dir, head } = fixtureRepo(t, { policies: LITE_POLICY });
+    const resolvable = okJson(runIn(dir, "--plan", PLAN_REL, "--run-base", head));
+    assert.deepEqual(resolvable.solo, [{ taskId: "1", reason: "lite" }]);
+    assert.deepEqual(out.solo, resolvable.solo);
+    assert.deepEqual(out.batches, resolvable.batches);
+    assert.equal(out.advisories.some((a) => a.type === "LITE_AUTHORIZATION_ASSUMED"), false, JSON.stringify(out.advisories));
+  }
+
+  it("an unresolvable spec header (no header) grants as a resolvable one does", (t) => {
+    const { dir, head } = fixtureRepo(t, { specHeader: false, policies: LITE_POLICY });
+    assertGrantedAsResolvable(t, runIn(dir, "--plan", PLAN_REL, "--run-base", head));
+  });
+
+  it("an unresolvable spec header (an unreadable spec) grants as a resolvable one does", (t) => {
+    const { dir, head } = fixtureRepo(t, { policies: LITE_POLICY });
+    rmSync(join(dir, SPEC_REL));
+    assertGrantedAsResolvable(t, runIn(dir, "--plan", PLAN_REL, "--run-base", head));
+  });
+
+  it("an unresolvable spec with no lite policy grants nothing", (t) => {
     const { dir, head } = fixtureRepo(t, { specHeader: false });
     const out = okJson(runIn(dir, "--plan", PLAN_REL, "--run-base", head));
-    assert.deepEqual(out.batches, WITHOUT_ONE);
-    assert.deepEqual(out.solo, [{ taskId: "1", reason: "lite-assumed" }]);
-    assert.equal(out.advisories.filter((a) => a.type === "LITE_AUTHORIZATION_ASSUMED").length, 1, JSON.stringify(out.advisories));
+    assert.deepEqual(out.batches, ALL_FOUR);
+    assert.deepEqual(out.solo, []);
   });
 
-  it("a spec header naming an unreadable spec also fails closed toward exclusion", (t) => {
-    const { dir, head } = fixtureRepo(t);
-    rmSync(join(dir, SPEC_REL));
-    const out = okJson(runIn(dir, "--plan", PLAN_REL, "--run-base", head));
-    assert.deepEqual(out.solo, [{ taskId: "1", reason: "lite-assumed" }]);
-    assert.equal(out.advisories.filter((a) => a.type === "LITE_AUTHORIZATION_ASSUMED").length, 1, JSON.stringify(out.advisories));
-  });
-
-  it("an explicit --lite on an unresolvable spec is a real grant, not an assumed one", (t) => {
+  it("an explicit --lite on an unresolvable spec grants as on a resolvable one", (t) => {
     const { dir, head } = fixtureRepo(t, { specHeader: false });
     const out = okJson(runIn(dir, "--plan", PLAN_REL, "--lite", "--run-base", head));
     assert.deepEqual(out.solo, [{ taskId: "1", reason: "lite" }]);
-    assert.equal(out.advisories.some((a) => a.type === "LITE_AUTHORIZATION_ASSUMED"), false, JSON.stringify(out.advisories));
   });
 
-  it("--tier quick on an unresolvable spec assumes no authorization", (t) => {
-    const { dir, head } = fixtureRepo(t, { specHeader: false });
+  it("--tier quick on an unresolvable spec grants nothing", (t) => {
+    const { dir, head } = fixtureRepo(t, { specHeader: false, policies: LITE_POLICY });
     const out = okJson(runIn(dir, "--plan", PLAN_REL, "--tier", "quick", "--run-base", head));
     assert.deepEqual(out.batches, ALL_FOUR);
-    assert.equal(out.advisories.some((a) => a.type === "LITE_AUTHORIZATION_ASSUMED"), false, JSON.stringify(out.advisories));
+    assert.deepEqual(out.solo, []);
   });
 
   it("a routing sidecar absent at run_base grants nothing and is reported as an advisory", (t) => {
@@ -460,7 +486,6 @@ describe("adev implement batches --lite --run-base", () => {
   it("a malformed risk-policies.yaml committed at run_base exits 1", (t) => {
     const cases = [
       ["policies:\n  medium:\n    implement_mode: bogus\n", /INVALID_TIER/],
-      ["policies:\n  high:\n    implement_mode: lite\n", /LITE_NOT_ALLOWED_FOR_HIGH/],
     ];
     for (const [policies, code] of cases) {
       const { dir, head } = fixtureRepo(t, { policies });

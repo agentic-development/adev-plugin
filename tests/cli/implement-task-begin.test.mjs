@@ -206,3 +206,14 @@ describe("adev implement task-begin: flag validation", () => {
     assert.match(help, /Exit codes \(task-begin\):[\s\S]*TASK_BEGIN_FAILED/);
   });
 });
+
+describe("adev implement task-begin: --spec is validated, not read for its level", () => {
+  it("an unreadable --spec exits 1 with INVALID_SPEC_PATH and writes no event", (t) => {
+    const { dir } = makeFixture(t);
+    const r = taskBegin(dir, "--spec", "missing.spec.md", "--plan", PLAN, "--task-id", "t1", "--lite");
+    assert.equal(r.status, 1, `stdout: ${r.stdout}\nstderr: ${r.stderr}`);
+    assert.match(r.stderr, /INVALID_SPEC_PATH/);
+    assert.equal(r.stdout, "");
+    assert.deepEqual(readLogIfAny(dir), []);
+  });
+});

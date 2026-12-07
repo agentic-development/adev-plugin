@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { InvalidTierError, RIGOR_MODES, isValidTier, loadRigorPolicies, parseRigorPolicies, resolveRigorMode } from "../../lib/governance/rigor-mode.mjs";
+import { InvalidTierError, RIGOR_MODES, ignoredImplementModes, isValidTier, loadRigorPolicies, parseRigorPolicies, projectImplementMode, resolveRigorMode } from "../../lib/governance/rigor-mode.mjs";
 import { cleanupTempDir, createTempDir, writeFixture } from "../helpers.mjs";
 
 // Unit tests for the graduated-rigor-tiers resolver.
@@ -218,8 +218,12 @@ test("non-implement skills map lite to quick; implement keeps lite", () => {
   }
   assert.equal(resolveRigorMode({ skill: "implement", tierOverride: "lite" }), "lite");
   assert.equal(
-    resolveRigorMode({ skill: "implement", riskLevel: "low", policies: { low: { implement_mode: "lite" } } }),
+    resolveRigorMode({ skill: "implement", riskLevel: "medium", policies: { medium: { implement_mode: "lite" } } }),
     "lite",
+  );
+  assert.equal(
+    resolveRigorMode({ skill: "implement", riskLevel: "low", policies: { low: { implement_mode: "lite" } } }),
+    "quick",
   );
   assert.equal(resolveRigorMode({ tierOverride: "lite" }), "quick");
   assert.equal(
@@ -245,7 +249,7 @@ test("implement falls back to quick; review-specs and validate still fall back t
   assert.equal(resolveRigorMode({ skill: "validate", riskLevel: "medium", policies: null }), "full");
 });
 
-test("loadRigorPolicies rejects bad mode values, unparseable files, and high lite", (t) => {
+test("loadRigorPolicies rejects bad mode values and unparseable files; high.implement_mode lite is accepted", (t) => {
   const root = createTempDir(); t.after(() => cleanupTempDir(root));
   const write = (body) => writeFixture(root, POLICY_FILE, body);
   write("policies:\n  medium:\n    implement_mode: bogus\n");
@@ -253,7 +257,7 @@ test("loadRigorPolicies rejects bad mode values, unparseable files, and high lit
   write("policies:\n  medium:\n    review_mode: [\n");
   assert.throws(() => loadRigorPolicies(root), { code: "INVALID_TIER" });
   write("policies:\n  high:\n    implement_mode: lite\n");
-  assert.throws(() => loadRigorPolicies(root), { code: "LITE_NOT_ALLOWED_FOR_HIGH" });
+  assert.equal(loadRigorPolicies(root).high.implement_mode, "lite");
   write("policies:\n  medium:\n    implement_mode: lite\n  low:\n    implement_mode: lite\n");
   assert.equal(loadRigorPolicies(root).medium.implement_mode, "lite");
 });
@@ -293,11 +297,8 @@ test("a non-mapping policies value is rejected as unparseable", () => {
   );
 });
 
-test("LITE_NOT_ALLOWED_FOR_HIGH names the file; lite stays legal for review_mode/validate_mode at high", () => {
-  assert.throws(
-    () => parseRigorPolicies("policies:\n  high:\n    implement_mode: lite\n", "run-base:123"),
-    (e) => e.code === "LITE_NOT_ALLOWED_FOR_HIGH" && /run-base:123/.test(e.message) && /high/.test(e.message),
-  );
+test("lite is legal for every mode field at high", () => {
+  assert.equal(parseRigorPolicies("policies:\n  high:\n    implement_mode: lite\n", "run-base:123").high.implement_mode, "lite");
   const policies = parseRigorPolicies("policies:\n  high:\n    review_mode: lite\n    validate_mode: lite\n    implement_mode: full\n", "p");
   assert.equal(policies.high.review_mode, "lite");
   assert.equal(policies.high.validate_mode, "lite");
@@ -316,4 +317,74 @@ test("parseRigorPolicies keeps the INVALID_TEST_DEPTH check and returns null for
 test("loadRigorPolicies still returns null for an absent file", (t) => {
   const root = createTempDir(); t.after(() => cleanupTempDir(root));
   assert.equal(loadRigorPolicies(root), null);
+});
+
+// ─── implement reads one project-wide implement_mode ──────────────────────────
+
+const SPEC_LEVELS = ["high", "medium", "low", undefined];
+
+test("implement resolves the medium row at every spec risk level", () => {
+  const policies = {
+    high: { implement_mode: "full" },
+    medium: { implement_mode: "lite" },
+    low: { implement_mode: "quick" },
+  };
+  for (const riskLevel of SPEC_LEVELS) {
+    assert.equal(resolveRigorMode({ skill: "implement", riskLevel, policies }), "lite");
+  }
+});
+
+test("implement ignores high/low rows when medium is unset", () => {
+  const policies = { high: { implement_mode: "lite" }, low: { implement_mode: "full" } };
+  for (const riskLevel of SPEC_LEVELS) {
+    assert.equal(resolveRigorMode({ skill: "implement", riskLevel, policies }), "quick");
+  }
+});
+
+test("review and validate still key on the spec level for implement-mode policies", () => {
+  const policies = {
+    high: { review_mode: "full", validate_mode: "full", implement_mode: "lite" },
+    medium: { review_mode: "quick", validate_mode: "quick", implement_mode: "lite" },
+  };
+  assert.equal(resolveRigorMode({ skill: "review-specs", riskLevel: "high", policies }), "full");
+  assert.equal(resolveRigorMode({ skill: "validate", riskLevel: "high", policies }), "full");
+  assert.equal(resolveRigorMode({ skill: "validate", riskLevel: "medium", policies }), "quick");
+});
+
+test("projectImplementMode reads only policies.medium.implement_mode", () => {
+  assert.equal(projectImplementMode({ medium: { implement_mode: "lite" } }), "lite");
+  assert.equal(projectImplementMode({ high: { implement_mode: "lite" } }), null);
+  assert.equal(projectImplementMode({ medium: {} }), null);
+  assert.equal(projectImplementMode(null), null);
+  assert.equal(projectImplementMode(undefined), null);
+});
+
+test("ignoredImplementModes lists high/low rows that differ from the project-wide mode", () => {
+  assert.deepEqual(
+    ignoredImplementModes({
+      high: { implement_mode: "full" },
+      medium: { implement_mode: "lite" },
+      low: { implement_mode: "quick" },
+    }),
+    [
+      { level: "high", value: "full", effective: "lite" },
+      { level: "low", value: "quick", effective: "lite" },
+    ],
+  );
+  assert.deepEqual(ignoredImplementModes({ low: { implement_mode: "lite" } }), [
+    { level: "low", value: "lite", effective: null },
+  ]);
+});
+
+test("ignoredImplementModes is empty when rows match or are absent", () => {
+  assert.deepEqual(
+    ignoredImplementModes({
+      high: { implement_mode: "lite" },
+      medium: { implement_mode: "lite" },
+      low: { implement_mode: "lite" },
+    }),
+    [],
+  );
+  assert.deepEqual(ignoredImplementModes({ medium: { implement_mode: "lite" } }), []);
+  assert.deepEqual(ignoredImplementModes(null), []);
 });

@@ -3,7 +3,7 @@
 // The lite grant: liteEligible (an entry routed auto-agent or assisted-agent,
 // scores ignored), liteGrant (the four conditions in order, naming the first
 // that fails), the lite cap (a boundary or sensitive-path floor gives quick
-// under lite authorization on a spec that is not high-risk) and the
+// under lite authorization, on a spec of any risk level) and the
 // resolver's lite_denied / lite_source / escalated_from / floor_cap output
 // fields.
 
@@ -56,14 +56,13 @@ function fixtureFor({ a, b, c, d }) {
   return {
     authorized: a,
     routingEntry: b ? auto : undefined,
-    riskLevel: c === "high-risk" ? "high" : "medium",
     provisionalLegs: c === "floor:sensitive-path" ? ["sensitive-path"] : [],
     parallel: !d,
   };
 }
 
-// (a) authorized, (b) eligible, (c) not-high & no provisional floor leg, (d) not parallel.
-for (const a of [true, false]) for (const b of [true, false]) for (const c of ["ok", "high-risk", "floor:sensitive-path"]) for (const d of [true, false]) {
+// (a) authorized, (b) eligible, (c) no provisional floor leg, (d) not parallel.
+for (const a of [true, false]) for (const b of [true, false]) for (const c of ["ok", "floor:sensitive-path"]) for (const d of [true, false]) {
   test(`liteGrant a=${a} b=${b} c=${c} d=${d}`, () => {
     const r = liteGrant(fixtureFor({ a, b, c, d }));
     const granted = a && b && c === "ok" && d;
@@ -73,38 +72,36 @@ for (const a of [true, false]) for (const b of [true, false]) for (const c of ["
   });
 }
 
-test("liteGrant (c): high-risk is reported before a floor leg, and the first floor leg is named", () => {
-  const highAndFloor = liteGrant({ authorized: true, routingEntry: auto, riskLevel: "high", provisionalLegs: ["boundary"], parallel: false });
-  assert.equal(highAndFloor.lite_denied, "high-risk");
-  const twoLegs = liteGrant({ authorized: true, routingEntry: auto, riskLevel: "low", provisionalLegs: ["boundary", "sensitive-path"], parallel: false });
+test("liteGrant (c): the first floor leg is named", () => {
+  const twoLegs = liteGrant({ authorized: true, routingEntry: auto, provisionalLegs: ["boundary", "sensitive-path"], parallel: false });
   assert.equal(twoLegs.lite_denied, "floor:boundary");
 });
 
 test("liteGrant: scores are not consulted; an assisted-agent entry or an out-of-range score is granted without a warning", () => {
   for (const routingEntry of [assisted, { selected_agent: "auto-agent", scores: s(0.8, 0.8, 5, 0.8) }, { selected_agent: "auto-agent", scores: s(0.4, "0.8", NaN, 0.8) }]) {
-    const r = liteGrant({ authorized: true, routingEntry, riskLevel: "low", provisionalLegs: [], parallel: false });
+    const r = liteGrant({ authorized: true, routingEntry, provisionalLegs: [], parallel: false });
     assert.deepEqual(r, { granted: true, lite_denied: null, warnings: [] }, JSON.stringify(routingEntry));
   }
 });
 
 test("liteGrant: a missing or unknown entry is no-routing-entry; a human-only entry is floor:routing", () => {
   for (const routingEntry of [undefined, null, {}, { selected_agent: "robot" }]) {
-    const r = liteGrant({ authorized: true, routingEntry, riskLevel: "low", provisionalLegs: [], parallel: false });
+    const r = liteGrant({ authorized: true, routingEntry, provisionalLegs: [], parallel: false });
     assert.equal(r.lite_denied, "no-routing-entry", JSON.stringify(routingEntry));
     assert.deepEqual(r.warnings, []);
   }
   const humanOnly = { selected_agent: "human-only", scores: s(1, 1, 1, 1) };
-  assert.equal(liteGrant({ authorized: true, routingEntry: humanOnly, riskLevel: "low", provisionalLegs: [], parallel: false }).lite_denied, "floor:routing");
+  assert.equal(liteGrant({ authorized: true, routingEntry: humanOnly, provisionalLegs: [], parallel: false }).lite_denied, "floor:routing");
   assert.equal(
-    liteGrant({ authorized: true, routingEntry: humanOnly, riskLevel: "low", provisionalLegs: ["routing"], parallel: false }).lite_denied,
+    liteGrant({ authorized: true, routingEntry: humanOnly, provisionalLegs: ["routing"], parallel: false }).lite_denied,
     "floor:routing",
   );
-  assert.equal(liteGrant({ authorized: false, routingEntry: humanOnly, riskLevel: "low" }).lite_denied, "not-authorized");
+  assert.equal(liteGrant({ authorized: false, routingEntry: humanOnly }).lite_denied, "not-authorized");
 });
 
-test("liteGrant liteUnavailable: denies with its reason right after (a), before the entry, risk, floor and parallel", () => {
+test("liteGrant liteUnavailable: denies with its reason right after (a), before the entry, floor and parallel", () => {
   const blocked = liteGrant({
-    authorized: true, routingEntry: auto, riskLevel: "high", provisionalLegs: ["sensitive-path"], parallel: true,
+    authorized: true, routingEntry: auto, provisionalLegs: ["sensitive-path"], parallel: true,
     liteUnavailable: "no-routing-entry",
   });
   assert.equal(blocked.granted, false);
@@ -112,12 +109,12 @@ test("liteGrant liteUnavailable: denies with its reason right after (a), before 
   assert.deepEqual(blocked.warnings, []);
 
   const unscored = liteGrant({
-    authorized: true, routingEntry: { selected_agent: "auto-agent" }, riskLevel: "low", provisionalLegs: [], parallel: false,
+    authorized: true, routingEntry: { selected_agent: "auto-agent" }, provisionalLegs: [], parallel: false,
     liteUnavailable: "no-routing-entry",
   });
   assert.equal(unscored.lite_denied, "no-routing-entry", "an eligible entry is not used when the caller says it is unavailable");
 
-  const unauthorized = liteGrant({ authorized: false, routingEntry: auto, riskLevel: "low", liteUnavailable: "no-routing-entry" });
+  const unauthorized = liteGrant({ authorized: false, routingEntry: auto, liteUnavailable: "no-routing-entry" });
   assert.equal(unauthorized.lite_denied, "not-authorized");
 });
 
@@ -187,16 +184,29 @@ test("no authorization: the Task-3 result plus lite_denied not-authorized, lite_
   });
 });
 
-test("a policy lite for another risk level does not authorize", () => {
-  const r = resolveImplementReviewDepth({ ...base, policies: { low: { implement_mode: "lite" } } });
+test("a policy lite on the low row does not authorize, even for a low-risk spec", () => {
+  const r = resolveImplementReviewDepth({
+    ...base, spec: { ...base.spec, risk_level: "low" }, policies: { low: { implement_mode: "lite" } },
+  });
+  assert.equal(r.lite_source, null);
   assert.equal(r.lite_denied, "not-authorized");
   assert.equal(r.depth, "quick");
 });
 
-test("high-risk auto-agent with --lite resolves quick with lite_denied high-risk", () => {
+test("a policy lite on the medium row authorizes a low-risk spec", () => {
+  const r = resolveImplementReviewDepth({
+    ...base, spec: { ...base.spec, risk_level: "low" }, policies: { medium: { implement_mode: "lite" } },
+  });
+  assert.equal(r.lite_source, "policy");
+  assert.equal(r.lite_denied, null);
+  assert.equal(r.depth, "lite");
+});
+
+test("a high-risk auto-agent task with --lite resolves lite", () => {
   const r = resolveImplementReviewDepth({ ...base, spec: { ...base.spec, risk_level: "high" }, liteFlag: true });
-  assert.equal(r.depth, "quick");
-  assert.equal(r.lite_denied, "high-risk");
+  assert.equal(r.depth, "lite");
+  assert.equal(r.source, "lite-grant");
+  assert.equal(r.lite_denied, null);
   assert.equal(r.lite_source, "flag");
 });
 
@@ -260,12 +270,12 @@ test("lite cap: without authorization a sensitive path or boundary still resolve
   }
 });
 
-test("lite cap: a high-risk spec is never capped", () => {
+test("lite cap: a high-risk spec is capped like any other", () => {
   const r = resolveImplementReviewDepth({ ...base, spec: { ...base.spec, risk_level: "high" }, liteFlag: true, targetPaths: ["src/auth/x.ts"] });
-  assert.equal(r.depth, "full");
+  assert.equal(r.depth, "quick");
   assert.deepEqual(r.floor_legs, ["sensitive-path"]);
-  assert.equal(r.floor_cap, null);
-  assert.equal(r.lite_denied, "high-risk");
+  assert.equal(r.floor_cap, "quick");
+  assert.equal(r.lite_denied, "floor:sensitive-path");
 });
 
 test("lite cap: a human-only task with a sensitive path resolves full; any other holding leg removes the cap", () => {
