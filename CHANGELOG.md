@@ -1,5 +1,43 @@
 # Changelog
 
+## [0.28.2-next.4](https://github.com/agentic-development/adev-plugin/compare/adev-cli-v0.28.2-next.3...adev-cli-v0.28.2-next.4) (2026-12-07)
+
+
+### Features
+
+* **implementation:** accept high.implement_mode: lite (retire LITE_NOT_ALLOWED_FOR_HIGH) ([046def5](https://github.com/agentic-development/adev-plugin/commit/046def548cbac93f4ffd6fd61656e9032cd12781))
+* **implementation:** accept validated undeclared-path keys on review_depth_resolved ([a37511e](https://github.com/agentic-development/adev-plugin/commit/a37511e090d3eb207bc216d362cc6a9fb0778d6d))
+* **implementation:** add adev implement guard-paths for the final review's fix ([0c8d1c9](https://github.com/agentic-development/adev-plugin/commit/0c8d1c9a07cf48d01bdb9f09197666e4991aa670))
+* **implementation:** add git and agent hook locations to the sensitive set ([5508b5f](https://github.com/agentic-development/adev-plugin/commit/5508b5f38d878f2187ec66fbdd50c658e8d66742))
+* **implementation:** classify undeclared lite-task paths by content ([3e05a37](https://github.com/agentic-development/adev-plugin/commit/3e05a377b0048ef0f810025a112f9bdb3949eb42))
+* **implementation:** content-aware lite tripwire, lite by default, one final review (rigor ladder rev 6-9) ([14453c6](https://github.com/agentic-development/adev-plugin/commit/14453c6a4ec5fac4b249236d76008863227b8515))
+* **implementation:** decide batches lite authorization without resolving the plan's spec ([4ed794a](https://github.com/agentic-development/adev-plugin/commit/4ed794a6cf45addc2b9fa3837c24f388920230fd))
+* **implementation:** default /adev:init implement rigor to lite for medium and low ([44877fe](https://github.com/agentic-development/adev-plugin/commit/44877fe78ebc231ad94c06e2ba2bee7bfd84e7e0))
+* **implementation:** drop the high-risk special case from the implement-rigor init prompt ([9b71970](https://github.com/agentic-development/adev-plugin/commit/9b71970525ece702049b9087e0d53780e630d5f7))
+* **implementation:** end every implement run with one final review and a bounded fix ([5b15ac7](https://github.com/agentic-development/adev-plugin/commit/5b15ac7efb1ed5f10291ada9b1d323402c99d56a))
+* **implementation:** escalate lite tasks on governance artifacts and special entries ([cf5b4d6](https://github.com/agentic-development/adev-plugin/commit/cf5b4d6c94fbee27ffe0b3b2d3ec901c4a012fa6))
+* **implementation:** land a spec's lifecycle files before the implement run base ([ddec992](https://github.com/agentic-development/adev-plugin/commit/ddec99266d2cc75e1e5f181bb2188abee7b76ce8))
+* **implementation:** list undeclared governance paths a plan task names ([ceafc78](https://github.com/agentic-development/adev-plugin/commit/ceafc789cef1aa78149eff564fe945887925bc4e))
+* **implementation:** read implement_mode from the project-wide medium row in check-flags ([03c8ba7](https://github.com/agentic-development/adev-plugin/commit/03c8ba70697bf5e4d0cdde175ca6bcb9ec0b0c11))
+* **implementation:** record and report undeclared lite-task paths for validate ([863c5eb](https://github.com/agentic-development/adev-plugin/commit/863c5eb37b4435f52ad8a07378cee0cfd07abde0))
+* **implementation:** record the final-review halt as a build BLOCKED result ([f21f962](https://github.com/agentic-development/adev-plugin/commit/f21f9623eb6d7b6d6ccee80e518bd9a2b9607d67))
+* **implementation:** record undeclared lite-task paths as an advisory instead of escalating ([4259223](https://github.com/agentic-development/adev-plugin/commit/42592230ac8e8789e0b638f7e13774d24fc62c17))
+* **implementation:** remove the risk-level floor leg from implement review depth ([425619d](https://github.com/agentic-development/adev-plugin/commit/425619de42a90022f776ff65a11d380693975f56))
+* **implementation:** resolve the implement baseline from the project-wide implement_mode ([7e9fc66](https://github.com/agentic-development/adev-plugin/commit/7e9fc6640f2a7e3f1411835c9ae17de053a3c565))
+* **implementation:** review declared governance edits at the lite tripwire ([4fd2cb6](https://github.com/agentic-development/adev-plugin/commit/4fd2cb647f21187d822beb0b9a4bdc7f207b7976))
+* **implementation:** ship lite for medium and low in the standard and prototype policy templates ([91347ac](https://github.com/agentic-development/adev-plugin/commit/91347ac7849f2501ebb3108e2672dfce056d1658))
+* **implementation:** stop denying lite on high-risk specs in the lite grant ([76a0b90](https://github.com/agentic-development/adev-plugin/commit/76a0b90ab9ee677afd9e463f81947be293acb3ca))
+* **implementation:** treat scrutiny-only lifecycle appends and dash charter cells as bookkeeping ([2294f87](https://github.com/agentic-development/adev-plugin/commit/2294f87112ffc2769d8045c839c8575d70f4c33b))
+* **implementation:** unwire risk_level from implement review depth (rigor ladder rev 10) ([b6523f3](https://github.com/agentic-development/adev-plugin/commit/b6523f331229a615ef7992ecef2368e63fce1492))
+
+
+### Bug Fixes
+
+* **implementation:** remove land-artifacts' temp dir on failure and require a string event ([c73290d](https://github.com/agentic-development/adev-plugin/commit/c73290dfd5f68ed83b724fc27de5b2ac239f3995))
+* **implementation:** restore the frontmatter import and align tests after merging main ([9e6a723](https://github.com/agentic-development/adev-plugin/commit/9e6a72385bb713242cf16d180370a2de92f70cb6))
+* **implement:** continue a subagent with a new synchronous dispatch, never SendMessage ([187bcaf](https://github.com/agentic-development/adev-plugin/commit/187bcaf08c48d7cdede421c11eff0a15b1d85e3b))
+* **implement:** continue a subagent with a new synchronous dispatch, never SendMessage ([c10bfec](https://github.com/agentic-development/adev-plugin/commit/c10bfec326e36863ea80566f3af90f66b9db9ee0))
+
 ## [0.28.2-next.3](https://github.com/agentic-development/adev-plugin/compare/adev-cli-v0.28.2-next.2...adev-cli-v0.28.2-next.3) (2026-12-01)
 
 
