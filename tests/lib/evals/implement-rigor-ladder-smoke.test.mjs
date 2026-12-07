@@ -485,6 +485,23 @@ test('ev1 classifyTasks is unchanged by the package.json and jsr.json match', as
   );
 });
 
+test('ev1 classifyTasks gives the same expectations on a high-risk copy of the fixture spec', async () => {
+  const dir = createTempDir();
+  try {
+    const original = readFileSync(EV1_FIXTURE.specPath, 'utf8');
+    assert.match(original, /^risk_level: medium$/m);
+    const highSpec = join(dir, 'example.spec.md');
+    writeFileSync(highSpec, original.replace(/^risk_level: medium$/m, 'risk_level: high'));
+    const pick = (tasks) => tasks.map((t) => [t.id, t.liteArm, t.withoutLite]);
+    assert.deepEqual(
+      pick(await classifyTasks({ ...EV1_FIXTURE, specPath: highSpec })),
+      pick(await classifyTasks(EV1_FIXTURE)),
+    );
+  } finally {
+    cleanupTempDir(dir);
+  }
+});
+
 test('fixture/README.md says plain gates the lite ceiling on release-replay-hono and stays informational on ev1', () => {
   const text = readFileSync(join(import.meta.dirname, '../../evals/implement-rigor-ladder/fixture/README.md'), 'utf8');
   const para = /^The plain arm is[\s\S]*?(?:\n\n|(?![\s\S]))/m.exec(text)?.[0] ?? '';

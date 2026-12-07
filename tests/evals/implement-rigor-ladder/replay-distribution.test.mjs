@@ -349,3 +349,14 @@ test('the replay reads plans, specs and sidecars at the ref, never the working t
     cleanupTempDir(root);
   }
 });
+
+test('the committed distribution has no risk-level floor leg and no high-risk lite denial', () => {
+  const d = JSON.parse(readFileSync(join(import.meta.dirname, 'results', 'distribution.json'), 'utf8'));
+  assert.ok(d.per_task.length > 0);
+  for (const pass of ['provisional', 'tripwire']) {
+    assert.equal(Object.hasOwn(d.floor_legs[pass], 'risk-level'), false, pass);
+  }
+  assert.equal(Object.hasOwn(d.lite_denied, 'high-risk'), false);
+  assert.deepEqual(d.per_task.filter((t) => t.provisional.lite_denied === 'high-risk').map((t) => t.task_id), []);
+  assert.deepEqual(d.per_task.filter((t) => t.provisional.floor_legs.includes('risk-level')).map((t) => t.task_id), []);
+});
