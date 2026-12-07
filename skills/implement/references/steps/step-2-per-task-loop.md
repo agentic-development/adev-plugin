@@ -65,7 +65,7 @@ Before routing or dispatching, assemble the task's context packet:
 **Routing tag check:** If the task has a routing tag from `/adev:route`:
 - `auto-agent`: proceed with standard dispatch
 - `assisted-agent`: proceed with dispatch, with one human checkpoint whose position depends on the implementation mode resolved in Step 1:
-  - `tdd`: add to the implementer prompt: "Checkpoint: write this task's failing tests, verify they fail, then stop and report the tests. Do not write production code yet." Present the reported tests to the user. On approval, send the same implementer on to implementation. On rejection, pass the user's feedback back to it for revised tests.
+  - `tdd`: add to the implementer prompt: "Checkpoint: write this task's failing tests, verify they fail, then stop and report the tests. Do not write production code yet." Present the reported tests to the user. On approval, dispatch a new implementer synchronously with the original prompt, the approved tests and their RED output, and the instruction to make them pass without changing them. On rejection, dispatch a new implementer synchronously with the original prompt, the rejected tests and the user's feedback, to write revised tests and stop at the checkpoint again. Never continue the earlier implementer with `SendMessage` (see Dispatch Turn Discipline).
   - `test-required` and `agent-default`: dispatch normally. When the implementer reports DONE or DONE_WITH_CONCERNS (2d), present the diff and any tests it added, and wait for approval before 2e and the reviews. These modes have no tests-before-code point, so this is the earliest checkpoint where there is work to review.
 - `human-only`: generate scaffolding only (type stubs, file structure, test shells), present as a manual task checklist, emit `reportPlanTask(projectRoot, specPath, { plan: planFilePath, task_id, status: "skipped", notes: "MANUAL — requires human implementation" })`, skip to next task
 
@@ -229,7 +229,7 @@ Handle the returned status:
 
 **NEEDS_CONTEXT.** The subagent lacks information.
 1. Check whether the missing context exists in `.context-index/` (charters, ADRs, samples, orientation, cross-cutting specs).
-2. If found: re-dispatch the same subagent with the additional context appended to the prompt.
+2. If found: dispatch a new implementer synchronously with the original prompt plus the additional context.
 3. If not found: ask the user to provide the missing information.
 4. Maximum 2 re-dispatches per task. After the second, escalate to the user regardless.
 

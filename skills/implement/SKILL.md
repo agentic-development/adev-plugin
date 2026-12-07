@@ -13,6 +13,8 @@ Execute an implementation plan by dispatching a fresh subagent per task (a task 
 
 **Always pass `run_in_background: false`.** The harness backgrounds Agent dispatches by default: the call returns immediately with a task ID and the caller is only re-invoked by a completion notification. That notification path is reliable only at the top level of a session — inside a nested subagent context (implement usually runs as a build-step subagent) it does not re-invoke the caller, so a backgrounded dispatch stalls the task loop (field-observed as implement subagents that auto-background and never report a status). This applies to **every** subagent dispatch in this skill: implementer, write-test, spec reviewer, code quality reviewer, visual verifier, and final reviewer.
 
+**Continue a subagent with a new synchronous dispatch, never `SendMessage`.** A subagent that has returned (a RED checkpoint, NEEDS_CONTEXT, a rejected checkpoint) is finished. To carry its work on, dispatch a fresh `Agent` with `run_in_background: false` whose prompt carries what it produced: the task, its tests, its report, and the feedback or context it lacked. `SendMessage` returns before the subagent acts, and ending the turn after it ends a headless run mid-task with no verdict.
+
 ---
 
 ### Load Skill Extensions
