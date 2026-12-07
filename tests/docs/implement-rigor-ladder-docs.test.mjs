@@ -113,7 +113,9 @@ test("configuration distinguishes implement_mode from implementation_mode", () =
   const md = read("docs/configuration.md");
   const s = section(md, "## governance/risk-policies.yaml: implement_mode");
   assert.ok(s.includes("`full | quick | lite`") || s.includes("`full` | `quick` | `lite`"), "value set");
-  assert.ok(s.includes("LITE_NOT_ALLOWED_FOR_HIGH"), "high refuses lite");
+  assert.match(s, /read from the `medium` row only/, "implement_mode is read from medium");
+  assert.ok(s.includes("IMPLEMENT_MODE_IGNORED"), "high/low values are ignored with a warning");
+  assert.ok(!s.includes("LITE_NOT_ALLOWED_FOR_HIGH"), "LITE_NOT_ALLOWED_FOR_HIGH is retired");
   assert.match(s, /absent[^\n]*resolves to `quick`|resolves to `quick`[^\n]*absent/);
   assert.match(s, /\/adev:init` Step 8c/);
   assert.ok(s.includes("[`implementation_mode`](#implementation_mode)"), "links the other setting");
@@ -131,8 +133,10 @@ test("configuration distinguishes implement_mode from implementation_mode", () =
 test("concepts describes lite / quick / full", () => {
   const s = section(read("docs/concepts.md"), "## Graduated Rigor Tiers");
   for (const level of ["`full`", "`quick`", "`lite`"]) assert.ok(s.includes(level), level);
-  for (const leg of ["`risk-level`", "`boundary`", "`sensitive-path`", "`routing`", "`critical-finding`"])
+  for (const leg of ["`boundary`", "`sensitive-path`", "`routing`", "`critical-finding`"])
     assert.ok(s.includes(leg), `floor leg ${leg}`);
+  assert.ok(!s.includes("`risk-level`"), "the risk-level floor leg is retired");
+  assert.match(s, /`risk_level` still drives/);
   for (const t of [
     "tripwire",
     "LITE_TRIPWIRE_ESCALATED",
@@ -390,4 +394,29 @@ test("provider mirror is in sync for every skill the rigor ladder touched", () =
     }
   }
   assert.ok(compared > 0, "at least one mirror compared");
+});
+
+// The retired lite codes appear on no live surface. .context-index/ and
+// providers/ are out of scope: the first archives review artifacts that quote
+// them, the second follows skills/ through the sync and its own parity test.
+// docs/release-highlights.md is history.
+test("no live surface names LITE_NOT_ALLOWED_FOR_HIGH, LITE_AUTHORIZATION_ASSUMED or lite-assumed", () => {
+  const RETIRED = ["LITE_NOT_ALLOWED_FOR_HIGH", "LITE_AUTHORIZATION_ASSUMED", "lite-assumed"];
+  const EXCLUDED = new Set([join("docs", "release-highlights.md")]);
+  const files = [];
+  const walk = (rel) => {
+    for (const e of readdirSync(join(PLUGIN_ROOT, rel), { withFileTypes: true })) {
+      const child = join(rel, e.name);
+      if (e.isDirectory()) walk(child);
+      else if (/\.(mjs|md|yaml)$/.test(e.name) && !EXCLUDED.has(child)) files.push(child);
+    }
+  };
+  for (const root of ["lib", "skills", "templates", "docs"]) walk(root);
+  assert.ok(files.length > 0);
+  const hits = [];
+  for (const f of files) {
+    const text = read(f);
+    for (const code of RETIRED) if (text.includes(code)) hits.push(`${f}: ${code}`);
+  }
+  assert.deepEqual(hits, []);
 });

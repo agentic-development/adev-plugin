@@ -93,25 +93,26 @@ Both skills also accept `--tier lite` and run it as `quick`, printing one line s
 | `quick` (default) | Fresh implementer subagent | One synthesized reviewer | No floor leg holds and the task is not granted `lite` |
 | `lite` | Inline in the orchestrator, no subagent | None; a post-task tripwire can escalate it | Operator authorization plus every grant condition below |
 
-**Baseline.** `--tier quick` or `--tier full` sets it for the run; otherwise the spec's risk level's `implement_mode` in `risk-policies.yaml` does; otherwise it is `quick`.
+**Baseline.** `--tier quick` or `--tier full` sets it for the run; otherwise the project-wide `implement_mode` in `risk-policies.yaml` (the `policies.medium` row) does, whatever the spec's `risk_level`; otherwise it is `quick`.
 
 **Floor legs.** Each one forces `full`, whatever the baseline:
 
-- `risk-level`: the spec is `risk_level: high` and the task is not routed `auto-agent` (a high-risk `auto-agent` task resolves `quick` and is never granted `lite`).
 - `boundary` and `sensitive-path`: a declared file (and, after the task, any touched file) crosses a governance boundary or matches a sensitive path.
 - `routing`: the task is routed `human-only`. An `assisted-agent` task keeps its human checkpoint but no longer forces `full`.
 - `critical-finding`: a reviewer raised a Critical finding.
 
-**The lite cap.** When `lite` is authorized for the run and the spec is not `risk_level: high`, a holding `boundary` or `sensitive-path` leg gives `quick` instead of `full`, on both passes and in the tripwire. Any other holding leg still gives `full`, and `--tier full` stays absolute. `resolve-depth` then reports `floor_cap: quick`.
+**The lite cap.** When `lite` is authorized for the run, a holding `boundary` or `sensitive-path` leg gives `quick` instead of `full`, on both passes and in the tripwire. Any other holding leg still gives `full`, and `--tier full` stays absolute. `resolve-depth` then reports `floor_cap: quick`.
 
 Batch membership does not change a task's depth: a batched task is reviewed at its own resolved depth.
 
 **The `lite` grant.** A task resolves `lite` only when all of these hold:
 
-1. **The operator authorized it**, by typing `--lite` or `--tier lite`, or through `implement_mode: lite` for the spec's risk level when no `--tier` was passed. An agent never adds the flag on its own judgment, and `--tier quick` or `--tier full` is the per-run opt-out from a policy authorization. A policy-sourced run prints `lite authorized via policy` at the start and in the run summary.
+1. **The operator authorized it**, by typing `--lite` or `--tier lite`, or through the project-wide `implement_mode: lite` when no `--tier` was passed. An agent never adds the flag on its own judgment, and `--tier quick` or `--tier full` is the per-run opt-out from a policy authorization. A policy-sourced run prints `lite authorized via policy` at the start and in the run summary.
 2. **Route made it eligible.** `liteEligible(entry)` in `lib/implement/review-depth.mjs` holds: the task has a routing entry routed `auto-agent` or `assisted-agent`. Scores are not consulted. A missing entry is denied `no-routing-entry` and a `human-only` entry `floor:routing`. An `assisted-agent` task granted `lite` keeps its human checkpoint before the commit. `/adev:route` prints how many tasks pass as `lite-eligible: <count> of <total>`. That count is a signal, never an authorization.
-3. **The spec is not high-risk** and no floor leg holds.
+3. **No floor leg holds.**
 4. **The run is not `--parallel`.**
+
+A spec's `risk_level` does not change a task's review depth: a task on a high-risk spec resolves exactly as one with the same routing, flags and paths on any other spec. `risk_level` still drives `/adev:review-specs` (`review_mode`), `/adev:validate` (`validate_mode`), `/adev:route`'s secondary override and test depth.
 
 Governance inputs come from one commit. `adev implement check-flags`, the skill's first action, captures `run_base` (`HEAD` at the start of the run). Every depth call reads `risk-policies.yaml`, `boundaries.yaml`, the sensitive paths and the routing sidecar from that commit, so an inline task cannot change the inputs to its own resolution. **The routing sidecar must therefore be committed at `run_base`.** If it is not, no task is granted `lite` and the run reports `ROUTING_SIDECAR_MISSING`.
 
