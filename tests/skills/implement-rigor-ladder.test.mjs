@@ -312,11 +312,12 @@ test("visibility relays (WR-7)", () => {
   assert.match(lite, /other than `not-authorized`/);
 });
 
-test("lite-mode names the routing sidecar that must be committed at run_base", () => {
+test("lite-mode names the routing sidecar read at run_base and the landing step that lands it", () => {
   assert.match(lite, /ROUTING_SIDECAR_MISSING/);
   assert.match(lite, /no-routing-entry/);
   assert.doesNotMatch(lite, /routing-scores/);
-  assert.match(lite, /commit[^\n]*routing\.json|routing\.json[^\n]*commit/i);
+  assert.match(lite, /routing\.json[^\n]*`run_base` commit/);
+  assert.match(lite, /adev implement land-artifacts/);
   assert.match(lite, /\/adev:route/);
 });
 
@@ -459,7 +460,7 @@ test("depth contract describes the ladder", () => {
   for (const s of ["default-quick", "lite-grant", "lite-tripwire", "lite_denied", "lite_source", "routing"])
     assert.ok(depthContract.includes(s), s);
   assert.doesNotMatch(depthContract, /predicate-grant/);
-  assert.match(depthContract, /`batched-task` and `scope-mismatch` are no longer floor legs/);
+  assert.match(depthContract, /`batched-task` is no longer a floor leg, and an undeclared touched path is\s+never a floor leg on its own/);
 });
 
 test("depth contract: quick is the baseline, every floor leg is named, full is no longer the default", () => {
@@ -476,7 +477,8 @@ test("depth contract: quick is the baseline, every floor leg is named, full is n
 test("depth contract: lite grant conditions, tripwire bound and LITE_TRIPWIRE_ESCALATED echo", () => {
   assert.match(depthContract, /lite-mode\.md/);
   assert.match(depthContract, /LITE_TRIPWIRE_ESCALATED/);
-  assert.match(depthContract, /`scope-mismatch`[^\n]*`quick`/);
+  assert.match(depthContract, /The three tripwire-only legs \(`governance-artifact`,\s+`special-entry`, `declared-governance`\) give `quick` with\s+`floor_cap: null` and never `full`/);
+  assert.match(depthContract, /only a `routing` or `critical-finding` leg gives `full`/);
   assert.match(depthContract, /`not-authorized`/);
   assert.match(depthContract, /provisional pass/);
 });
@@ -539,9 +541,52 @@ test("integration gate: the lite pass runs even when no post-implement gate is s
   assert.match(g, /failure-path-exit-event\.md/);
 });
 
-test("Step 3 skipped only when every task resolved lite", () => {
-  assert.match(finalReview, /only when every task in the run resolved `lite`/);
-  assert.match(finalReview, /otherwise it runs/i);
+// The final-review halt is skill-driven: no code in lib/ or cli/ knows
+// LOOP_BUDGET_EXHAUSTED, so these assertions are its only `npm test` check.
+// The guard verb's own behaviour is checked by tests/cli/implement-guard-paths.test.mjs.
+test("BEH-20: Step 3 always runs and reviews the run against the acceptance criteria", () => {
+  assert.doesNotMatch(finalReview, /only when every task in the run resolved `lite`/);
+  assert.doesNotMatch(finalReview, /single pass with no review loop/);
+  assert.doesNotMatch(finalReview, /final reviewer was skipped/);
+  assert.match(finalReview, /Acceptance Criteria/);
+  assert.match(finalReview, /adev implement lite-report/);
+  assert.match(finalReview, /`task_ids`/);
+  assert.match(finalReview, /`undeclared`/);
+  assert.doesNotMatch(finalReview, /undeclared_paths/);
+});
+
+test("BEH-20: the 2-pass bound, the fix commit and the final-review halt", () => {
+  for (const re of [
+    /at most 2 passes/i, /per Step 3 invocation/, /fresh allowance/,
+    /fix\(<module>\): address final-review findings \(pass 1\)/, /Spec: /, /git commit -F/,
+    /once, fail-fast/, /QUALITY_GATES_FAILED/, /LOOP_BUDGET_EXHAUSTED/, /final-review/,
+    /status: BLOCKED/, /blocked/, /\^cq-\[1-9\]\[0-9\]\*\$/,
+  ]) {
+    assert.match(finalReview, re);
+  }
+});
+
+test("BEH-20: the paragraph naming the guard unstages, commits nothing and halts, also on a guard failure", () => {
+  const para = finalReview.split(/\n\s*\n/).find((p) => p.includes("adev implement guard-paths") && !p.startsWith("```"));
+  assert.ok(para, "no prose paragraph names adev implement guard-paths");
+  assert.match(para, /git restore --staged/);
+  assert.match(para, /commits nothing/);
+  assert.match(para, /final-review halt/);
+  assert.match(para, /exits non-zero|non-zero exit/);
+});
+
+test("BEH-20: a dispatch that never returns is bounded by the harness", () => {
+  const failed = paragraph(finalReview, "Failed dispatch.");
+  assert.ok(failed, "no Failed dispatch paragraph");
+  assert.match(failed, /never ends|timeout/);
+});
+
+test("BEH-20: Step 4 reports the final review; the failure table and lite-mode §6 name it", () => {
+  const done = readRef("steps", "step-4-completion.md");
+  assert.match(done, /Final review:/);
+  assert.doesNotMatch(done, /final review (was )?skipped/i);
+  assert.match(readRef("failure-path-exit-event.md"), /\| Step 3 \|[^\n]*final-review/);
+  assert.match(readRef("lite-mode.md"), /always runs on a full-plan run/);
 });
 
 test("failure table gains QUALITY_GATES_FAILED; the do-not-double-emit line is unchanged (CON-1)", () => {
@@ -654,7 +699,7 @@ test("lite-mode cites resolve-depth for the grant and the lite cap, and keeps th
 // lite-mode.md loads only after a task resolves lite, which an uncommitted
 // sidecar prevents, so the relay for that case must live in Step 2a.
 test("lite-mode defers the uncommitted-sidecar relay to Step 2a and echoes the tripwire's warnings (BEH-5, BEH-7)", () => {
-  const sidecar = paragraph(lite, "The routing sidecar must be committed at `run_base`.");
+  const sidecar = paragraph(lite, "The routing sidecar is read at `run_base`.");
   assert.ok(sidecar, "missing the routing-sidecar paragraph");
   assert.match(sidecar, /Step 2a/);
   assert.match(sidecar, /graduated-review-depth\.md/);
@@ -664,8 +709,8 @@ test("lite-mode defers the uncommitted-sidecar relay to Step 2a and echoes the t
   assert.match(trip, /graduated-review-depth\.md/);
 });
 
-test("a scope-mismatch escalation is echoed as LITE_TRIPWIRE_ESCALATED, never as a floor (BEH-7)", () => {
-  const rule = /[Nn]ever announce a `scope-mismatch` escalation as `REVIEW_DEPTH_FLOOR_APPLIED`/;
+test("a governance-artifact, special-entry or declared-governance escalation is echoed as LITE_TRIPWIRE_ESCALATED, never as a floor (BEH-7)", () => {
+  const rule = /[Nn]ever announce a `governance-artifact`, `special-entry` or `declared-governance` escalation as `REVIEW_DEPTH_FLOOR_APPLIED`/;
   assert.match(depthContract, rule);
   assert.match(subsection(lite, "## 3."), rule);
   assert.doesNotMatch(depthContract, /`floor_applied` is\s+`true`, echo/);
@@ -682,7 +727,8 @@ test("depth contract: §2 and §5 summaries match the resolver (BEH-4, BEH-7)", 
   assert.doesNotMatch(fin, /`risk-level`, `routing`/);
   assert.match(fin, /gitignored paths\s+written since[^.]*`in_progress`/);
   assert.match(fin, /anywhere in the tree/);
-  assert.match(fin, /`\*\.spec\.md` is never exempt/);
+  assert.match(fin, /A special entry or a malformed\s+path is never exempt/);
+  assert.match(fin, /bookkeeping-only/);
 });
 
 test("integration gate: a warning-severity failure still runs the whole-run pass before Step 3 (BEH-9)", () => {
@@ -711,7 +757,7 @@ const SIDECAR_RELAY = [
 test("ROUTING_SIDECAR_MISSING has one relay point, gated on lite authorization (BEH-5)", () => {
   const prov = paragraph(depthContract, "Warning visibility, provisional pass.");
   const step2a = paragraph(loop, "Provisional review depth.");
-  const sidecar = paragraph(lite, "The routing sidecar must be committed at `run_base`.");
+  const sidecar = paragraph(lite, "The routing sidecar is read at `run_base`.");
   for (const [name, text] of [["contract §3", prov], ["Step 2a", step2a], ["lite-mode", sidecar], ["batched-mode", batched]]) {
     assert.ok(text, `${name}: missing text`);
     for (const re of SIDECAR_RELAY) assert.match(text, re, `${name}: ${re}`);
@@ -733,7 +779,7 @@ test("the final pass never relays ROUTING_SIDECAR_MISSING (BEH-5)", () => {
 test("depth contract: the tripwire section number and the empty-segment exemption rule are right (BEH-7)", () => {
   assert.doesNotMatch(depthContract, /\(section 4\)/);
   assert.match(depthContract, /\(section 5\)/);
-  assert.match(subsection(depthContract, "## 5."), /a path with an empty, `\.` or `\.\.` segment/);
+  assert.match(subsection(depthContract, "## 5."), /an empty, `\.` or `\.\.` segment/);
 });
 
 test("no implement skill text tells the agent to choose lite (BEH-13)", () => {
@@ -768,6 +814,36 @@ test("no implement skill text tells the agent to choose lite (BEH-13)", () => {
     }
   }
   assert.ok(seen > 0, "the scan must see the lite flags");
+});
+
+test("lite-mode names LITE_UNDECLARED_PATHS and the undeclared advisory (BEH-10)", () => {
+  const trip = subsection(lite, "## 3.");
+  assert.match(trip, /LITE_UNDECLARED_PATHS/);
+  assert.match(trip, /the task stays `lite`, the result carries `undeclared_count` and `undeclared_paths`/);
+  assert.match(trip, /`governance-artifact`[^\n]*`special-entry`[^\n]*`floor_cap: null`/);
+  assert.match(trip, /Only a `routing` or `critical-finding` leg gives `full`/);
+});
+
+test("the implement skill surfaces no longer name the retired leg", () => {
+  for (const file of ["graduated-review-depth.md", join("references", "lite-mode.md"), join("references", "steps", "step-2-per-task-loop.md")]) {
+    assert.doesNotMatch(readFileSync(join(SKILL_DIR, file), "utf8"), /scope-mismatch/, file);
+  }
+});
+
+// AC "Live surfaces": the retired leg's name appears in no live surface. Scoped
+// to skills/, docs/ and lib/ (`*.md`, `*.mjs`): specs, ADRs and tests keep the
+// leg's history and must not be swept.
+test("no *.md or *.mjs file under skills/, docs/ or lib/ names scope-mismatch", () => {
+  const hits = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.(md|mjs)$/.test(entry.name) && readFileSync(full, "utf8").includes("scope-mismatch")) hits.push(full);
+    }
+  };
+  for (const root of ["skills", "docs", "lib"]) walk(join(PLUGIN_ROOT, root));
+  assert.deepEqual(hits, []);
 });
 
 // The implement review-depth ladder has no `risk-level` floor leg and no

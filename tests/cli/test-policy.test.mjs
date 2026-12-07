@@ -390,6 +390,14 @@ test("[subprocess] adev test-policy show prints the effective policy as JSON to 
   }
 });
 
+test("[subprocess] adev test-policy show in this repository lists hooks/** as configured, not built-in", () => {
+  const r = spawnSync("node", [CLI, "test-policy", "show"], { encoding: "utf8", cwd: resolvePath(__dirname, "..", "..") });
+  assert.strictEqual(r.status, 0, `stderr: ${r.stderr}`);
+  const parsed = JSON.parse(r.stdout);
+  assert.ok(parsed.sensitive_paths.configured.includes("hooks/**"));
+  assert.ok(!parsed.sensitive_paths.built_in.includes("hooks/**"));
+});
+
 // ── set: closed-enumeration validation (Behavior 9 — no silent fallback for malformed policy) ──
 
 test("set rejects an out-of-enumeration --test_depth with INVALID_TEST_DEPTH before any write", async () => {

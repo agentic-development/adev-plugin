@@ -15,7 +15,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
@@ -258,7 +258,7 @@ test("choosing lite prints the warning first; choosing full also writes high", a
   });
 });
 
-test("non-interactive: existing value kept; preset defaults strict→full, standard→quick, prototype→quick; prints --mode lite hint", async (t) => {
+test("non-interactive: existing value kept; preset defaults strict→full, standard→lite, prototype→lite; prints the --mode hint", async (t) => {
   await t.test("an existing implement_mode is never overwritten", () => {
     const seeded = withImplementMode(ORIGINAL_TEXT, { medium: "full", low: "lite" });
     const root = fixture(t, { preset: "strict", policies: seeded });
@@ -266,14 +266,14 @@ test("non-interactive: existing value kept; preset defaults strict→full, stand
     assert.equal(r.code, 0, r.stderr);
     assert.equal(countPrompts(r.stdout), 0);
     assert.equal(policiesText(root), seeded);
-    assert.match(r.stdout, /--mode lite/);
+    assert.match(r.stdout, /quick and full are available through --mode/);
   });
 
   const cases = [
     { name: "strict", preset: "strict", argv: [], expected: { high: "full", medium: "full", low: "full" } },
-    { name: "standard", preset: "standard", argv: [], expected: { high: undefined, medium: "quick", low: "quick" } },
-    { name: "prototype", preset: "prototype", argv: [], expected: { high: undefined, medium: "quick", low: "quick" } },
-    { name: "no risk_tier falls back to standard", preset: undefined, argv: [], expected: { high: undefined, medium: "quick", low: "quick" } },
+    { name: "standard", preset: "standard", argv: [], expected: { high: undefined, medium: "lite", low: "lite" } },
+    { name: "prototype", preset: "prototype", argv: [], expected: { high: undefined, medium: "lite", low: "lite" } },
+    { name: "no risk_tier falls back to standard", preset: undefined, argv: [], expected: { high: undefined, medium: "lite", low: "lite" } },
     { name: "--preset outranks the manifest risk_tier", preset: "standard", argv: ["--preset", "strict"], expected: { high: "full", medium: "full", low: "full" } },
   ];
   for (const c of cases) {
@@ -282,7 +282,9 @@ test("non-interactive: existing value kept; preset defaults strict→full, stand
       const r = run(root, c.argv);
       assert.equal(r.code, 0, r.stderr);
       assert.equal(countPrompts(r.stdout), 0);
-      assert.match(r.stdout, /lite is available through --mode lite/);
+      assert.match(r.stdout, /quick and full are available through --mode/);
+      if (c.expected.medium === "lite") assert.match(r.stdout, /\[lite warning\]/);
+      else assert.equal(r.stdout.indexOf("[lite warning]"), -1);
       const p = parsePolicies(root);
       assert.deepEqual(
         { high: p.high.implement_mode, medium: p.medium.implement_mode, low: p.low.implement_mode },
@@ -293,12 +295,28 @@ test("non-interactive: existing value kept; preset defaults strict→full, stand
     });
   }
 
-  await t.test("a missing risk-policies.yaml is not created for a quick default", () => {
-    const root = fixture(t, { preset: "prototype", policies: null });
+  for (const preset of ["prototype", "standard"]) {
+    await t.test(`a missing risk-policies.yaml is created for the ${preset} lite default`, () => {
+      const root = fixture(t, { preset, policies: null });
+      const r = run(root, []);
+      assert.equal(r.code, 0, r.stderr);
+      assert.equal(
+        policiesText(root),
+        "policies:\n  medium:\n    implement_mode: lite\n  low:\n    implement_mode: lite\n",
+      );
+      assert.match(r.stdout, /\[lite warning\]/);
+      assert.match(r.stdout, /quick and full are available through --mode/);
+    });
+  }
+
+  await t.test("every level already set on standard: nothing written, no lite warning", () => {
+    const seeded = withImplementMode(ORIGINAL_TEXT, { high: "quick", medium: "quick", low: "quick" });
+    const root = fixture(t, { preset: "standard", policies: seeded });
     const r = run(root, []);
     assert.equal(r.code, 0, r.stderr);
-    assert.equal(existsSync(join(root, POLICIES_REL)), false);
-    assert.match(r.stdout, /lite is available through --mode lite/);
+    assert.equal(policiesText(root), seeded);
+    assert.match(r.stdout, /Kept:/);
+    assert.equal(r.stdout.indexOf("[lite warning]"), -1);
   });
 
   await t.test("a missing risk-policies.yaml is created for the strict full default", () => {
@@ -316,10 +334,11 @@ test("non-interactive: existing value kept; preset defaults strict→full, stand
     const root = fixture(t, { preset: "standard", policies: seeded });
     const r = run(root, []);
     assert.equal(r.code, 0, r.stderr);
-    assert.match(r.stdout, /Wrote: implement_mode: quick \(low\)/);
+    assert.match(r.stdout, /Wrote: implement_mode: lite \(low\)/);
+    assert.match(r.stdout, /\[lite warning\]/);
     assert.equal(
       policiesText(root),
-      "policies:\n  medium:\n    implement_mode: lite\n  low:\n    implement_mode: quick\n    review_mode: full\n",
+      "policies:\n  medium:\n    implement_mode: lite\n  low:\n    implement_mode: lite\n    review_mode: full\n",
     );
   });
 
@@ -362,6 +381,18 @@ test("--mode full over an existing high: lite overwrites it silently, like any o
     policiesText(root),
     "policies:\n  high:\n    implement_mode: full\n  medium:\n    implement_mode: full\n  low:\n    implement_mode: full\n",
   );
+});
+
+test("the interactive menu marks lite as the default, not quick", (t) => {
+  const root = fixture(t, { preset: "standard" });
+  const r = run(root, [], { tty: true, stdin: "quick\n" });
+  assert.equal(r.code, 0, r.stderr);
+  const lines = r.stdout.split("\n");
+  const liteLine = lines.find((l) => /^\s*- lite\s/.test(l));
+  const quickLine = lines.find((l) => /^\s*- quick\s/.test(l));
+  assert.ok(liteLine && quickLine, `expected both menu lines: ${r.stdout}`);
+  assert.match(liteLine, /\(default\)/);
+  assert.doesNotMatch(quickLine, /\(default\)/);
 });
 
 test("--mode lite over an existing high: lite leaves high byte-identical", (t) => {

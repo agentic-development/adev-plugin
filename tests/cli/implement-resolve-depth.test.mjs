@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, writeFileSync, rmSync, utimesSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, rmSync, utimesSync } from "node:fs";
 import { join } from "node:path";
 import { resolveImplementReviewDepth } from "../../lib/implement/review-depth.mjs";
 import { loadRigorPolicies } from "../../lib/governance/rigor-mode.mjs";
@@ -12,6 +12,7 @@ import {
   git, write, commitAll, runVerb, runVerbRaw, okJson, readLog, sidecar, makeFixture,
   startRun, markInProgress, snapshot,
 } from "./implement-depth-fixture.mjs";
+import { PLUGIN_ROOT } from "../helpers.mjs";
 
 const CONTRACT_KEYS = ["floor_applied", "floor_legs", "depth", "pass", "plan", "source", "task_id"].sort();
 
@@ -202,6 +203,18 @@ describe("adev implement resolve-depth", () => {
 });
 
 describe("adev implement resolve-depth: the rigor ladder", () => {
+  it("the scaffolded standard policy grants lite on a low-risk spec", (t) => {
+    const policies = readFileSync(join(PLUGIN_ROOT, "templates", "risk-policies-template.yaml"), "utf8");
+    const { dir } = makeFixture(t, { declared: "lib/a.mjs", policies });
+    const flags = okJson(runVerbRaw("check-flags", dir, "--spec", SPEC));
+    assert.equal(flags.lite_authorized, true);
+    assert.equal(flags.lite_source, "policy");
+    const out = okJson(run(dir, ...IDS, "--run-base", flags.run_base));
+    assert.equal(out.depth, "lite");
+    assert.equal(out.source, "lite-grant");
+    assert.equal(out.lite_source, "policy");
+  });
+
   it("--lite --run-base <sha> grants lite on the provisional pass", (t) => {
     const { dir, head } = makeFixture(t, { declared: "lib/a.mjs" });
     const out = okJson(run(dir, ...IDS, "--lite", "--run-base", head, "--pass", "provisional"));
@@ -421,14 +434,19 @@ describe("adev implement resolve-depth: the rigor ladder", () => {
   });
 
   it("final pass escalation reports LITE_TRIPWIRE_ESCALATED in warnings and records source lite-tripwire", (t) => {
-    const { dir, head } = makeFixture(t, { declared: "lib/a.mjs" });
+    const OTHER_SPEC = ".context-index/specs/m/other.spec.md";
+    const { dir } = makeFixture(t, { declared: "lib/a.mjs" });
+    write(dir, OTHER_SPEC, "---\nstatus: draft\n---\n# Other\n");
+    const head = commitAll(dir);
     const { snap } = dispatchTask(dir, head, ["--lite"]);
-    write(dir, "lib/x.mjs", "export {};\n");
+    write(dir, OTHER_SPEC, "---\nstatus: draft\n---\n# Other, edited\n");
     const out = okJson(run(dir, ...IDS, "--pass", "final", "--run-base", head, "--base-sha", snap, "--lite"));
     assert.equal(out.depth, "quick");
     assert.equal(out.source, "lite-tripwire");
     assert.equal(out.escalated_from, "lite");
-    assert.deepEqual(out.floor_legs, ["scope-mismatch"]);
+    assert.equal(out.floor_cap, null);
+    assert.deepEqual(out.floor_legs, ["governance-artifact"]);
+    assert.equal("undeclared_count" in out, false);
     const tripped = out.warnings.filter((w) => w.code === "LITE_TRIPWIRE_ESCALATED");
     assert.equal(tripped.length, 1, JSON.stringify(out.warnings));
     assert.equal(tripped[0].task_id, "t1");
@@ -437,14 +455,71 @@ describe("adev implement resolve-depth: the rigor ladder", () => {
     assert.equal(finals.length, 1);
     assert.equal(finals[0].depth, "quick");
     assert.equal(finals[0].source, "lite-tripwire");
-    assert.deepEqual(finals[0].floor_legs, ["scope-mismatch"]);
+    assert.deepEqual(finals[0].floor_legs, ["governance-artifact"]);
+  });
+
+  it("final pass: a declared ADR edited beyond bookkeeping escalates with leg declared-governance", (t) => {
+    const ADR = ".context-index/adrs/0001-x.md";
+    const { dir } = makeFixture(t, { declared: ADR });
+    write(dir, ADR, "# ADR 0001\n\nDecision.\n");
+    const head = commitAll(dir);
+    const { snap } = dispatchTask(dir, head, ["--lite"]);
+    write(dir, ADR, "# ADR 0001\n\nDecision, revised.\n");
+    const out = okJson(run(dir, ...IDS, "--pass", "final", "--run-base", head, "--base-sha", snap, "--lite"));
+    assert.equal(out.depth, "quick");
+    assert.equal(out.source, "lite-tripwire");
+    assert.deepEqual(out.floor_legs, ["declared-governance"]);
+    const tripped = out.warnings.filter((w) => w.code === "LITE_TRIPWIRE_ESCALATED");
+    assert.equal(tripped.length, 1, JSON.stringify(out.warnings));
+    assert.ok(tripped[0].legs.includes("declared-governance"));
+
+    const finals = readLog(dir).filter((e) => e.event === "review_depth_resolved" && e.pass === "final");
+    assert.equal(finals.length, 1);
+    assert.deepEqual(finals[0].floor_legs, ["declared-governance"]);
+  });
+
+  it("final pass: an undeclared lib/x.mjs keeps a lite task lite and lists it with LITE_UNDECLARED_PATHS", (t) => {
+    const { dir, head } = makeFixture(t, { declared: "lib/a.mjs" });
+    const { snap } = dispatchTask(dir, head, ["--lite"]);
+    write(dir, "lib/x.mjs", "export {};\n");
+    const out = okJson(run(dir, ...IDS, "--pass", "final", "--run-base", head, "--base-sha", snap, "--lite"));
+    assert.equal(out.depth, "lite");
+    assert.equal(out.source, "lite-grant");
+    assert.equal(out.floor_applied, false);
+    assert.deepEqual(out.floor_legs, []);
+    assert.equal(out.undeclared_count, 1);
+    assert.deepEqual(out.undeclared_paths, ["lib/x.mjs"]);
+    const advisories = out.warnings.filter((w) => w.code === "LITE_UNDECLARED_PATHS");
+    assert.equal(advisories.length, 1, JSON.stringify(out.warnings));
+    assert.equal(advisories[0].task_id, "t1");
+    assert.equal(advisories[0].count, 1);
+    assert.equal(out.warnings.some((w) => w.code === "LITE_TRIPWIRE_ESCALATED"), false);
+
+    const finals = readLog(dir).filter((e) => e.event === "review_depth_resolved" && e.pass === "final");
+    assert.equal(finals.length, 1);
+    assert.equal(finals[0].undeclared_count, 1);
+    assert.deepEqual(finals[0].undeclared_paths, ["lib/x.mjs"]);
+    const allowed = new Set([...CONTRACT_KEYS, "event", "ts", "undeclared_count", "undeclared_paths"]);
+    assert.deepEqual(Object.keys(finals[0]).filter((k) => !allowed.has(k)), []);
+  });
+
+  it("final pass: the undeclared keys are written only for a lite task with an advisory path", (t) => {
+    const { dir, head } = makeFixture(t, { declared: "lib/a.mjs" });
+    const { snap } = dispatchTask(dir, head, ["--lite"]);
+    write(dir, "lib/a.mjs", "export const a = 1;\n");
+    write(dir, "tests/a.test.mjs", "// t\n");
+    const out = okJson(run(dir, ...IDS, "--pass", "final", "--run-base", head, "--base-sha", snap, "--lite"));
+    assert.equal(out.depth, "lite");
+    const [final] = readLog(dir).filter((e) => e.event === "review_depth_resolved" && e.pass === "final");
+    assert.equal("undeclared_count" in final, false);
+    assert.equal("undeclared_paths" in final, false);
   });
 
   it("flag-sourced lite: a final pass WITHOUT --lite still runs the tripwire and escalates", (t) => {
     const { dir, head } = makeFixture(t, { declared: "lib/a.mjs" });
     const { provisional, snap } = dispatchTask(dir, head, ["--lite"]);
     assert.equal(provisional.depth, "lite");
-    write(dir, "lib/x.mjs", "export {};\n");
+    write(dir, ".context-index/notes.md", "n\n");
     const out = okJson(run(dir, ...IDS, "--pass", "final", "--run-base", head, "--base-sha", snap));
     assert.equal(out.depth, "quick");
     assert.equal(out.source, "lite-tripwire");

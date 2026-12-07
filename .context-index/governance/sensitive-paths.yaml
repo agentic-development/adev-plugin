@@ -8,3 +8,6 @@ sensitive_paths:
   - "lib/test-strategies/**"
   - "lib/governance/**"
   - "lib/lifecycle-events.mjs"
+  # The plugin's hook scripts and hooks/hooks.json. Not a built-in default: a bare
+  # hooks/** would match application folders in consumer repos.
+  - "hooks/**"

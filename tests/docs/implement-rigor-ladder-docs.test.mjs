@@ -51,8 +51,10 @@ test("cli-reference documents lite-report: synopsis, output and exit codes", () 
   const help = implementHelp();
   const s = section(cli, "#### `implement lite-report`");
   for (const flag of helpSynopsisFlags(help, "lite-report")) assert.ok(s.includes(flag), `lite-report flag ${flag}`);
-  assert.match(s, /\{ ?count, task_ids, since, capped ?\}/);
+  assert.match(s, /\{ ?count, task_ids, since, capped, undeclared ?\}/);
   assert.ok(s.includes("implemented without per-task review"), "advisory line");
+  assert.ok(s.includes("<task_id> touched <count> undeclared path(s) without per-task review: <paths>"), "undeclared advisory line");
+  assert.ok(s.includes(" (+<n> not listed)"), "unlisted-path suffix");
   assert.ok(s.includes("one reviewer under the lite cap"), "capped advisory line");
   for (const code of helpExitCodes(help, "lite-report")) assert.ok(s.includes(code), `lite-report exit code ${code}`);
 });
@@ -197,7 +199,9 @@ test("implement reference headers carry no extraction narration", () => {
 test("governance's standard tier row states the standard preset's implement_mode", () => {
   const row = read("docs/governance.md").split("\n").find((l) => l.startsWith("| `standard` (default) |"));
   assert.ok(row, "standard tier row");
-  assert.match(row, /`implement_mode: quick` at every level/);
+  assert.match(row, /`implement_mode: lite` for `medium` and `low`/);
+  assert.match(row, /`quick` for `high`/);
+  assert.doesNotMatch(row, /`implement_mode: quick` at every level/);
   assert.doesNotMatch(row, /unchanged since before tiers existed/);
 });
 
@@ -394,6 +398,70 @@ test("provider mirror is in sync for every skill the rigor ladder touched", () =
     }
   }
   assert.ok(compared > 0, "at least one mirror compared");
+});
+
+// Stale statements of the implement default (rev-9 D1–D4). The scan covers
+// docs/ and skills/ only: the amendment spec, its plan and its review quote
+// these phrases and sit outside both trees.
+const STALE_DEFAULT_PATTERNS = {
+  D1: /`quick`\**\s+\((the )?default\)/,
+  D2: /`quick` by default|one synthesized reviewer by default|quick +one synthesized reviewer per task \(default\)/,
+  D3: /implement_mode: quick` at every level|\/`implement_mode: quick`|presets start every level at `quick`|^\s*(medium|low): +\{ implement_mode: quick \}|`quick` default writes nothing/,
+  D4: /written only (by|when) (an |the )?operator|set only by an operator|never chooses `lite`|on the operator.s behalf|non-`lite` default/,
+};
+
+function markdownFiles(dir) {
+  return readdirSync(join(PLUGIN_ROOT, dir), { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile() && e.name.endsWith(".md"))
+    .map((e) => join(e.parentPath ?? e.path, e.name).slice(PLUGIN_ROOT.length + 1));
+}
+
+test("no line under docs/ or skills/ states a stale implement default", () => {
+  const hits = [];
+  for (const f of ["docs", "skills"].flatMap(markdownFiles)) {
+    for (const [i, line] of read(f).split("\n").entries()) {
+      for (const [id, re] of Object.entries(STALE_DEFAULT_PATTERNS)) {
+        if (re.test(line)) hits.push(`${f}:${i + 1} (${id})`);
+      }
+    }
+  }
+  assert.deepEqual(hits, []);
+});
+
+test("the stale-default patterns do not match the statements that must stay", () => {
+  const keep = [
+    ["`default-quick` (no policy value)", "docs/cli-reference.md"],
+    ["otherwise it is `quick`", "docs/concepts.md"],
+    ["When the field (or the file) is absent, the baseline resolves to `quick`", "docs/configuration.md"],
+    ["absent → quick", null],
+    ["`full` (default)", "docs/skill-reference.md"],
+    ["`full` (default)", "skills/validate/SKILL.md"],
+    ["`full` (default)", "skills/review-specs/SKILL.md"],
+    ["high:   { implement_mode: quick }", "docs/configuration.md"],
+    ["The default for a task with no floor leg and no `lite` grant", "skills/implement/graduated-review-depth.md"],
+    ["requires a typed choice", "docs/cli-reference.md"],
+  ];
+  for (const [statement, file] of keep) {
+    for (const [id, re] of Object.entries(STALE_DEFAULT_PATTERNS)) {
+      assert.doesNotMatch(statement, re, `${id} over-matches ${JSON.stringify(statement)}`);
+    }
+    if (file) assert.ok(read(file).includes(statement), `${file} no longer holds ${JSON.stringify(statement)}`);
+  }
+});
+
+test("the init skill step no longer forbids supplying lite on the operator's behalf", () => {
+  assert.ok(!read("skills/init/references/behavior-by-project-state.md").includes("Never supply `lite` on the operator's behalf"));
+});
+
+test("cli-reference documents guard-paths: synopsis, output, legs, over-block and exit codes", () => {
+  const help = implementHelp();
+  const s = section(cli, "#### `implement guard-paths`");
+  for (const flag of helpSynopsisFlags(help, "guard-paths")) assert.ok(s.includes(flag), `guard-paths flag ${flag}`);
+  for (const code of helpExitCodes(help, "guard-paths")) assert.ok(s.includes(code), `guard-paths exit code ${code}`);
+  assert.ok(s.includes("`blocked`"), "blocked");
+  for (const leg of ["malformed", "special-entry", "sensitive-path", "boundary", "governance"])
+    assert.ok(s.includes(`\`${leg}\``), `leg ${leg}`);
+  assert.match(s, /over-block/i);
 });
 
 // The retired lite codes appear on no live surface. .context-index/ and

@@ -1,11 +1,11 @@
 ---
 name: adev:implement
-description: "Execute implementation plans using specialist-routed subagents, the project's test discipline (TDD by default, per implementation_mode), and depth-graded review per task (one synthesized reviewer by default, two-stage when a floor leg applies or under `--tier full`). Use after planning to begin development."
+description: "Execute implementation plans using specialist-routed subagents, the project's test discipline (TDD by default, per implementation_mode), depth-graded review per task at the depth the project's policy sets (`lite`, `quick` or `full`; new projects default to `lite` for medium and low), and one final review at the end of every full-plan run. Use after planning to begin development."
 ---
 
 # Implement Plan
 
-Execute an implementation plan by dispatching a fresh subagent per task (a task that resolves `lite` runs inline in your own context instead), routing to domain specialists when applicable, applying the test discipline of the project's `implementation_mode` (TDD by default), and running a depth-graded review after each task (one synthesized reviewer by default, full two-stage review — spec compliance then code quality — when a floor leg applies or under `--tier full`).
+Execute an implementation plan by dispatching a fresh subagent per task (a task that resolves `lite` runs inline in your own context instead), routing to domain specialists when applicable, applying the test discipline of the project's `implementation_mode` (TDD by default), and running a depth-graded review after each task at the depth the project's policy sets: `lite` (no per-task reviewer, behind a tripwire; new projects default to it for `medium` and `low`), `quick` (one synthesized reviewer; the value for `high` and the fallback when no policy value exists) or `full` (two-stage review — spec compliance then code quality — when a floor leg applies or under `--tier full`). Every full-plan run ends with one final review.
 
 ### Dispatch Turn Discipline
 
@@ -46,7 +46,15 @@ If the output is not `__NONE__`, incorporate it as additional standing instructi
 
 Before starting, verify all six conditions. If any fails, stop and tell the user what to fix.
 
-1. **Tier flags and risk policies are valid.** Run `check-flags` before anything else, including the plan step gate in condition 5:
+**Landing step.** Once per invocation, in the checkout the skill runs in, before `check-flags` captures `run_base` and before any `--parallel` group worktree exists, land the spec's lifecycle files (spec, review, blockers, plan, routing sidecar, lifecycle logs):
+
+```bash
+adev implement land-artifacts --spec <spec-path> --plan <plan-path>
+```
+
+When its JSON `commit` is non-null, print `landed <n> lifecycle file(s) in <short-sha>: <paths>`. On exit `1` (`LAND_PATH_REJECTED`, `LAND_ARTIFACTS_FAILED`), stop and surface stderr unchanged; no lifecycle event has been written.
+
+1. **Tier flags and risk policies are valid.** Run `check-flags` before anything else except the landing step, including the plan step gate in condition 5:
 
    ```bash
    adev implement check-flags --spec <spec-path> [--lite] [--tier <t>] [--parallel]

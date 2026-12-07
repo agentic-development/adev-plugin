@@ -1,27 +1,18 @@
 // tests/skills/spec-figures-current.test.mjs
 //
-// The figures skill-body-progressive-disclosure.spec.md states about the CURRENT
-// tree must re-derive from the current tree.
+// skill-body-progressive-disclosure.spec.md states the figures that track the
+// current tree as a dated measurement plus bounds. This checks the bounds against
+// the tree, and fails if an exact tree-tracking figure is reintroduced.
 //
-// WHY THIS EXISTS. Revisions 3, 4, 5 and 6 each shipped a stale count. Every time
-// the cause was the same: a figure measured, then a later edit in the same commit
-// moved it. Four review rounds caught them by hand, one round each, and the fix
-// each time was "measure more carefully" — which failed the next round.
+// WHY BOUNDS. Exact figures had to be re-measured after every SKILL.md or companion
+// edit anywhere in the repository, so an unrelated skill change forced an edit to
+// this spec in the same commit. Bounds hold across ordinary edits and still fail
+// when the property the spec claims (the bodies stay well under half the baseline,
+// the mirrors carry the same companions, every pointer resolves) stops holding.
 //
-// Care was never the problem. The spec restates the same facts in four places
-// (Improvements table, Changes Catalog, Acceptance Criteria, Known gaps), so every
-// edit has four chances to leave one behind, and nothing but a reviewer's arithmetic
-// could notice. This makes the drift fail the suite instead.
-//
-// SCOPE. Only figures that track the tree. Deliberately NOT covered:
-//   - the 856,056 B baseline and the 16 per-skill "before" values, which are
-//     history and cannot drift;
-//   - suite totals, which were REMOVED from the spec rather than pinned here —
-//     asserting the suite's own size from inside the suite is circular, and the
-//     number carries no information a reader needs.
-//
-// Each figure is parsed out of the prose rather than hardcoded, so editing the spec
-// to a new correct value passes and editing it to a wrong one fails.
+// SCOPE. Deliberately NOT covered: the 856,056 B baseline and the 16 per-skill
+// "before" values, which are history and cannot drift; suite totals, which the spec
+// does not state, since asserting the suite's own size from inside it is circular.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -35,6 +26,13 @@ const SPEC = join(
 );
 const spec = readFileSync(SPEC, "utf8");
 const num = (s) => Number(String(s).replace(/,/g, ""));
+
+const EXACT_FORMS = [
+  /Total [\d,]+ → [\d,]+ B \(−[\d.]+%\)/,
+  /[\d,]{6,} fewer bytes/,
+  /[\d,]+ files each in canonical, codex and opencode/,
+  /[\d,]+ occurrences naming [\d,]+ unique targets/,
+];
 
 /** Every non-SKILL.md file under a skill tree, `agents/` excluded — the parity guard's definition. */
 function companions(root) {
@@ -50,54 +48,67 @@ function companions(root) {
   return out;
 }
 
-test("the stated current byte total and saving re-derive from the tree", () => {
-  let actual = 0;
+function skillBodyTotal() {
+  let total = 0;
   for (const d of readdirSync(join(PLUGIN_ROOT, "skills"))) {
     const p = join(PLUGIN_ROOT, "skills", d, "SKILL.md");
-    if (existsSync(p)) actual += statSync(p).size;
+    if (existsSync(p)) total += statSync(p).size;
   }
+  return total;
+}
 
-  const m = /Total ([\d,]+) → ([\d,]+) B \(−([\d.]+)%\)/.exec(spec);
-  assert.ok(m, "the Improvements row must state `Total <before> → <after> B (−N%)`");
-  const [, before, after, pct] = m;
+/** The bound and baseline the spec states, parsed from its prose. */
+function parseBound(text) {
+  const bound = /total of every `skills\/\*\/SKILL\.md` is at most ([\d,]+) B/.exec(text);
+  const baseline = /Baseline ([\d,]+) B/.exec(text);
+  return {
+    ceiling: bound ? num(bound[1]) : null,
+    baseline: baseline ? num(baseline[1]) : null,
+  };
+}
 
-  assert.equal(num(after), actual, "the stated current total does not match the tree");
-  const expectedPct = ((num(before) - actual) / num(before)) * 100;
-  assert.equal(
-    Number(pct), Number(expectedPct.toFixed(1)),
-    `stated ${pct}% but ${num(before)} → ${actual} is ${expectedPct.toFixed(1)}%`,
+/** True when the total is within the ceiling. */
+function totalWithinBound(total, ceiling) {
+  return total <= ceiling;
+}
+
+/** The exact-form patterns the text matches; empty when it states none. */
+function exactFormsIn(text) {
+  return EXACT_FORMS.filter((re) => re.test(text)).map(String);
+}
+
+test("the stated bound is half the stated baseline, and the tree is within it", () => {
+  const { ceiling, baseline } = parseBound(spec);
+  assert.ok(ceiling, "the spec must state the bound on the total of every skills/*/SKILL.md");
+  assert.equal(baseline, 856056, "the spec must state the 856,056 B baseline");
+  assert.equal(ceiling, baseline / 2, "the bound must be half the baseline");
+  const total = skillBodyTotal();
+  assert.ok(
+    totalWithinBound(total, ceiling),
+    `skills/*/SKILL.md total ${total} B exceeds the spec's bound of ${ceiling} B`,
   );
-
-  // The saving is quoted twice, in different sections — the exact duplication that
-  // produced the drift. Both must agree with the same subtraction.
-  const saving = num(before) - actual;
-  const quoted = [...spec.matchAll(/([\d,]{6,}) fewer bytes/g)].map((x) => num(x[1]));
-  assert.ok(quoted.length > 0, "the saving must be stated at least once");
-  for (const q of quoted) {
-    assert.equal(q, saving, `stated "${q.toLocaleString()} fewer bytes" but the tree gives ${saving}`);
-  }
 });
 
-test("the stated companion count re-derives, and matches all three trees", () => {
-  const m = /([\d,]+) files each in canonical, codex and opencode/.exec(spec);
-  assert.ok(m, "the acceptance criterion must state the per-tree companion count");
+test("the total check fails one byte over the ceiling", () => {
+  const { ceiling } = parseBound(spec);
+  assert.equal(totalWithinBound(ceiling, ceiling), true);
+  assert.equal(totalWithinBound(ceiling + 1, ceiling), false);
+});
 
+test("canonical, codex and opencode carry the same number of companions", () => {
   const counts = {
     canonical: companions(join(PLUGIN_ROOT, "skills")).length,
     codex: companions(join(PLUGIN_ROOT, "providers", "codex", "skills")).length,
     opencode: companions(join(PLUGIN_ROOT, "providers", "opencode", "skills")).length,
   };
-  for (const [tree, n] of Object.entries(counts)) {
-    assert.equal(n, num(m[1]), `spec says ${m[1]} companions; ${tree} has ${n}`);
-  }
+  assert.ok(counts.canonical > 0, "the canonical tree has no companions");
+  assert.equal(counts.codex, counts.canonical, `codex has ${counts.codex}, canonical ${counts.canonical}`);
+  assert.equal(counts.opencode, counts.canonical, `opencode has ${counts.opencode}, canonical ${counts.canonical}`);
 });
 
-test("the stated pointer counts re-derive with the guard's own regex", () => {
-  const m = /([\d,]+) occurrences naming ([\d,]+) unique targets/.exec(spec);
-  assert.ok(m, "the acceptance criterion must state occurrences and unique targets");
-
-  const uniq = new Set();
-  let occ = 0;
+test("every <ADEV_ROOT>/skills/... pointer under skills/ names an existing file", () => {
+  const missing = [];
+  let seen = 0;
   const walk = (dir) => {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
       const p = join(dir, e.name);
@@ -105,22 +116,32 @@ test("the stated pointer counts re-derive with the guard's own regex", () => {
       if (!/\.(md|ya?ml)$/.test(e.name)) continue;
       for (const hit of readFileSync(p, "utf8").matchAll(
         /<ADEV_ROOT>\/(skills\/[a-z-]+\/(?:references|scripts)\/[A-Za-z0-9._/-]+?\.(?:md|ya?ml|sh|mjs))/g,
-      )) { occ++; uniq.add(hit[1]); }
+      )) {
+        seen++;
+        if (!existsSync(join(PLUGIN_ROOT, hit[1]))) missing.push(`${p}: ${hit[1]}`);
+      }
     }
   };
   walk(join(PLUGIN_ROOT, "skills"));
-
-  assert.equal(occ, num(m[1]), "stated pointer occurrences do not match the tree");
-  assert.equal(uniq.size, num(m[2]), "stated unique pointer targets do not match the tree");
+  assert.ok(seen > 0, "no pointers found; the regex no longer matches the tree");
+  assert.deepEqual(missing, [], "pointers name files that do not exist");
 });
 
 test("the spec states no suite total", () => {
-  // Removed rather than pinned. It drifted in four consecutive revisions, asserting
-  // it from inside the suite is circular, and a reader learns nothing from the
-  // absolute number that "the gates pass" does not already tell them.
   assert.doesNotMatch(
     spec,
     /\b7[0-9]{3} tests\b/,
     "the spec should not restate a suite total — cite that the gates pass instead",
+  );
+});
+
+test("the spec states no tree-tracking figure in an exact form", () => {
+  assert.deepEqual(exactFormsIn(spec), [], "the spec states an exact tree-tracking figure");
+});
+
+test("the exact-form check fails when an exact total is reintroduced", () => {
+  assert.deepEqual(
+    exactFormsIn("| 1. | 0 over. Total 856,056 → 393,893 B (−54.0%) |"),
+    [String(EXACT_FORMS[0])],
   );
 });

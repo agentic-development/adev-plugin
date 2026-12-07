@@ -325,9 +325,12 @@ test("final pass: undeclared non-sensitive touch no longer forces full (scope-mi
   write(dir, "lib/a.mjs", "export const changed = 1;\n");
   const r = finalPass(dir, head, { task: { ...base.task, in_batch: true } });
   assert.equal(r.depth, "quick");
-  assert.ok(!r.floor_legs.includes("scope-mismatch"));
+  assert.equal(JSON.stringify(r).includes("scope-mismatch"), false);
   assert.ok(!r.floor_legs.includes("batched-task"));
   assert.deepEqual(r.floor_legs, []);
+  // The undeclared keys belong to a lite tripwire only; a quick final pass has neither.
+  assert.equal("undeclared_count" in r, false);
+  assert.equal("undeclared_paths" in r, false);
 });
 
 test("final pass: deleting an out-of-scope file or a rename pair does not force full", (t) => {
