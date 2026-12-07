@@ -27,7 +27,7 @@ function implementModes(policies) {
 }
 
 describe("preset implement_mode values", () => {
-  it("standard template: quick at every level (risk-level floor still forces full for non-auto-agent high-risk tasks)", () => {
+  it("standard template: quick at every level", () => {
     assert.deepEqual(implementModes(presetPolicies("standard")), {
       high: "quick",
       medium: "quick",
