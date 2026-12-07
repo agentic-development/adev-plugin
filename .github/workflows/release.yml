@@ -104,8 +104,14 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          # npm trusted publishing (OIDC) needs Node >= 22.14.0 and npm >= 11.5.1.
+          node-version: '22'
           registry-url: 'https://registry.npmjs.org'
+
+      - name: Upgrade npm for trusted publishing
+        # Node 22 bundles npm 10, which cannot exchange the OIDC token and fails
+        # the publish with a misleading E404 on the PUT.
+        run: npm install -g npm@^11.5.1
 
       - name: Decide whether to publish
         id: decide
@@ -154,12 +160,13 @@ jobs:
 
       - name: Publish to npm
         if: steps.decide.outputs.publish == 'true'
-        # NPM_TOKEN must be a valid automation or granular access token with publish
-        # rights on @adev-org/*. A 404 PUT response from npm here typically means
-        # the token is expired/revoked, not that the package or version is missing.
+        # Authenticates through npm trusted publishing: npm exchanges this job's
+        # GitHub OIDC token (id-token: write above) for a short-lived publish
+        # credential. No NPM_TOKEN secret is read. The package's trusted
+        # publisher on npmjs.com must name this repository and the workflow file
+        # release.yml; a 404 on the PUT means that entry is missing or does not
+        # match, or the npm CLI is older than 11.5.1.
         run: npm publish --access=public --provenance --tag ${{ steps.dist-tag.outputs.tag }}
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   # Fails the run when the branch's version is not the one the npm dist-tag
   # serves. The publish job above heals most drift on its own, so reaching
