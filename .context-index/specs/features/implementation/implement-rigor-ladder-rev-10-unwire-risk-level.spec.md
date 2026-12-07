@@ -7,7 +7,7 @@ risk_level: medium
 revision: 2
 charter-revision: 1
 amends: .context-index/specs/features/implementation/implement-rigor-ladder.spec.md
-target-revision: 9
+target-revision: 10
 created: 2026-12-06
 updated: 2026-12-06
 tracker-ref: "adev-plugin-risk-level-to-high-flag-7a9l"
@@ -74,9 +74,9 @@ source-manifest:
   computed-at: "2026-12-07T00:39:27.079Z"
 ---
 
-# Amendment: Implement Rigor Ladder — routing, not `risk_level`, decides per-task review depth (targeting rev 9)
+# Amendment: Implement Rigor Ladder — routing, not `risk_level`, decides per-task review depth (targeting rev 10)
 
-> This spec **amends** `.context-index/specs/features/implementation/implement-rigor-ladder.spec.md` targeting revision 9.
+> This spec **amends** `.context-index/specs/features/implementation/implement-rigor-ladder.spec.md` targeting revision 10.
 > The base spec is immutable; this artifact carries the delta and is
 > reviewed, planned, and validated on its own lifecycle.
 >
@@ -179,7 +179,7 @@ Of `check-flags`' tier and policy-validation exits, only `CONFLICTING_TIER_FLAGS
 | `templates/risk-policies-template.yaml`, `templates/risk-tiers/*/risk-policies.yaml`, `.context-index/governance/risk-policies.yaml` | Header comments: `implement_mode` is read from `medium` only and applies to every spec. "`lite` is never valid for high" and "the floor pass still raises a task to full … when the spec is high-risk" are removed. Values unchanged |
 | `docs/` (`configuration.md`, `governance.md`, `concepts.md`, `cli-reference.md`, `skill-reference.md`) | Statements that implement depth depends on `risk_level`, the `risk-level` floor leg, `high-risk` / `LITE_NOT_ALLOWED_FOR_HIGH` / `LITE_AUTHORIZATION_ASSUMED` are updated. `docs/release-highlights.md` keeps its historical entries |
 | `graduated-review-depth-rev-13-rigor-ladder.spec.md` | Its floor-leg list and lite-grant sentence are superseded by this amendment for the `risk-level` leg and the high-risk grant condition. The spec text is not edited (immutable once shipped); the implement-rigor-ladder amendments test registers the supersession |
-| ADR 0020 | Gains a short "Revision 9" note: the `risk-level` leg and the high-risk lite refusal are removed, with the study's 3–6% / 10% figures as the reason |
+| ADR 0020 | Gains a short "Revision 10" note: the `risk-level` leg and the high-risk lite refusal are removed, with the study's 3–6% / 10% figures as the reason |
 
 ## Acceptance Criteria
 

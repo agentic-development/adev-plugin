@@ -88,7 +88,7 @@
         "blast_radius": 0.8,
         "novelty": 0.8
       },
-      "rationale": "ADR 0020 revision-9 note registering named supersessions (CON-1..3, BD-2) and pinning them in the amendments test."
+      "rationale": "ADR 0020 revision-10 note registering named supersessions (CON-1..3, BD-2) and pinning them in the amendments test."
     },
     {
       "task_id": "t17",

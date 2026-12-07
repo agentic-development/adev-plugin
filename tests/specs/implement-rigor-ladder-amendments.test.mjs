@@ -231,10 +231,10 @@ test('ADR 0020 records the revision-4 notes in Consequences', () => {
   }
 });
 
-test('ADR 0020 registers the revision-9 supersessions', () => {
+test('ADR 0020 registers the revision-10 supersessions', () => {
   const adr = readFileSync(ADR, 'utf8');
-  const note = section(adr, '### Amendment: revision 9 — routing, not risk_level, decides implement depth (2026-12-06)');
-  assert.ok(section(adr, '## Consequences').includes(note), 'the revision-9 note sits inside Consequences');
+  const note = section(adr, '### Amendment: revision 10 — routing, not risk_level, decides implement depth (2026-12-06)');
+  assert.ok(section(adr, '## Consequences').includes(note), 'the revision-10 note sits inside Consequences');
   for (const re of [
     /graduated-review-depth-rev-13-rigor-ladder\.spec\.md/,
     /graduated-rigor-tiers-rev-4-lite-tier\.spec\.md/,
@@ -255,7 +255,7 @@ test('ADR 0020 registers the revision-9 supersessions', () => {
   }
 });
 
-test('the specs revision 9 supersedes are not edited: each matches HEAD byte for byte', () => {
+test('the specs revision 10 supersedes are not edited: each matches HEAD byte for byte', () => {
   for (const rel of [
     '.context-index/specs/features/implementation/graduated-review-depth-rev-13-rigor-ladder.spec.md',
     '.context-index/specs/cross-cutting/graduated-rigor-tiers-rev-4-lite-tier.spec.md',

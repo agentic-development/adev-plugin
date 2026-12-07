@@ -1,17 +1,17 @@
 <!-- partial_schema: plan@1 -->
 
-# Implementation Plan: Unwire `risk_level` from implement review depth (implement-rigor-ladder rev 9)
+# Implementation Plan: Unwire `risk_level` from implement review depth (implement-rigor-ladder rev 10)
 
 > **Methodology:** adev
 > **Charter:** .context-index/specs/features/implementation/charter.md
-> **Spec:** .context-index/specs/features/implementation/implement-rigor-ladder-rev-9-unwire-risk-level.spec.md
+> **Spec:** .context-index/specs/features/implementation/implement-rigor-ladder-rev-10-unwire-risk-level.spec.md
 > **Review:** PASS_WITH_NOTES (2026-12-06)
 > **Platform:** Node.js (ESM `.mjs`), npm, `node:test`; zero external dependencies
 > **Implementation mode:** agent-default
 
 **Goal:** Make `/adev:implement` decide per-task review depth from flags, one project-wide `implement_mode`, the routing entry, the remaining floor legs and the tripwire, so that the spec's `risk_level` no longer feeds the baseline, the lite grant or the floor.
 
-**Architecture:** Add one reader for the project-wide row (`projectImplementMode()` in `lib/governance/rigor-mode.mjs`, which reads `policies.medium.implement_mode`). `resolveRigorMode({ skill: "implement" })`, `resolveImplementReviewDepth()` and the `batches` authorization pre-check all call it, so the four verbs (`check-flags`, `resolve-depth`, `batches`, `task-begin`) authorize from the same row. The `risk-level` floor leg, the `high-risk` grant denial, `LITE_NOT_ALLOWED_FOR_HIGH`, `LITE_AUTHORIZATION_ASSUMED` and the `lite-assumed` solo reason are deleted, not hidden behind flags. Shipped specs stay immutable: the superseded clauses of `graduated-review-depth-rev-13`, `graduated-rigor-tiers-rev-4` and `batched-task-dispatch-rev-2` are registered in a "Revision 9" note in ADR 0020 (`.context-index/adrs/0020-implement-rigor-ladder.md`) and pinned by `tests/specs/implement-rigor-ladder-amendments.test.mjs`. `risk_level` keeps its effect on `review_mode`, `validate_mode`, `/adev:route` and test depth.
+**Architecture:** Add one reader for the project-wide row (`projectImplementMode()` in `lib/governance/rigor-mode.mjs`, which reads `policies.medium.implement_mode`). `resolveRigorMode({ skill: "implement" })`, `resolveImplementReviewDepth()` and the `batches` authorization pre-check all call it, so the four verbs (`check-flags`, `resolve-depth`, `batches`, `task-begin`) authorize from the same row. The `risk-level` floor leg, the `high-risk` grant denial, `LITE_NOT_ALLOWED_FOR_HIGH`, `LITE_AUTHORIZATION_ASSUMED` and the `lite-assumed` solo reason are deleted, not hidden behind flags. Shipped specs stay immutable: the superseded clauses of `graduated-review-depth-rev-13`, `graduated-rigor-tiers-rev-4` and `batched-task-dispatch-rev-2` are registered in a "Revision 10" note in ADR 0020 (`.context-index/adrs/0020-implement-rigor-ladder.md`) and pinned by `tests/specs/implement-rigor-ladder-amendments.test.mjs`. `risk_level` keeps its effect on `review_mode`, `validate_mode`, `/adev:route` and test depth.
 
 **Decisions recorded for this plan:**
 - **BD-1 (`high`/`low` `implement_mode` ignored silently).** Handled with a small non-fatal advisory. `check-flags` adds an `IMPLEMENT_MODE_IGNORED` entry to its existing `warnings` array when `policies.high.implement_mode` or `policies.low.implement_mode` is set and differs from `policies.medium.implement_mode`. It never changes the exit code (Task 3).
@@ -42,8 +42,8 @@
 - `skills/implement/SKILL.md`, `skills/implement/graduated-review-depth.md`, `skills/implement/references/lite-mode.md`, `skills/implement/references/batched-mode.md` + `providers/*/skills/implement/**` (regenerated).
 - `templates/risk-policies-template.yaml`, `templates/risk-tiers/prototype/risk-policies.yaml`, `templates/risk-tiers/strict/risk-policies.yaml`, `.context-index/governance/risk-policies.yaml`: header comments only.
 - `docs/cli-reference.md`, `docs/skill-reference.md`, `docs/getting-started.md`, `docs/concepts.md`, `docs/configuration.md`, `docs/governance.md`.
-- `.context-index/adrs/0020-implement-rigor-ladder.md`: the "Revision 9" note.
-- `.context-index/specs/features/implementation/implement-rigor-ladder-rev-9-unwire-risk-level.spec.md`: the BEH-16 sentence only (Task 17).
+- `.context-index/adrs/0020-implement-rigor-ladder.md`: the "Revision 10" note.
+- `.context-index/specs/features/implementation/implement-rigor-ladder-rev-10-unwire-risk-level.spec.md`: the BEH-16 sentence only (Task 17).
 - Tests: `tests/governance/rigor-mode.test.mjs`, `tests/lib/implement/run-base.test.mjs`, `tests/cli/test-policy.test.mjs`, `tests/cli/implement-check-flags.test.mjs`, `tests/cli/implement-batches.test.mjs`, `tests/cli/implement-resolve-depth.test.mjs`, `tests/cli/implement-task-begin.test.mjs`, `tests/lib/implement/review-depth.test.mjs`, `tests/lib/implement/review-depth-lite-grant.test.mjs`, `tests/lib/implement/provisional-inputs-parity.test.mjs`, `tests/lib/implement/batching.test.mjs`, `tests/lib/evals/plugin-eval-cases-rigor-ladder.test.mjs`, `tests/cli/init-prompt-implement-rigor.test.mjs`, `tests/evals/implement-rigor-ladder/replay-distribution.test.mjs`, `tests/skills/implement-rigor-ladder.test.mjs`, `tests/risk-tiers/implement-mode-presets.test.mjs`, `tests/governance/risk-policies-implement-mode.test.mjs`, `tests/docs/implement-resolve-depth-docs.test.mjs`, `tests/docs/implement-rigor-ladder-docs.test.mjs`, `tests/specs/implement-rigor-ladder-amendments.test.mjs`.
 
 **Reference (read, do not modify):**
@@ -193,12 +193,12 @@ Task 15 runs last, after every group. Its `LITE_NOT_ALLOWED_FOR_HIGH` absence gr
 | 13 | Risk-policies header comments (text-level) | small | unit | — | 0 create, 6 modify |
 | 14 | Docs: cli-reference, skill-reference, getting-started | small | unit | Task 13 | 0 create, 4 modify |
 | 15 | Docs: concepts, configuration, governance + absence grep | small | unit | Task 2, Task 12, Task 13, Task 14 | 0 create, 4 modify |
-| 16 | ADR 0020 "Revision 9" note and supersession registration | small | unit | — | 0 create, 2 modify |
+| 16 | ADR 0020 "Revision 10" note and supersession registration | small | unit | — | 0 create, 2 modify |
 | 17 | Align the amendment's BEH-16 exit-set sentence | small | unit | Task 16 | 0 create, 1 modify |
 
 ## Review Notes
 
-> Carried forward from the PASS_WITH_NOTES review (`.context-index/specs/features/implementation/implement-rigor-ladder-rev-9-unwire-risk-level.review.md`). `adev review-notes show` returned `section: null` for every warning, so the cited sections below are taken from each finding's own "location" in the `.review.md`. Each warning is assigned to the task that resolves it.
+> Carried forward from the PASS_WITH_NOTES review (`.context-index/specs/features/implementation/implement-rigor-ladder-rev-10-unwire-risk-level.review.md`). `adev review-notes show` returned `section: null` for every warning, so the cited sections below are taken from each finding's own "location" in the `.review.md`. Each warning is assigned to the task that resolves it.
 
 | ID | Warning | Cited section | Assigned to |
 |----|---------|---------------|-------------|
@@ -219,7 +219,7 @@ Task 17 also closes CON-6 and RI-1 in the spec text, after Task 2 has implemente
 
 ## Tasks
 
-> Work on the current branch `spec/implementation/unwire-risk-level`. Do not create a new branch. Every commit carries the trailers `Spec: .context-index/specs/features/implementation/implement-rigor-ladder-rev-9-unwire-risk-level.spec.md` and `Plan-task: <N>`. Commit hooks in this repository require the `Spec:` trailer on spec-tracked files. Each task leaves `npm test` green at its own commit. Every test the task's change breaks is updated in that same task.
+> Work on the current branch `spec/implementation/unwire-risk-level`. Do not create a new branch. Every commit carries the trailers `Spec: .context-index/specs/features/implementation/implement-rigor-ladder-rev-10-unwire-risk-level.spec.md` and `Plan-task: <N>`. Commit hooks in this repository require the `Spec:` trailer on spec-tracked files. Each task leaves `npm test` green at its own commit. Every test the task's change breaks is updated in that same task.
 
 ### Task 1: Retire the `implement-lite-refused-high-risk` eval case [specialist: none]
 
@@ -246,7 +246,7 @@ Task 17 also closes CON-6 and RI-1 in the spec text, after Task 2 has implemente
 git add -A evals/implement-lite-refused-high-risk evals/README.md tests/lib/evals/plugin-eval-cases-rigor-ladder.test.mjs
 git commit -m "test(implementation): retire the implement-lite-refused-high-risk eval case
 
-Spec: .context-index/specs/features/implementation/implement-rigor-ladder-rev-9-unwire-risk-level.spec.md
+Spec: .context-index/specs/features/implementation/implement-rigor-ladder-rev-10-unwire-risk-level.spec.md
 Plan-task: 1"
 ```
 
@@ -666,12 +666,12 @@ Plan-task: 1"
   - Run the suite, then `npm test`.
 - [ ] **Commit**: `docs(implementation): describe implement depth as routing-driven in concepts, configuration and governance` + trailers (`Plan-task: 15`).
 
-### Task 16: ADR 0020 "Revision 9" note and supersession registration [specialist: none]
+### Task 16: ADR 0020 "Revision 10" note and supersession registration [specialist: none]
 
 **Charter capability:** adev:implement (decision record)
 **Strategy:** unit (source: detected, confidence: high)
 **Files:**
-- Modify: `.context-index/adrs/0020-implement-rigor-ladder.md` (add `### Amendment: revision 9 — routing, not risk_level, decides implement depth (2026-12-06)` inside `## Consequences`, after the revision-4 notes)
+- Modify: `.context-index/adrs/0020-implement-rigor-ladder.md` (add `### Amendment: revision 10 — routing, not risk_level, decides implement depth (2026-12-06)` inside `## Consequences`, after the revision-4 notes)
 - Test: `tests/specs/implement-rigor-ladder-amendments.test.mjs`
 
 **Tests:** `tests/specs/implement-rigor-ladder-amendments.test.mjs`
@@ -691,12 +691,12 @@ Plan-task: 1"
   - **Accepted residual risk (BD-2):** routing is the only per-task backstop. `/adev:route` puts every task on a `risk_level: high` spec at `assisted-agent` or higher, but that override is LLM-scored and lives in `.routing.json`. A stale or hand-edited sidecar that routes a high-spec task `auto-agent` now runs `lite` with no reviewer, and no deterministic backstop is added. Before writing this bullet, confirm by reading `skills/implement/references/lite-mode.md` and `lib/cli/implement.mjs` that the `assisted-agent` human checkpoint for a `lite` task is keyed on `selected_agent`, and cite the file and line.
   - **BD-1 decision:** `high`/`low` `implement_mode` are ignored by implement, and `check-flags` warns `IMPLEMENT_MODE_IGNORED` when they differ from `medium`.
   - **Unchanged:** `risk_level` still drives `review_mode`, `validate_mode`, `/adev:route`'s secondary override and test depth.
-- [ ] **Verify**: add `test('ADR 0020 registers the revision-9 supersessions', …)` to `implement-rigor-ladder-amendments.test.mjs`.
+- [ ] **Verify**: add `test('ADR 0020 registers the revision-10 supersessions', …)` to `implement-rigor-ladder-amendments.test.mjs`.
   - Use `section(adr, '### Amendment: revision 9 …')` and assert that it sits inside `## Consequences`.
   - Assert that it matches `/graduated-review-depth-rev-13-rigor-ladder\.spec\.md/`, `/graduated-rigor-tiers-rev-4-lite-tier\.spec\.md/`, `/batched-task-dispatch-rev-2-resolved-depth\.spec\.md/`, `/LITE_NOT_ALLOWED_FOR_HIGH/`, `/LITE_AUTHORIZATION_ASSUMED/`, `/lite-assumed/`, `/Segment rule/`, `/Batch verification/`, `/policies\.medium\.implement_mode: full/`, `/--tier full/`, `/implement-lite-refused-high-risk/`, `/3–6%/`, `/residual risk/i` and `/IMPLEMENT_MODE_IGNORED/`.
   - Add a second test: the three superseded specs match `HEAD` byte for byte, using the existing `sha256` + `git show` pattern from ~206.
   - Confirm that the existing revision-4 ADR tests (~216-240) pass unmodified.
-- [ ] **Commit**: `docs(implementation): record the revision-9 risk_level unwiring and its supersessions in ADR 0020` + trailers (`Plan-task: 16`).
+- [ ] **Commit**: `docs(implementation): record the revision-10 risk_level unwiring and its supersessions in ADR 0020` + trailers (`Plan-task: 16`).
 
 ### Task 17: Align the amendment's BEH-16 exit-set sentence [specialist: none]
 
@@ -704,7 +704,7 @@ Plan-task: 1"
 **Charter capability:** adev:implement (spec maintenance)
 **Strategy:** unit (source: detected, confidence: high)
 **Files:**
-- Modify: `.context-index/specs/features/implementation/implement-rigor-ladder-rev-9-unwire-risk-level.spec.md`: **only** the first sentence under `### BEH-16`.
+- Modify: `.context-index/specs/features/implementation/implement-rigor-ladder-rev-10-unwire-risk-level.spec.md`: **only** the first sentence under `### BEH-16`.
 
 **Tests:** none. This is a prose-only edit. Task 3's tests already pin the behaviour.
 

@@ -1,5 +1,5 @@
 ---
-spec: .context-index/specs/features/implementation/implement-rigor-ladder-rev-9-unwire-risk-level.spec.md
+spec: .context-index/specs/features/implementation/implement-rigor-ladder-rev-10-unwire-risk-level.spec.md
 verdict: PASS_WITH_NOTES
 tier: full
 last-reviewed-revision: 2
@@ -7,10 +7,10 @@ file-sha: 742d025ce8cec4cb76e31fa890699edfbb1f48d04993efbdc3d97049d69d155b
 date: 2026-12-06
 ---
 
-# Architecture Review: implement-rigor-ladder-rev-9-unwire-risk-level
+# Architecture Review: implement-rigor-ladder-rev-10-unwire-risk-level
 
 > **Date:** 2026-12-06
-> **Spec:** .context-index/specs/features/implementation/implement-rigor-ladder-rev-9-unwire-risk-level.spec.md
+> **Spec:** .context-index/specs/features/implementation/implement-rigor-ladder-rev-10-unwire-risk-level.spec.md
 > **Charter:** .context-index/specs/features/implementation/charter.md
 > **Verdict:** PASS_WITH_NOTES
 > **Rigor tier:** full (`policies.medium.review_mode`)
@@ -46,7 +46,7 @@ The BEH-8 rewrite resolves prior RI-1: the spec now says that nothing in `provis
 
 - **CON-1** (warning, contract, re-raised): BEH-16 retires `LITE_NOT_ALLOWED_FOR_HIGH`, and the Output Contract has a row only for `graduated-review-depth-rev-13`. `.context-index/specs/cross-cutting/graduated-rigor-tiers-rev-4-lite-tier.spec.md` still says, in its "Policy validation" bullet (line 29) and in its Acceptance Criteria (line 55), that `high.implement_mode: lite` throws `LITE_NOT_ALLOWED_FOR_HIGH`. The grep criterion does not cover `.context-index/specs/`. Add an Output Contract row recording the supersession, and add the spec to `relates-to`.
 - **CON-2** (warning, contract, re-raised): BEH-8 retires `LITE_AUTHORIZATION_ASSUMED`, the `lite-assumed` solo reason and the "any level when the spec cannot be resolved" qualifier. `batched-task-dispatch-rev-2-resolved-depth.spec.md` defines all three, in its "Assumed authorization" paragraph (line 38) and in its criterion at line 55. Register the supersession of only those items, and state that rev-2's Segment rule and Batch verification paragraphs stand.
-- **CON-3** (warning, adr-compliance, re-raised): the ADR 0020 row is still only a short "Revision 9" note. ADR 0020 contains a high-risk floor, a rule that high-risk `auto-agent` tasks resolve `quick`, and Consequences advice to set `high.implement_mode: full`; all three would still read as live policy. The note should explicitly supersede them, name `policies.medium.implement_mode: full` or `--tier full` as the replacement opt-out, and add an acceptance criterion for this. The pack omitted ADR 0020, so this finding rests on prior CON-3 and on the spec's own row.
+- **CON-3** (warning, adr-compliance, re-raised): the ADR 0020 row is still only a short "Revision 10" note. ADR 0020 contains a high-risk floor, a rule that high-risk `auto-agent` tasks resolve `quick`, and Consequences advice to set `high.implement_mode: full`; all three would still read as live policy. The note should explicitly supersede them, name `policies.medium.implement_mode: full` or `--tier full` as the replacement opt-out, and add an acceptance criterion for this. The pack omitted ADR 0020, so this finding rests on prior CON-3 and on the spec's own row.
 - **CON-6** (warning, contract, new): this is an internal inconsistency. BEH-16 says "`check-flags` exits 1 with `CONFLICTING_TIER_FLAGS` or `INVALID_TIER` only". That contradicts BEH-8's new "Explicit `--spec` is still validated" bullet and its acceptance criterion: `check-flags`, `resolve-depth` and `task-begin` exit 1 with `INVALID_SPEC_PATH` on an unreadable `--spec`. Scope the BEH-16 sentence to the tier and policy-validation exits.
 - **CON-7** (suggestion, pattern): the Output Contract still removes `readSpecRiskLevel` and `readNamedSpecRiskLevel` only "if nothing else imports them", and `lib/implement/batching.mjs` has no row. Make the removal unconditional, name the `replay-distribution.mjs` import, and add a `batching.mjs` row.
 - **CON-4** (suggestion, pattern, carried over): `kind: behavioral` with no `partial_schema: implement@1`, while the sibling specs use `kind: skill`. The frontmatter is outside this diff, so this was not rechecked. Prior CON-5 is largely addressed by BEH-2.
@@ -113,7 +113,7 @@ This resolves prior RI-1 from the boundary side.
 ## Summary
 
 **Total findings:** 18 (0 blockers, 12 warnings, 6 suggestions)
-**Action required:** none before planning. The prior blocker (`referent-integrity:misdescribed-error-path:3cf86f80`) is resolved. Proceed to `/adev:plan --spec .context-index/specs/features/implementation/implement-rigor-ladder-rev-9-unwire-risk-level.spec.md`. The warnings carry forward into the plan's Review Notes. Most are small Output Contract additions:
+**Action required:** none before planning. The prior blocker (`referent-integrity:misdescribed-error-path:3cf86f80`) is resolved. Proceed to `/adev:plan --spec .context-index/specs/features/implementation/implement-rigor-ladder-rev-10-unwire-risk-level.spec.md`. The warnings carry forward into the plan's Review Notes. Most are small Output Contract additions:
 - `batching.mjs`, `replay-distribution.mjs` and `docs/getting-started.md` rows;
 - supersession rows for `graduated-rigor-tiers-rev-4` and `batched-task-dispatch-rev-2`, and an explicit ADR 0020 note;
 - scoping the BEH-16 exit-set sentence;
