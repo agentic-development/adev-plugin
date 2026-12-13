@@ -71,7 +71,7 @@ const sortEntries = (entries) =>
 
 test("sensitive, boundary and governance operands are blocked; an ordinary path is not", (t) => {
   const { dir, runBase } = fixture(t);
-  const paths = [".githooks/pre-commit", "vendor/lib.mjs", ".context-index/adrs/0001-x.md", "lib/x.mjs",
+  const paths = [".githooks/pre-commit", "vendor/lib.mjs", ".context-index/adrs/0001-x.md", "src/x.mjs",
     "tests/fixtures/.context-index/x.md"];
   stage(dir, ...paths);
   assert.deepEqual(sortEntries(blocked(guard(dir, runBase, paths))), sortEntries([
@@ -95,10 +95,10 @@ test("bookkeeping and the run's plan file are blocked as governance (intended ov
 
 test("a staged path the caller did not pass is still checked", (t) => {
   const { dir, runBase } = fixture(t);
-  stage(dir, "lib/x.mjs");
+  stage(dir, "src/x.mjs");
   write(dir, ".context-index/manifest.yaml", "project:\n  name: changed\n");
   git(dir, "add", "--", ".context-index/manifest.yaml");
-  assert.deepEqual(blocked(guard(dir, runBase, ["lib/x.mjs"])), [
+  assert.deepEqual(blocked(guard(dir, runBase, ["src/x.mjs"])), [
     { path: ".context-index/manifest.yaml", leg: "governance" },
   ]);
 });
@@ -132,8 +132,8 @@ test("the sensitive set is read at --run-base, not from a later commit", (t) => 
 
 test("nothing governed staged: an empty blocked list and exit 0", (t) => {
   const { dir, runBase } = fixture(t);
-  stage(dir, "lib/x.mjs");
-  const r = guard(dir, runBase, ["lib/x.mjs"]);
+  stage(dir, "src/x.mjs");
+  const r = guard(dir, runBase, ["src/x.mjs"]);
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout.trim(), '{"blocked":[]}');
 });
@@ -153,7 +153,7 @@ test("a missing --spec, --plan or --run-base prints the usage and exits 1", asyn
     await t.test(flag, () => {
       const i = full.indexOf(flag);
       const args = [...full.slice(0, i), ...full.slice(i + 2)];
-      const r = spawnSync("node", [CLI, "implement", "guard-paths", ...args, "--json", "--", "lib/x.mjs"],
+      const r = spawnSync("node", [CLI, "implement", "guard-paths", ...args, "--json", "--", "src/x.mjs"],
         { cwd: dir, encoding: "utf8", env: ENV });
       assert.equal(r.status, 1);
       assert.match(r.stderr, /usage: adev implement guard-paths/);
@@ -164,25 +164,25 @@ test("a missing --spec, --plan or --run-base prints the usage and exits 1", asyn
 test("invalid inputs are refused before any governance read", async (t) => {
   await t.test("a charter: that is not a slug", (tt) => {
     const { dir, runBase } = fixture(tt, { charter: '"Bad Slug"' });
-    const r = guard(dir, runBase, ["lib/x.mjs"]);
+    const r = guard(dir, runBase, ["src/x.mjs"]);
     assert.equal(r.status, 1);
     assert.match(r.stderr, /INVALID_GUARD_INPUT/);
   });
   await t.test("a spec outside the project root", (tt) => {
     const { dir, runBase } = fixture(tt);
-    const r = guard(dir, runBase, ["lib/x.mjs"], { spec: "../outside.spec.md" });
+    const r = guard(dir, runBase, ["src/x.mjs"], { spec: "../outside.spec.md" });
     assert.equal(r.status, 1);
     assert.match(r.stderr, /INVALID_GUARD_INPUT/);
   });
   await t.test("a spec that is not .spec.md", (tt) => {
     const { dir, runBase } = fixture(tt);
-    const r = guard(dir, runBase, ["lib/x.mjs"], { spec: PLAN });
+    const r = guard(dir, runBase, ["src/x.mjs"], { spec: PLAN });
     assert.equal(r.status, 1);
     assert.match(r.stderr, /INVALID_GUARD_INPUT/);
   });
   await t.test("an invalid --run-base", (tt) => {
     const { dir } = fixture(tt);
-    const r = guard(dir, "deadbeef", ["lib/x.mjs"]);
+    const r = guard(dir, "deadbeef", ["src/x.mjs"]);
     assert.equal(r.status, 1);
     assert.match(r.stderr, /INVALID_COMMIT_ID/);
   });

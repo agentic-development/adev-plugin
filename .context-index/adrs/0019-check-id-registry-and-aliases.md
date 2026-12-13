@@ -6,6 +6,8 @@
 
 > Amends **ADR 0010 (Governance Check Layering)** by naming where its `validate.yaml` row's phrase *"New built-in checks added to the skill itself"* is declared in machine-readable form. The six surface roles are unchanged.
 
+> **Implementation status (2026-12-13):** `lib/governance/check-ids.mjs` referenced in Part A of this decision has not been created yet. The spec that this ADR unblocks (`.context-index/specs/cross-cutting/check-id-enum.spec.md`) remains a draft. The existing `BUNDLED_DETERMINISTIC_IDS` and `REMOVED_CHECK_IDS` constants in `lib/governance/validate-config.mjs` continue to serve as the de-facto (non-canonical) registry until this ADR is implemented.
+
 ## Date
 
 2026-08-13
